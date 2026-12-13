@@ -155,7 +155,7 @@ Future<void> main() async {
           isA<CryptoVaultException>().having(
             (e) => e.code,
             'code',
-            'OPERATION_FAILED',
+            CryptoVaultErrorCode.operationFailed,
           ),
         ),
       );

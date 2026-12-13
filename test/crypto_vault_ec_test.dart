@@ -48,10 +48,9 @@ Future<void> main() async {
         );
         fail('Expected CryptoVaultException');
       } on CryptoVaultException catch (e) {
-        expect(e.code, 'EC_SHARED_SECRET_FAILED');
+        expect(e.code, CryptoVaultErrorCode.operationFailed);
         expect(e.trace != null && e.trace!.isNotEmpty, true);
       }
     });
   });
 }
-

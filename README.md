@@ -1,6 +1,25 @@
 # Crypto Vault
 
-Flutter cryptography library with a clean architecture layout. Use one import for AES, RSA, Ed25519, and X25519 key exchange.
+## 🙏 Support Me
+
+If you find my apps, libraries, or plugins helpful and would like to support their development and maintenance, you can consider buying me a coffee:
+
+- 🌍 [Support me on Ko-fi (Global)](https://ko-fi.com/fadlurahmanfdev)
+- 🇮🇩 [Dukung saya di Trakteer (Indonesia)](https://trakteer.id/fadlurahmanfdev/tip)
+
+---
+
+Flutter cryptography library for AES, RSA, Ed25519 and X25519 key exchange. AES keys can be held by your code or kept inside Android Keystore (TEE or StrongBox).
+
+## Platform support
+
+| Feature | Android | iOS | Other |
+|---|---|---|---|
+| AES, software key (`CryptoVaultAes`) | ✅ | ✅ | ✅ pure Dart |
+| AES, key store key (`CryptoVaultAesKeyStore`) | ✅ Android 7.0+ (API 24) | ❌ throws `UnimplementedError` | ❌ |
+| RSA, Ed25519, X25519 (software keys) | ✅ | ✅ | ✅ pure Dart |
+
+The Android side uses [kotlin_feature_crypto](https://github.com/fadlurahmanfdev/kotlin_feature_crypto) 3.0.0 from Maven Central and needs JDK 17 or newer to build.
 
 ## Package
 
@@ -8,7 +27,7 @@ Add to `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  crypto_vault: any
+  crypto_vault: ^1.0.0
 ```
 
 Import:
@@ -23,20 +42,25 @@ import 'package:crypto_vault/crypto_vault.dart';
 lib/
   crypto_vault.dart          # public exports only
   src/
-    crypto_vault_aes.dart    # public API (domain contract)
-    crypto_vault_rsa.dart
-    crypto_vault_ed25519.dart
-    crypto_vault_ec.dart
-    domain/                  # entities, enums, shared contracts
-    data/                    # default implementations
+    aes/                     # AES, software and key store keys
+    rsa/                     # RSA encryption and signing
+    ed25519/                 # Ed25519 signing
+    ec/                      # X25519 key exchange
+    key_manager/             # key store operations for any algorithm
+    common/                  # shared public types
+    core/                    # configuration and errors
+    platform/                # native bridge, never exported
+pigeons/                     # Dart/Kotlin/Swift bridge definition
+android/  ios/               # native plugin code
 ```
 
-Public APIs use `CryptoVault{Algorithm}` classes with factory constructors that resolve to default implementations in `src/data/repositories/`. RSA and Ed25519 share signing methods via `CryptoVaultSignature`.
+Public APIs use `CryptoVault{Algorithm}` classes with factory constructors that resolve to default implementations in `src/`, grouped by algorithm (`aes/`, `rsa/`, `ed25519/`, `ec/`). RSA and Ed25519 share signing methods via `CryptoVaultSignature`.
 
 ## Quick start
 
 ```dart
 final aes = CryptoVaultAes();
+final aesKeyStore = CryptoVaultAesKeyStore();
 final rsa = CryptoVaultRsa();
 final ed25519 = CryptoVaultEd25519();
 final ec = CryptoVaultEc();
@@ -44,60 +68,82 @@ final ec = CryptoVaultEc();
 
 ## AES
 
-### Generate key
+Data is passed as `Uint8List`. Convert text with `utf8` and `base64` from `dart:convert`.
+
+| Mode | IV | Notes |
+|---|---|---|
+| `CryptoVaultAesMode.gcm` (default) | 12 bytes | Authenticated. The 16-byte tag is at the end of `encryptedBytes`. |
+| `CryptoVaultAesMode.cbc` | 16 bytes | PKCS7 padding. Not authenticated; only for interoperating with CBC data. |
+
+The IV is always generated for you. Store it next to the ciphertext; it is not secret.
+
+Every AES failure is thrown as a `CryptoVaultException`. `CryptoVaultConfig` does not apply to AES.
+
+### Software key
+
+Your code holds the key, so you are responsible for storing it safely. Works on every platform.
 
 ```dart
-final cryptoVaultAes = CryptoVaultAes();
-final key = cryptoVaultAes.getKey(32);
-```
+final aes = CryptoVaultAes();
 
-| Parameter | Type | Required | Description |
-|-----------|------|----------|-------------|
-| `size` | int | Yes | Must be 16, 24, or 32. Otherwise throws `CryptoVaultException` with code `SIZE_NOT_VALID`. |
+final key = aes.generateKey(); // 256 bits; keySize: 128 is also allowed
 
-**Possible exceptions**
-- `CryptoVaultException(code: "SIZE_NOT_VALID")`: invalid key size.
-
-### Get IV key
-
-```dart
-final ivKey = cryptoVaultAes.getIVKey();
-```
-
-### Encrypt
-
-```dart
-final encrypted = cryptoVaultAes.encrypt(
+final encrypted = await aes.encrypt(
   key: key,
-  ivKey: ivKey,
-  plainText: plainText,
+  plainText: utf8.encode('secret'),
+);
+
+final decrypted = await aes.decrypt(
+  key: key,
+  encrypted: encrypted.encryptedBytes,
+  iv: encrypted.ivBytes,
+);
+print(utf8.decode(decrypted)); // secret
+```
+
+### Key store key (Android)
+
+The key is created inside Android Keystore and never leaves it. You refer to it by an alias.
+
+```dart
+final keyStore = CryptoVaultAesKeyStore();
+
+await keyStore.generateKey('notes'); // replaces any key under this alias
+
+final encrypted = await keyStore.encrypt(
+  alias: 'notes',
+  plainText: utf8.encode('secret'),
+);
+
+final decrypted = await keyStore.decrypt(
+  alias: 'notes',
+  encrypted: encrypted.encryptedBytes,
+  iv: encrypted.ivBytes,
+);
+
+await keyStore.isKeyExist('notes'); // true
+await keyStore.deleteKey('notes');
+```
+
+Protect the key with options:
+
+```dart
+final strongBox = await CryptoVaultKeyManager().isStrongBoxSupported();
+
+await keyStore.generateKey(
+  'notes',
+  options: CryptoVaultAesKeyOptions(
+    keySize: 256,
+    mode: CryptoVaultAesMode.gcm, // the key only works with this mode
+    strongBoxBacked: strongBox,
+    userAuthenticationValiditySeconds: 30,
+  ),
 );
 ```
 
-| Parameter | Type | Required | Description |
-|-----------|------|----------|-------------|
-| `key` | String | Yes | Key from `getKey` |
-| `ivKey` | String | Yes | IV from `getIVKey` |
-| `plainText` | String | Yes | Text to encrypt |
-| `mode` | AESMode | No | Default `AESMode.cbc` |
+With `userAuthenticationValiditySeconds`, the user must have authenticated (a device unlock, or a strong biometric prompt) within that many seconds. This library shows no prompt and fails with `userNotAuthenticated`. Keys that require authentication on every single use are not supported.
 
-**Possible exceptions**
-- By default: returns `null` on failure.
-- If `CryptoVaultConfig.throwOnError = true`: throws `CryptoVaultException(code: "OPERATION_FAILED")` with `trace`.
-
-### Decrypt
-
-```dart
-final decrypted = cryptoVaultAes.decrypt(
-  key: key,
-  ivKey: ivKey,
-  encryptedText: encrypted,
-);
-```
-
-**Possible exceptions**
-- By default: returns `null` on failure.
-- If `CryptoVaultConfig.throwOnError = true`: throws `CryptoVaultException(code: "OPERATION_FAILED")` with `trace`.
+On iOS every method throws `UnimplementedError`.
 
 ## RSA
 
@@ -121,7 +167,7 @@ final encrypted = cryptoVaultRsa.encrypt(
 
 **Possible exceptions**
 - By default: returns `null` on failure.
-- If `CryptoVaultConfig.throwOnError = true`: throws `CryptoVaultException(code: "OPERATION_FAILED")` with `trace`.
+- If `CryptoVaultConfig.throwOnError = true`: throws `CryptoVaultException` with code `operationFailed` with `trace`.
 
 ### Decrypt
 
@@ -136,7 +182,7 @@ final decrypted = cryptoVaultRsa.decrypt(
 
 **Possible exceptions**
 - By default: returns `null` on failure.
-- If `CryptoVaultConfig.throwOnError = true`: throws `CryptoVaultException(code: "OPERATION_FAILED")` with `trace`.
+- If `CryptoVaultConfig.throwOnError = true`: throws `CryptoVaultException` with code `operationFailed` with `trace`.
 
 ### Sign and verify
 
@@ -154,8 +200,8 @@ final verified = cryptoVaultRsa.verifySignature(
 ```
 
 **Possible exceptions**
-- `generateSignature`: by default returns `null` on failure; with `CryptoVaultConfig.throwOnError = true` throws `CryptoVaultException(code: "OPERATION_FAILED")`.
-- `verifySignature`: by default returns `false` on failure; with `CryptoVaultConfig.throwOnError = true` throws `CryptoVaultException(code: "OPERATION_FAILED")`.
+- `generateSignature`: by default returns `null` on failure; with `CryptoVaultConfig.throwOnError = true` throws `CryptoVaultException` with code `operationFailed`.
+- `verifySignature`: by default returns `false` on failure; with `CryptoVaultConfig.throwOnError = true` throws `CryptoVaultException` with code `operationFailed`.
 
 ## Ed25519
 
@@ -182,8 +228,8 @@ final verified = cryptoVaultEd25519.verifySignature(
 ```
 
 **Possible exceptions**
-- `generateSignature`: by default returns `null` on failure; with `CryptoVaultConfig.throwOnError = true` throws `CryptoVaultException(code: "OPERATION_FAILED")`.
-- `verifySignature` / `verifySignatureUsingPrivateKey`: by default returns `false` on failure; with `CryptoVaultConfig.throwOnError = true` throws `CryptoVaultException(code: "OPERATION_FAILED")`.
+- `generateSignature`: by default returns `null` on failure; with `CryptoVaultConfig.throwOnError = true` throws `CryptoVaultException` with code `operationFailed`.
+- `verifySignature` / `verifySignatureUsingPrivateKey`: by default returns `false` on failure; with `CryptoVaultConfig.throwOnError = true` throws `CryptoVaultException` with code `operationFailed`.
 
 ## EC (X25519 key exchange)
 
@@ -195,7 +241,7 @@ final key = await cryptoVaultEc.generateKeyPair();
 ```
 
 **Possible exceptions**
-- Always throws `CryptoVaultException(code: "EC_GENERATE_KEYPAIR_FAILED")` on failure (includes `trace`).
+- Always throws `CryptoVaultException` with code `operationFailed` on failure (includes `trace`).
 
 ### Shared secret
 
@@ -207,11 +253,31 @@ final secret = await cryptoVaultEc.generateSharedSecret(
 ```
 
 **Possible exceptions**
-- Always throws `CryptoVaultException(code: "EC_SHARED_SECRET_FAILED")` on failure (includes `trace`).
+- Always throws `CryptoVaultException` with code `operationFailed` on failure (includes `trace`).
 
-## Debugging failures
+## Errors
 
-If you want failures to be **throwable** (instead of getting `null`/`false`), enable:
+`CryptoVaultException.code` is a `CryptoVaultErrorCode`:
+
+| Code | Meaning |
+|---|---|
+| `strongBoxNotSupported` | StrongBox is not available |
+| `invalidKeySize` | AES allows 128 or 256 |
+| `invalidKeyAlias` | The alias is blank |
+| `invalidKey` | Key bytes have the wrong length or format |
+| `invalidArgument` | Another argument is out of range, or the input is malformed |
+| `keyPermanentlyInvalidated` | Generate the key again |
+| `userNotAuthenticated` | Authenticate the user first |
+| `integrityCheckFailed` | GCM data was changed, or the key is wrong |
+| `keyTypeMismatch` | The alias holds another type of key |
+| `keyNotFound` | Nothing is stored under the alias |
+| `algorithmNotSupported` | The OS version is too old |
+| `operationFailed` | An RSA, Ed25519 or X25519 operation failed |
+| `unknown` | Anything else; see `message` |
+
+## Debugging RSA and Ed25519 failures
+
+RSA and Ed25519 return `null`/`false` on failure by default. To make them throw instead, enable:
 
 ```dart
 CryptoVaultConfig.throwOnError = true;
@@ -229,7 +295,13 @@ CryptoVaultConfig.onError = (e) {
 
 | Type | Purpose |
 |------|---------|
-| `CryptoVaultAes` | AES encryption |
+| `CryptoVaultAes` | AES with a software key |
+| `CryptoVaultAesKeyStore` | AES with a key store key |
+| `CryptoVaultKeyManager` | StrongBox support check |
+| `CryptoVaultAesKeyOptions` | Key store key options |
+| `CryptoVaultEncryptedData` | Ciphertext and IV |
+| `CryptoVaultAesMode` | GCM or CBC |
+| `CryptoVaultErrorCode` | Failure reason |
 | `CryptoVaultRsa` | RSA encrypt/decrypt/sign |
 | `CryptoVaultEd25519` | Ed25519 signing |
 | `CryptoVaultEc` | X25519 key exchange |
@@ -238,3 +310,31 @@ CryptoVaultConfig.onError = (e) {
 | `CryptoVaultException` | Domain errors |
 | `CryptoVaultRsaEncoding` | RSA padding mode |
 | `CryptoVaultRsaDigest` | RSA digest |
+
+## Upgrading to 1.0.0
+
+This release is not source compatible.
+
+- AES keys, IVs, plaintext and ciphertext are `Uint8List` instead of `String`.
+- `getKey(size)` is now `generateKey(keySize:)` and takes bits (128 or 256). 192-bit keys are no longer supported.
+- `getIVKey()` is gone. `encrypt` generates the IV and returns it with the ciphertext.
+- `encrypt` and `decrypt` are asynchronous and throw instead of returning `null`.
+- The default mode is GCM, not CBC. To read data written by 0.x:
+
+```dart
+final plain = await CryptoVaultAes().decrypt(
+  key: utf8.encode(oldKey),
+  iv: utf8.encode(oldIv),
+  encrypted: base64.decode(oldEncrypted),
+  mode: CryptoVaultAesMode.cbc,
+);
+```
+
+  Data encrypted with a 24-character (192-bit) key cannot be read by 1.0.0; decrypt it before upgrading.
+- `CryptoVaultException.code` is a `CryptoVaultErrorCode` instead of a `String`.
+- `CryptoVaultAesDefault` is no longer exported; use `CryptoVaultAes()`.
+- The package is now a Flutter plugin.
+
+## License
+
+See [LICENSE](LICENSE).
