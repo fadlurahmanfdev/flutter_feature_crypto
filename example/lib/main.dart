@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:developer';
 
 import 'package:crypto_vault/crypto_vault.dart';
@@ -44,14 +45,20 @@ class MyHomePage extends StatefulWidget {
 
 class _MyHomePageState extends State<MyHomePage> {
   late CryptoVaultAes cryptoVaultAes;
+  late CryptoVaultAesKeyStore cryptoVaultAesKeyStore;
   late CryptoVaultRsa cryptoVaultRsa;
   late CryptoVaultEd25519 cryptoVaultEd25519;
   late CryptoVaultEc cryptoVaultEc;
   List<FeatureModel> features = [
     FeatureModel(
-      title: 'AES Encryption',
-      desc: 'AES Encryption And Decryption',
+      title: 'AES, software key',
+      desc: 'AES-256-GCM with a key held by the app',
       key: 'AES',
+    ),
+    FeatureModel(
+      title: 'AES, key store key',
+      desc: 'AES-256-GCM with a key kept in Android Keystore',
+      key: 'AES_KEYSTORE',
     ),
     FeatureModel(
       title: 'RSA Encryption',
@@ -74,9 +81,63 @@ class _MyHomePageState extends State<MyHomePage> {
   void initState() {
     super.initState();
     cryptoVaultAes = CryptoVaultAes();
+    cryptoVaultAesKeyStore = CryptoVaultAesKeyStore();
     cryptoVaultRsa = CryptoVaultRsa();
     cryptoVaultEd25519 = CryptoVaultEd25519();
     cryptoVaultEc = CryptoVaultEc();
+  }
+
+  Future<String> _aesSoftwareExample() async {
+    final key = cryptoVaultAes.generateKey();
+    final encrypted = await cryptoVaultAes.encrypt(
+      key: key,
+      plainText: utf8.encode('Passw0rd!'),
+    );
+    final decrypted = await cryptoVaultAes.decrypt(
+      key: key,
+      encrypted: encrypted.encryptedBytes,
+      iv: encrypted.ivBytes,
+    );
+    return 'Encrypted: ${base64.encode(encrypted.encryptedBytes)}\n'
+        'Decrypted: ${utf8.decode(decrypted)}';
+  }
+
+  Future<String> _aesKeyStoreExample() async {
+    const alias = 'example.aes';
+    if (!await cryptoVaultAesKeyStore.isKeyExist(alias)) {
+      await cryptoVaultAesKeyStore.generateKey(alias);
+    }
+    final encrypted = await cryptoVaultAesKeyStore.encrypt(
+      alias: alias,
+      plainText: utf8.encode('Passw0rd!'),
+    );
+    final decrypted = await cryptoVaultAesKeyStore.decrypt(
+      alias: alias,
+      encrypted: encrypted.encryptedBytes,
+      iv: encrypted.ivBytes,
+    );
+    return 'Encrypted: ${base64.encode(encrypted.encryptedBytes)}\n'
+        'Decrypted: ${utf8.decode(decrypted)}';
+  }
+
+  Future<void> _showResult(
+    String title,
+    Future<String> Function() example,
+  ) async {
+    String result;
+    try {
+      result = await example();
+    } on CryptoVaultException catch (e) {
+      result = e.toString();
+    } on UnimplementedError catch (e) {
+      result = 'Not implemented: ${e.message}';
+    }
+    log(result);
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (_) => AlertDialog(title: Text(title), content: Text(result)),
+    );
   }
 
   @override
@@ -92,30 +153,10 @@ class _MyHomePageState extends State<MyHomePage> {
             onTap: () async {
               switch (feature.key) {
                 case 'AES':
-                  try {
-                    final key = cryptoVaultAes.getKey(32);
-                    log('AES KEY: $key');
-                    final ivKey = cryptoVaultAes.getIVKey();
-                    log('IV KEY: $ivKey');
-                    const plainText = 'Passw0rd!';
-                    log('PLAIN TEXT: $plainText');
-                    final encrypted = cryptoVaultAes.encrypt(
-                      key: key,
-                      ivKey: ivKey,
-                      plainText: plainText,
-                    );
-                    log('ENCRYPTED TEXT: $encrypted');
-                    if (encrypted != null) {
-                      final decrypted = cryptoVaultAes.decrypt(
-                        key: key,
-                        ivKey: ivKey,
-                        encryptedText: encrypted,
-                      );
-                      log('DECRYPTED TEXT: $decrypted');
-                    }
-                  } on CryptoVaultException catch (e) {
-                    log(e.toString());
-                  }
+                  await _showResult(feature.title, _aesSoftwareExample);
+                  break;
+                case 'AES_KEYSTORE':
+                  await _showResult(feature.title, _aesKeyStoreExample);
                   break;
                 case 'RSA':
                   try {
@@ -189,12 +230,10 @@ class _MyHomePageState extends State<MyHomePage> {
                     final bobKeyPair = await cryptoVaultEc.generateKeyPair();
                     log('BOB PRIVATE KEY: ${bobKeyPair.privateKey}');
                     log('BOB PUBLIC KEY: ${bobKeyPair.publicKey}');
-                    final aliceKeyPair =
-                        await cryptoVaultEc.generateKeyPair();
+                    final aliceKeyPair = await cryptoVaultEc.generateKeyPair();
                     log('ALICE PRIVATE KEY: ${aliceKeyPair.privateKey}');
                     log('ALICE PUBLIC KEY: ${aliceKeyPair.publicKey}');
-                    final agreement =
-                        await cryptoVaultEc.generateSharedSecret(
+                    final agreement = await cryptoVaultEc.generateSharedSecret(
                       encodedPrivateKey: bobKeyPair.privateKey,
                       peerEncodedPublicKey: aliceKeyPair.publicKey,
                     );
