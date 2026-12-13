@@ -9,7 +9,7 @@ If you find my apps, libraries, or plugins helpful and would like to support the
 
 ---
 
-Flutter cryptography library for AES, RSA, Ed25519 and X25519 key exchange. AES keys can be held by your code or kept inside Android Keystore (TEE or StrongBox).
+Flutter cryptography library for AES, RSA, Ed25519 and X25519 key exchange. AES and RSA keys can be held by your code or kept inside Android Keystore (TEE or StrongBox).
 
 ## Platform support
 
@@ -17,7 +17,9 @@ Flutter cryptography library for AES, RSA, Ed25519 and X25519 key exchange. AES 
 |---|---|---|---|
 | AES, software key (`CryptoVaultAes`) | ✅ | ✅ | ✅ pure Dart |
 | AES, key store key (`CryptoVaultAesKeyStore`) | ✅ Android 7.0+ (API 24) | ❌ throws `UnimplementedError` | ❌ |
-| RSA, Ed25519, X25519 (software keys) | ✅ | ✅ | ✅ pure Dart |
+| RSA, software key (`CryptoVaultRsa`) | ✅ | ✅ | ✅ pure Dart |
+| RSA, key store key (`CryptoVaultRsaKeyStore`) | ✅ Android 7.0+ (API 24) | ❌ throws `UnimplementedError` | ❌ |
+| Ed25519, X25519 (software keys) | ✅ | ✅ | ✅ pure Dart |
 
 The Android side uses [kotlin_feature_crypto](https://github.com/fadlurahmanfdev/kotlin_feature_crypto) 3.0.0 from Maven Central and needs JDK 17 or newer to build.
 
@@ -54,7 +56,7 @@ pigeons/                     # Dart/Kotlin/Swift bridge definition
 android/  ios/               # native plugin code
 ```
 
-Public APIs use `CryptoVault{Algorithm}` classes with factory constructors that resolve to default implementations in `src/`, grouped by algorithm (`aes/`, `rsa/`, `ed25519/`, `ec/`). RSA and Ed25519 share signing methods via `CryptoVaultSignature`.
+Public APIs use `CryptoVault{Algorithm}` classes with factory constructors that resolve to default implementations in `src/`, grouped by algorithm (`aes/`, `rsa/`, `ed25519/`, `ec/`). Ed25519 signing follows the `CryptoVaultSignature` contract.
 
 ## Quick start
 
@@ -62,6 +64,7 @@ Public APIs use `CryptoVault{Algorithm}` classes with factory constructors that 
 final aes = CryptoVaultAes();
 final aesKeyStore = CryptoVaultAesKeyStore();
 final rsa = CryptoVaultRsa();
+final rsaKeyStore = CryptoVaultRsaKeyStore();
 final ed25519 = CryptoVaultEd25519();
 final ec = CryptoVaultEc();
 ```
@@ -147,61 +150,93 @@ On iOS every method throws `UnimplementedError`.
 
 ## RSA
 
-### Generate key
+Keys and data are `Uint8List`. Public keys are X.509 DER and private keys PKCS#8 DER. Key sizes are 2048, 3072 or 4096 bits. Every RSA failure is thrown as a `CryptoVaultException`.
+
+| Padding | Values |
+|---|---|
+| Encryption | `CryptoVaultRsaEncryptionPadding.oaepSha256` (default, MGF1 with SHA-1), `pkcs1` |
+| Signature, over SHA-256 | `CryptoVaultRsaSignaturePadding.pss` (default, 32-byte salt), `pkcs1` |
+
+RSA only encrypts short messages: at most 190 bytes with `oaepSha256` and 245 with `pkcs1` for a 2048-bit key. Encrypt large data with AES and use RSA for the AES key.
+
+### Software key
+
+Pure Dart. Your code holds the private key.
 
 ```dart
-final cryptoVaultRsa = CryptoVaultRsa();
-final key = cryptoVaultRsa.generateKey();
-```
+final rsa = CryptoVaultRsa();
+final data = utf8.encode('secret');
 
-### Encrypt
+final keyPair = await rsa.generateKey(); // keySize: 2048
 
-```dart
-final encrypted = cryptoVaultRsa.encrypt(
-  encodedPublicKey: key.publicKey,
-  plainText: plainText,
-  encoding: CryptoVaultRsaEncoding.pkcs1,
-  digest: CryptoVaultRsaDigest.sha256,
+final encrypted = await rsa.encrypt(
+  publicKey: keyPair.publicKeyBytes,
+  plainText: data,
+);
+final decrypted = await rsa.decrypt(
+  privateKey: keyPair.privateKeyBytes,
+  encrypted: encrypted,
+);
+
+final signature = await rsa.sign(
+  privateKey: keyPair.privateKeyBytes,
+  data: data,
+);
+final verified = await rsa.verify(
+  publicKey: keyPair.publicKeyBytes,
+  data: data,
+  signature: signature,
 );
 ```
 
-**Possible exceptions**
-- By default: returns `null` on failure.
-- If `CryptoVaultConfig.throwOnError = true`: throws `CryptoVaultException` with code `operationFailed` with `trace`.
+`verify` returns `false` for a signature that does not match. Key generation and private key operations run on another isolate, except on web.
 
-### Decrypt
+The Dart implementation is not constant-time. Prefer a key store key for a sensitive private key, especially where an attacker can measure how long many operations take.
+
+### Key store key (Android)
+
+The private key is created inside Android Keystore and never leaves it.
 
 ```dart
-final decrypted = cryptoVaultRsa.decrypt(
-  encodedPrivateKey: key.privateKey,
-  encryptedText: encrypted,
-  encoding: CryptoVaultRsaEncoding.pkcs1,
-  digest: CryptoVaultRsaDigest.sha256,
+final keyStore = CryptoVaultRsaKeyStore();
+
+// Replaces any key under this alias and returns the public key.
+final publicKey = await keyStore.generateKey('signing');
+
+final signature = await keyStore.sign(alias: 'signing', data: data);
+final verified = await CryptoVaultRsa().verify(
+  publicKey: publicKey,
+  data: data,
+  signature: signature,
+);
+
+final encrypted = await keyStore.encrypt(alias: 'signing', plainText: data);
+final decrypted = await keyStore.decrypt(
+  alias: 'signing',
+  encrypted: encrypted,
+);
+
+await keyStore.getPublicKey('signing');
+await keyStore.isKeyExist('signing');
+await keyStore.deleteKey('signing');
+```
+
+A key only works with the paddings it was generated with:
+
+```dart
+await keyStore.generateKey(
+  'signing',
+  options: const CryptoVaultRsaKeyOptions(
+    keySize: 3072,
+    encryptionPadding: CryptoVaultRsaEncryptionPadding.oaepSha256,
+    signaturePadding: CryptoVaultRsaSignaturePadding.pss,
+    strongBoxBacked: false,
+    userAuthenticationValiditySeconds: 30,
+  ),
 );
 ```
 
-**Possible exceptions**
-- By default: returns `null` on failure.
-- If `CryptoVaultConfig.throwOnError = true`: throws `CryptoVaultException` with code `operationFailed` with `trace`.
-
-### Sign and verify
-
-```dart
-final signature = cryptoVaultRsa.generateSignature(
-  encodedPrivateKey: key.privateKey,
-  plainText: plainText,
-);
-
-final verified = cryptoVaultRsa.verifySignature(
-  encodedPublicKey: key.publicKey,
-  encodedSignature: signature!,
-  plainText: plainText,
-);
-```
-
-**Possible exceptions**
-- `generateSignature`: by default returns `null` on failure; with `CryptoVaultConfig.throwOnError = true` throws `CryptoVaultException` with code `operationFailed`.
-- `verifySignature`: by default returns `false` on failure; with `CryptoVaultConfig.throwOnError = true` throws `CryptoVaultException` with code `operationFailed`.
+User authentication works as described for AES. On iOS every method throws `UnimplementedError`.
 
 ## Ed25519
 
@@ -262,7 +297,7 @@ final secret = await cryptoVaultEc.generateSharedSecret(
 | Code | Meaning |
 |---|---|
 | `strongBoxNotSupported` | StrongBox is not available |
-| `invalidKeySize` | AES allows 128 or 256 |
+| `invalidKeySize` | AES allows 128 or 256, RSA 2048, 3072 or 4096 |
 | `invalidKeyAlias` | The alias is blank |
 | `invalidKey` | Key bytes have the wrong length or format |
 | `invalidArgument` | Another argument is out of range, or the input is malformed |
@@ -272,12 +307,12 @@ final secret = await cryptoVaultEc.generateSharedSecret(
 | `keyTypeMismatch` | The alias holds another type of key |
 | `keyNotFound` | Nothing is stored under the alias |
 | `algorithmNotSupported` | The OS version is too old |
-| `operationFailed` | An RSA, Ed25519 or X25519 operation failed |
+| `operationFailed` | An Ed25519 or X25519 operation failed |
 | `unknown` | Anything else; see `message` |
 
-## Debugging RSA and Ed25519 failures
+## Debugging Ed25519 failures
 
-RSA and Ed25519 return `null`/`false` on failure by default. To make them throw instead, enable:
+Ed25519 returns `null`/`false` on failure by default. To make them throw instead, enable:
 
 ```dart
 CryptoVaultConfig.throwOnError = true;
@@ -302,14 +337,17 @@ CryptoVaultConfig.onError = (e) {
 | `CryptoVaultEncryptedData` | Ciphertext and IV |
 | `CryptoVaultAesMode` | GCM or CBC |
 | `CryptoVaultErrorCode` | Failure reason |
-| `CryptoVaultRsa` | RSA encrypt/decrypt/sign |
+| `CryptoVaultRsa` | RSA with a software key |
+| `CryptoVaultRsaKeyStore` | RSA with a key store key |
+| `CryptoVaultRsaKeyOptions` | Key store key options |
+| `CryptoVaultKeyPair` | Public and private key bytes |
 | `CryptoVaultEd25519` | Ed25519 signing |
 | `CryptoVaultEc` | X25519 key exchange |
-| `CryptoVaultSignature` | Shared sign/verify contract |
-| `CryptoKey` | Public/private key pair |
+| `CryptoVaultSignature` | Ed25519 sign/verify contract |
+| `CryptoKey` | Ed25519 and X25519 key pair |
 | `CryptoVaultException` | Domain errors |
-| `CryptoVaultRsaEncoding` | RSA padding mode |
-| `CryptoVaultRsaDigest` | RSA digest |
+| `CryptoVaultRsaEncryptionPadding` | RSA encryption padding |
+| `CryptoVaultRsaSignaturePadding` | RSA signature padding |
 
 ## Upgrading to 1.0.0
 
@@ -333,6 +371,18 @@ final plain = await CryptoVaultAes().decrypt(
   Data encrypted with a 24-character (192-bit) key cannot be read by 1.0.0; decrypt it before upgrading.
 - `CryptoVaultException.code` is a `CryptoVaultErrorCode` instead of a `String`.
 - `CryptoVaultAesDefault` is no longer exported; use `CryptoVaultAes()`.
+- RSA keys, data and signatures are `Uint8List` (DER keys) instead of PEM and base64 strings. All methods are asynchronous and throw on failure.
+- `generateSignature` / `verifySignature` are now `sign` / `verify`, and signatures default to PSS.
+- `CryptoVaultRsaEncoding` and `CryptoVaultRsaDigest` are replaced by the two padding enums.
+- A 0.x PEM key still works once you remove the header lines and decode it:
+
+```dart
+Uint8List pemToDer(String pem) => base64.decode(
+      pem.split('\n').where((line) => !line.startsWith('-----')).join().trim(),
+    );
+```
+
+- 0.x `pkcs1` ciphertext and signatures are read with the `pkcs1` padding. 0.x `oaep` ciphertext cannot be read, because it used other hashes; decrypt it before upgrading.
 - The package is now a Flutter plugin.
 
 ## License

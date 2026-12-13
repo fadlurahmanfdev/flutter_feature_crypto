@@ -5,15 +5,20 @@ Breaking release. See "Upgrading to 1.0.0" in the README.
 ### Add
 - AES keys kept in Android Keystore with `CryptoVaultAesKeyStore` (StrongBox and user authentication options), backed by `com.fadlurahmanfdev:crypto_vault:3.0.0`
 - `CryptoVaultKeyManager.isStrongBoxSupported`
+- RSA keys kept in Android Keystore with `CryptoVaultRsaKeyStore`
+- `CryptoVaultKeyPair`
 - iOS placeholder that throws `UnimplementedError`
 
 ### Changed
 - the package is now a Flutter plugin
 - AES with software keys uses raw bytes, defaults to GCM, generates the IV, is asynchronous and always throws on failure
 - `CryptoVaultException.code` is now the `CryptoVaultErrorCode` enum
+- RSA with software keys uses DER bytes, is asynchronous, always throws on failure and signs with PSS by default
 
 ### Removed
 - AES `getKey`, `getIVKey`, 192-bit keys and the `CryptoVaultAesDefault` export
+- `CryptoVaultRsaEncoding`, `CryptoVaultRsaDigest` and the `CryptoVaultRsaDefault` export
+- `basic_utils`, `encrypt` and `rsa_encrypt` dependencies
 
 ## 0.1.0
 

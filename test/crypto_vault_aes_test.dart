@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:crypto_vault/crypto_vault.dart';
-import 'package:encrypt/encrypt.dart' as legacy;
 import 'package:flutter_test/flutter_test.dart';
 
 Uint8List hex(String value) => Uint8List.fromList(
@@ -194,9 +193,8 @@ void main() {
   test('reads CBC data written by 0.x', () async {
     const oldKey = 'AaBbCcDdEeFfGgHhIiJjKkLlMmNnOoPp';
     const oldIv = 'QqRrSsTtUuVvWwXx';
-    final oldEncrypted = legacy.Encrypter(
-      legacy.AES(legacy.Key.fromUtf8(oldKey), mode: legacy.AESMode.cbc),
-    ).encrypt('Plain Text AES', iv: legacy.IV.fromUtf8(oldIv)).base64;
+    // AES-256-CBC output for these values, as 0.x wrote it.
+    const oldEncrypted = 'uEEHGKn6D+l/DjrAPIlydA==';
 
     final decrypted = await aes.decrypt(
       key: utf8.encode(oldKey),

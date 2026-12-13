@@ -1,8 +1,9 @@
-import 'dart:convert';
 import 'dart:developer';
 
 import 'package:crypto_vault/crypto_vault.dart';
 import 'package:example/data/dto/model/feature_model.dart';
+import 'package:example/examples/aes_example.dart';
+import 'package:example/examples/rsa_example.dart';
 import 'package:example/presentation/widget/feature_widget.dart';
 import 'package:flutter/material.dart';
 
@@ -44,9 +45,6 @@ class MyHomePage extends StatefulWidget {
 }
 
 class _MyHomePageState extends State<MyHomePage> {
-  late CryptoVaultAes cryptoVaultAes;
-  late CryptoVaultAesKeyStore cryptoVaultAesKeyStore;
-  late CryptoVaultRsa cryptoVaultRsa;
   late CryptoVaultEd25519 cryptoVaultEd25519;
   late CryptoVaultEc cryptoVaultEc;
   List<FeatureModel> features = [
@@ -61,9 +59,14 @@ class _MyHomePageState extends State<MyHomePage> {
       key: 'AES_KEYSTORE',
     ),
     FeatureModel(
-      title: 'RSA Encryption',
-      desc: 'RSA Encryption And Decryption',
+      title: 'RSA, software key',
+      desc: 'RSA-2048 encrypt and sign with a key held by the app',
       key: 'RSA',
+    ),
+    FeatureModel(
+      title: 'RSA, key store key',
+      desc: 'RSA-2048 encrypt and sign with a key kept in Android Keystore',
+      key: 'RSA_KEYSTORE',
     ),
     FeatureModel(
       title: 'ED25519 Encryption',
@@ -80,44 +83,8 @@ class _MyHomePageState extends State<MyHomePage> {
   @override
   void initState() {
     super.initState();
-    cryptoVaultAes = CryptoVaultAes();
-    cryptoVaultAesKeyStore = CryptoVaultAesKeyStore();
-    cryptoVaultRsa = CryptoVaultRsa();
     cryptoVaultEd25519 = CryptoVaultEd25519();
     cryptoVaultEc = CryptoVaultEc();
-  }
-
-  Future<String> _aesSoftwareExample() async {
-    final key = cryptoVaultAes.generateKey();
-    final encrypted = await cryptoVaultAes.encrypt(
-      key: key,
-      plainText: utf8.encode('Passw0rd!'),
-    );
-    final decrypted = await cryptoVaultAes.decrypt(
-      key: key,
-      encrypted: encrypted.encryptedBytes,
-      iv: encrypted.ivBytes,
-    );
-    return 'Encrypted: ${base64.encode(encrypted.encryptedBytes)}\n'
-        'Decrypted: ${utf8.decode(decrypted)}';
-  }
-
-  Future<String> _aesKeyStoreExample() async {
-    const alias = 'example.aes';
-    if (!await cryptoVaultAesKeyStore.isKeyExist(alias)) {
-      await cryptoVaultAesKeyStore.generateKey(alias);
-    }
-    final encrypted = await cryptoVaultAesKeyStore.encrypt(
-      alias: alias,
-      plainText: utf8.encode('Passw0rd!'),
-    );
-    final decrypted = await cryptoVaultAesKeyStore.decrypt(
-      alias: alias,
-      encrypted: encrypted.encryptedBytes,
-      iv: encrypted.ivBytes,
-    );
-    return 'Encrypted: ${base64.encode(encrypted.encryptedBytes)}\n'
-        'Decrypted: ${utf8.decode(decrypted)}';
   }
 
   Future<void> _showResult(
@@ -153,52 +120,16 @@ class _MyHomePageState extends State<MyHomePage> {
             onTap: () async {
               switch (feature.key) {
                 case 'AES':
-                  await _showResult(feature.title, _aesSoftwareExample);
+                  await _showResult(feature.title, aesSoftwareExample);
                   break;
                 case 'AES_KEYSTORE':
-                  await _showResult(feature.title, _aesKeyStoreExample);
+                  await _showResult(feature.title, aesKeyStoreExample);
                   break;
                 case 'RSA':
-                  try {
-                    const plainText = 'Passw0rd!';
-                    log('PLAIN TEXT: $plainText');
-                    final key = cryptoVaultRsa.generateKey();
-                    log('RSA PRIVATE KEY: ${key.privateKey}');
-                    log('RSA PUBLIC KEY: ${key.publicKey}');
-                    final encrypted = cryptoVaultRsa.encrypt(
-                      encodedPublicKey: key.publicKey,
-                      plainText: plainText,
-                      encoding: CryptoVaultRsaEncoding.pkcs1,
-                      digest: CryptoVaultRsaDigest.sha256,
-                    );
-                    log('ENCRYPTED TEXT: $encrypted');
-                    if (encrypted != null) {
-                      final decrypted = cryptoVaultRsa.decrypt(
-                        encodedPrivateKey: key.privateKey,
-                        encryptedText: encrypted,
-                        encoding: CryptoVaultRsaEncoding.pkcs1,
-                        digest: CryptoVaultRsaDigest.sha256,
-                      );
-                      log('DECRYPTED TEXT: $decrypted');
-                    }
-
-                    final signature = cryptoVaultRsa.generateSignature(
-                      encodedPrivateKey: key.privateKey,
-                      plainText: plainText,
-                    );
-                    log('SIGNATURE: $signature');
-                    if (signature != null) {
-                      final isSignatureVerified =
-                          cryptoVaultRsa.verifySignature(
-                        encodedPublicKey: key.publicKey,
-                        encodedSignature: signature,
-                        plainText: plainText,
-                      );
-                      log('IS SIGNATURE VERIFIED: $isSignatureVerified');
-                    }
-                  } on CryptoVaultException catch (e) {
-                    log(e.toString());
-                  }
+                  await _showResult(feature.title, rsaSoftwareExample);
+                  break;
+                case 'RSA_KEYSTORE':
+                  await _showResult(feature.title, rsaKeyStoreExample);
                   break;
                 case 'ED25519':
                   try {
