@@ -70,3 +70,67 @@ abstract class KeyManagerHostApi {
   @TaskQueue(type: TaskQueueType.serialBackgroundThread)
   bool isStrongBoxSupported();
 }
+
+enum RsaEncryptionPaddingMessage { oaepSha256, pkcs1 }
+
+enum RsaSignaturePaddingMessage { pss, pkcs1 }
+
+class RsaKeyOptionsMessage {
+  RsaKeyOptionsMessage({
+    required this.keySize,
+    required this.encryptionPadding,
+    required this.signaturePadding,
+    required this.strongBoxBacked,
+    this.userAuthenticationValiditySeconds,
+  });
+
+  int keySize;
+  RsaEncryptionPaddingMessage encryptionPadding;
+  RsaSignaturePaddingMessage signaturePadding;
+  bool strongBoxBacked;
+  int? userAuthenticationValiditySeconds;
+}
+
+@HostApi()
+abstract class RsaKeyStoreHostApi {
+  @TaskQueue(type: TaskQueueType.serialBackgroundThread)
+  Uint8List generateKey(String alias, RsaKeyOptionsMessage options);
+
+  @TaskQueue(type: TaskQueueType.serialBackgroundThread)
+  Uint8List getPublicKey(String alias);
+
+  @TaskQueue(type: TaskQueueType.serialBackgroundThread)
+  Uint8List encrypt(
+    String alias,
+    Uint8List plainText,
+    RsaEncryptionPaddingMessage padding,
+  );
+
+  @TaskQueue(type: TaskQueueType.serialBackgroundThread)
+  Uint8List decrypt(
+    String alias,
+    Uint8List encrypted,
+    RsaEncryptionPaddingMessage padding,
+  );
+
+  @TaskQueue(type: TaskQueueType.serialBackgroundThread)
+  Uint8List sign(
+    String alias,
+    Uint8List data,
+    RsaSignaturePaddingMessage padding,
+  );
+
+  @TaskQueue(type: TaskQueueType.serialBackgroundThread)
+  bool verify(
+    String alias,
+    Uint8List data,
+    Uint8List signature,
+    RsaSignaturePaddingMessage padding,
+  );
+
+  @TaskQueue(type: TaskQueueType.serialBackgroundThread)
+  bool isKeyExist(String alias);
+
+  @TaskQueue(type: TaskQueueType.serialBackgroundThread)
+  void deleteKey(String alias);
+}
