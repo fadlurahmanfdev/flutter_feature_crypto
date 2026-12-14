@@ -1,32 +1,27 @@
-import 'package:example/data/dto/model/feature_model.dart';
 import 'package:flutter/material.dart';
 
 class ItemFeatureWidget extends StatelessWidget {
-  final FeatureModel feature;
+  final String title;
+  final String desc;
+  final VoidCallback onTap;
+  final Widget trailing;
+
   const ItemFeatureWidget({
     super.key,
-    required this.feature,
+    required this.title,
+    required this.desc,
+    required this.onTap,
+    this.trailing = const Icon(Icons.chevron_right),
   });
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: EdgeInsets.only(top: 10),
-      child: Row(
-        children: [
-          Icon(Icons.developer_mode),
-          SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(feature.title),
-                Text(feature.desc),
-              ],
-            ),
-          )
-        ],
-      ),
+    return ListTile(
+      leading: const Icon(Icons.developer_mode),
+      title: Text(title),
+      subtitle: Text(desc),
+      trailing: trailing,
+      onTap: onTap,
     );
   }
 }

@@ -1,48 +1,52 @@
 import 'dart:convert';
-import 'dart:developer';
 
 import 'package:crypto_vault/crypto_vault.dart';
+import 'package:example/data/dto/model/example_log.dart';
 import 'package:flutter/foundation.dart' show listEquals;
 
-// Keys are logged on purpose: this is an example app with throwaway keys.
-// Never log keys in a real app.
-
 const _message = 'Passw0rd!';
-const _info = 'com.example.app/v1/session-key';
+const _info = 'com.fadlurahmanfdev.example/v1/session-key';
 
-Future<String> ecSoftwareExample() async {
+Future<void> ecSoftwareExample(ExampleLog out) async {
   final ec = CryptoVaultEc();
   final data = utf8.encode(_message);
   final info = utf8.encode(_info);
+  out.text('Plain text', _message);
+  out.text('Info', _info);
 
   final alice = await ec.generateKey();
+  out.bytes('Alice public key', alice.publicKeyBytes);
+  out.bytes('Alice private key', alice.privateKeyBytes);
   final bob = await ec.generateKey();
-  _log('EC ALICE PRIVATE KEY', alice.privateKeyBytes);
-  _log('EC ALICE PUBLIC KEY', alice.publicKeyBytes);
-  _log('EC BOB PRIVATE KEY', bob.privateKeyBytes);
-  _log('EC BOB PUBLIC KEY', bob.publicKeyBytes);
+  out.bytes('Bob public key', bob.publicKeyBytes);
+  out.bytes('Bob private key', bob.privateKeyBytes);
 
+  // Alice signs.
   final signature = await ec.sign(
     privateKey: alice.privateKeyBytes,
     data: data,
   );
-  final verified = await ec.verify(
-    publicKey: alice.publicKeyBytes,
-    data: data,
-    signature: signature,
+  out.bytes('Signature by Alice', signature);
+  out.text(
+    'Signature verified',
+    await ec.verify(
+      publicKey: alice.publicKeyBytes,
+      data: data,
+      signature: signature,
+    ),
   );
-  _log('EC SIGNATURE', signature);
 
   // Encrypt to Bob's public key (ECIES).
   final encrypted = await ec.encrypt(
     publicKey: bob.publicKeyBytes,
     plainText: data,
   );
-  _log('EC ENCRYPTED', encrypted);
+  out.bytes('Encrypted for Bob', encrypted);
   final decrypted = await ec.decrypt(
     privateKey: bob.privateKeyBytes,
     encrypted: encrypted,
   );
+  out.text('Decrypted by Bob', utf8.decode(decrypted));
 
   // Both sides agree on the same AES key.
   final aliceKey = await ec.deriveAesKey(
@@ -50,64 +54,58 @@ Future<String> ecSoftwareExample() async {
     peerPublicKey: bob.publicKeyBytes,
     info: info,
   );
+  out.bytes('Alice AES key', aliceKey);
   final bobKey = await ec.deriveAesKey(
     privateKey: bob.privateKeyBytes,
     peerPublicKey: alice.publicKeyBytes,
     info: info,
   );
-  _log('EC ALICE AES KEY', aliceKey);
-  _log('EC BOB AES KEY', bobKey);
-
-  return 'Signature verified: $verified\n'
-      'Decrypted: ${utf8.decode(decrypted)}\n'
-      'Derived keys match: ${listEquals(aliceKey, bobKey)}\n'
-      'Keys are in the debug log.';
+  out.bytes('Bob AES key', bobKey);
+  out.text('Keys match', listEquals(aliceKey, bobKey));
 }
 
 /// Key agreement needs Android 12 or newer.
-Future<String> ecKeyStoreExample() async {
+Future<void> ecKeyStoreExample(ExampleLog out) async {
   final keyStore = CryptoVaultEcKeyStore();
   final ec = CryptoVaultEc();
   const alias = 'example.ec';
   final data = utf8.encode(_message);
   final info = utf8.encode(_info);
+  out.text('Plain text', _message);
+  out.text('Info', _info);
+  out.text('Key store alias', alias);
 
   if (!await keyStore.isKeyExist(alias)) {
     await keyStore.generateKey(alias);
+    out.text('Key', 'Generated now');
+  } else {
+    out.text('Key', 'Already in the key store');
   }
-  log('EC KEY STORE ALIAS: $alias');
-  // Only the public key can be read; the private key stays in the key store.
   final publicKey = await keyStore.getPublicKey(alias);
-  _log('EC PUBLIC KEY', publicKey);
+  out.bytes('Key store public key', publicKey);
+  out.text('Key store private key', 'Cannot be read out of the key store');
 
   final signature = await keyStore.sign(alias: alias, data: data);
-  _log('EC SIGNATURE', signature);
-  final verified = await ec.verify(
-    publicKey: publicKey,
-    data: data,
-    signature: signature,
+  out.bytes('Signature', signature);
+  out.text(
+    'Signature verified',
+    await ec.verify(publicKey: publicKey, data: data, signature: signature),
   );
 
   final peer = await ec.generateKey();
-  _log('EC PEER PRIVATE KEY', peer.privateKeyBytes);
-  _log('EC PEER PUBLIC KEY', peer.publicKeyBytes);
+  out.bytes('Peer public key', peer.publicKeyBytes);
+  out.bytes('Peer private key', peer.privateKeyBytes);
   final ownKey = await keyStore.deriveAesKey(
     alias: alias,
     peerPublicKey: peer.publicKeyBytes,
     info: info,
   );
+  out.bytes('Key store side AES key', ownKey);
   final peerKey = await ec.deriveAesKey(
     privateKey: peer.privateKeyBytes,
     peerPublicKey: publicKey,
     info: info,
   );
-  _log('EC KEY STORE SIDE AES KEY', ownKey);
-  _log('EC PEER SIDE AES KEY', peerKey);
-
-  return 'Signature verified: $verified\n'
-      'Derived keys match: ${listEquals(ownKey, peerKey)}\n'
-      'Details are in the debug log.';
+  out.bytes('Peer side AES key', peerKey);
+  out.text('Keys match', listEquals(ownKey, peerKey));
 }
-
-void _log(String name, List<int> bytes) =>
-    log('$name: ${base64.encode(bytes)}');

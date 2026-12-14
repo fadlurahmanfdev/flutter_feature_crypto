@@ -1,0 +1,112 @@
+import 'package:example/data/dto/model/feature_model.dart';
+import 'package:example/examples/aes_example.dart';
+import 'package:example/examples/ec_example.dart';
+import 'package:example/examples/ed25519_example.dart';
+import 'package:example/examples/hpke_example.dart';
+import 'package:example/examples/rsa_example.dart';
+import 'package:example/examples/x25519_example.dart';
+
+/// Everything the app shows. A new demo is one entry here.
+const featureCatalog = [
+  CategoryModel(
+    title: 'AES',
+    desc: 'Encrypt your own data',
+    features: [
+      FeatureModel(
+        title: 'Software key',
+        desc: 'AES-256-GCM with a key held by the app',
+        run: aesSoftwareExample,
+      ),
+      FeatureModel(
+        title: 'Keystore key',
+        desc: 'AES-256-GCM with a key kept in Android Keystore',
+        run: aesKeyStoreExample,
+      ),
+    ],
+  ),
+  CategoryModel(
+    title: 'RSA',
+    desc: 'Encrypt and sign',
+    features: [
+      FeatureModel(
+        title: 'Software key',
+        desc: 'RSA-2048 with a key held by the app',
+        run: rsaSoftwareExample,
+      ),
+      FeatureModel(
+        title: 'Keystore key',
+        desc: 'RSA-2048 with a key kept in Android Keystore',
+        run: rsaKeyStoreExample,
+      ),
+    ],
+  ),
+  CategoryModel(
+    title: 'Ed25519',
+    desc: 'Sign and verify',
+    features: [
+      FeatureModel(
+        title: 'Software key',
+        desc: 'Signing with a key held by the app',
+        run: ed25519SoftwareExample,
+      ),
+      FeatureModel(
+        title: 'Keystore key',
+        desc: 'Signing in Android Keystore (Android 13+)',
+        run: ed25519KeyStoreExample,
+      ),
+    ],
+  ),
+  CategoryModel(
+    title: 'X25519',
+    desc: 'Agree on a shared key',
+    features: [
+      FeatureModel(
+        title: 'Software key',
+        desc: 'Key agreement with keys held by the app',
+        run: x25519SoftwareExample,
+      ),
+      FeatureModel(
+        title: 'Keystore key',
+        desc: 'Key agreement in Android Keystore (Android 13+)',
+        run: x25519KeyStoreExample,
+      ),
+    ],
+  ),
+  CategoryModel(
+    title: 'EC P-256',
+    desc: 'Sign, encrypt and agree on a key',
+    features: [
+      FeatureModel(
+        title: 'Software key',
+        desc: 'Keys held by the app',
+        run: ecSoftwareExample,
+      ),
+      FeatureModel(
+        title: 'Keystore key',
+        desc: 'Sign and agree in Android Keystore',
+        run: ecKeyStoreExample,
+      ),
+    ],
+  ),
+  CategoryModel(
+    title: 'HPKE',
+    desc: 'Encrypt to a public key',
+    features: [
+      FeatureModel(
+        title: 'Full flow, step by step',
+        desc: 'Shared secret, AES key, encryption',
+        run: hpkeFullFlowExample,
+      ),
+      FeatureModel(
+        title: 'X25519',
+        desc: 'One call, on every platform',
+        run: hpkeX25519Example,
+      ),
+      FeatureModel(
+        title: 'X-Wing',
+        desc: 'Post-quantum, on recent Android versions',
+        run: hpkeXWingExample,
+      ),
+    ],
+  ),
+];
