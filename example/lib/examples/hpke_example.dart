@@ -1,32 +1,32 @@
 import 'dart:convert';
-import 'dart:developer';
 import 'dart:typed_data';
 
 import 'package:crypto_vault/crypto_vault.dart';
 import 'package:cryptography/cryptography.dart';
+import 'package:example/data/dto/model/example_log.dart';
 import 'package:flutter/foundation.dart' show listEquals;
 
-// Keys and secrets are logged on purpose: this is an example app with throwaway
-// keys. Never log them in a real app.
-
 const _message = 'Passw0rd!';
-const _info = 'com.example.app/v1/message';
+const _info = 'com.fadlurahmanfdev.example/v1/message';
 
 /// HPKE (RFC 9180) written out step by step, with X25519, HKDF-SHA256 and
-/// AES-256-GCM. In a real app, call `CryptoVaultHpke` as in [hpkeExample]: it
+/// AES-256-GCM. In a real app, call `CryptoVaultHpke` as in [hpkeX25519Example]: it
 /// does all of this for you.
-Future<String> hpkeFullFlowExample() async {
+Future<void> hpkeFullFlowExample(ExampleLog out) async {
   final x25519 = CryptoVaultX25519();
   final info = utf8.encode(_info);
+  out.text('Suite', 'X25519, HKDF-SHA256, AES-256-GCM');
+  out.text('Plain text', _message);
+  out.text('Info', _info);
 
   // 1. The recipient makes a key pair once and shares only the public key.
   //    The sender makes an ephemeral key pair for this message only.
   final recipient = await x25519.generateKey();
-  _log('1. RECIPIENT PRIVATE KEY', recipient.privateKeyBytes);
-  _log('1. RECIPIENT PUBLIC KEY', recipient.publicKeyBytes);
+  out.bytes('1. Recipient public key', recipient.publicKeyBytes);
+  out.bytes('1. Recipient private key', recipient.privateKeyBytes);
   final ephemeral = await x25519.generateKey();
-  _log('1. EPHEMERAL PRIVATE KEY', ephemeral.privateKeyBytes);
-  _log('1. EPHEMERAL PUBLIC KEY', ephemeral.publicKeyBytes);
+  out.bytes('1. Ephemeral public key', ephemeral.publicKeyBytes);
+  out.bytes('1. Ephemeral private key', ephemeral.privateKeyBytes);
 
   // 2. Shared secret. Each side uses its own private key and the other's
   //    public key, and both get the same 32 bytes.
@@ -38,18 +38,24 @@ Future<String> hpkeFullFlowExample() async {
     privateKey: recipient.privateKeyBytes,
     peerPublicKey: ephemeral.publicKeyBytes,
   );
-  _log('2. SENDER SHARED SECRET', senderSecret);
-  _log('2. RECIPIENT SHARED SECRET', recipientSecret);
+  out.bytes('2. Sender shared secret', senderSecret);
+  out.bytes('2. Recipient shared secret', recipientSecret);
+  out.text(
+    '2. Shared secrets match',
+    listEquals(senderSecret, recipientSecret),
+  );
 
   // 3. Derive the AES key and nonce from the shared secret.
   final (senderKey, senderNonce) = await _keySchedule(
+    out: out,
+    side: '3. Sender',
     sharedSecret: senderSecret,
     ephemeralPublicKey: ephemeral.publicKeyBytes,
     recipientPublicKey: recipient.publicKeyBytes,
     info: info,
   );
-  _log('3. AES KEY', senderKey);
-  _log('3. NONCE', senderNonce);
+  out.bytes('3. Sender AES key', senderKey);
+  out.bytes('3. Sender nonce', senderNonce);
 
   // 4. Encrypt. The payload is the ephemeral public key, then the cipher text
   //    and its tag. The ephemeral private key is thrown away.
@@ -61,18 +67,25 @@ Future<String> hpkeFullFlowExample() async {
   final payload = Uint8List.fromList(
     [...ephemeral.publicKeyBytes, ...box.cipherText, ...box.mac.bytes],
   );
-  _log('4. PAYLOAD', payload);
+  out.bytes('4. Cipher text', box.cipherText);
+  out.bytes('4. Tag', box.mac.bytes);
+  out.bytes('4. Payload', payload);
 
   // 5. The recipient reads the ephemeral public key from the payload, derives
   //    the same key and decrypts.
   final encapsulatedKey = payload.sublist(0, 32);
+  out.bytes('5. Ephemeral public key from the payload', encapsulatedKey);
   final (recipientKey, recipientNonce) = await _keySchedule(
+    out: out,
+    side: '5. Recipient',
     sharedSecret: recipientSecret,
     ephemeralPublicKey: encapsulatedKey,
     recipientPublicKey: recipient.publicKeyBytes,
     info: info,
   );
-  _log('5. RECIPIENT AES KEY', recipientKey);
+  out.bytes('5. Recipient AES key', recipientKey);
+  out.bytes('5. Recipient nonce', recipientNonce);
+  out.text('5. AES keys match', listEquals(senderKey, recipientKey));
   final plainText = await AesGcm.with256bits().decrypt(
     SecretBox(
       payload.sublist(32, payload.length - 16),
@@ -81,7 +94,7 @@ Future<String> hpkeFullFlowExample() async {
     ),
     secretKey: SecretKey(recipientKey),
   );
-  log('5. DECRYPTED: ${utf8.decode(plainText)}');
+  out.text('5. Decrypted', utf8.decode(plainText));
 
   // 6. The library opens the same payload, so these steps are real HPKE.
   final opened = await CryptoVaultHpke().decrypt(
@@ -89,52 +102,58 @@ Future<String> hpkeFullFlowExample() async {
     encrypted: payload,
     info: info,
   );
-  log('6. CryptoVaultHpke DECRYPTED: ${utf8.decode(opened)}');
-
-  return 'Shared secrets match: ${listEquals(senderSecret, recipientSecret)}\n'
-      'AES keys match: ${listEquals(senderKey, recipientKey)}\n'
-      'Decrypted: ${utf8.decode(plainText)}\n'
-      'CryptoVaultHpke decrypted: ${utf8.decode(opened)}\n'
-      'Every key and secret is in the debug log.';
+  out.text('6. CryptoVaultHpke decrypted', utf8.decode(opened));
 }
 
-/// HPKE as an app would use it. X-Wing runs only where the device supports it.
-Future<String> hpkeExample() async {
+/// HPKE as an app would use it.
+Future<void> hpkeX25519Example(ExampleLog out) =>
+    _hpke(out, CryptoVaultHpkeSuite.x25519);
+
+/// X-Wing runs only where the device supports it.
+Future<void> hpkeXWingExample(ExampleLog out) =>
+    _hpke(out, CryptoVaultHpkeSuite.xWing);
+
+Future<void> _hpke(ExampleLog out, CryptoVaultHpkeSuite suite) async {
   final hpke = CryptoVaultHpke();
   final info = utf8.encode(_info);
-  final results = <String>[];
+  out.text('Suite', suite.name);
+  out.text('Plain text', _message);
+  out.text('Info', _info);
 
-  for (final suite in CryptoVaultHpkeSuite.values) {
-    if (!await hpke.isSupported(suite)) {
-      results.add('${suite.name}: not supported on this device');
-      continue;
-    }
-    final recipient = await hpke.generateKey(suite: suite);
-    _log('${suite.name} PRIVATE KEY', recipient.privateKeyBytes);
-    _log('${suite.name} PUBLIC KEY', recipient.publicKeyBytes);
-
-    final encrypted = await hpke.encrypt(
-      recipientPublicKey: recipient.publicKeyBytes,
-      plainText: utf8.encode(_message),
-      info: info,
-      suite: suite,
-    );
-    _log('${suite.name} PAYLOAD', encrypted);
-
-    final decrypted = await hpke.decrypt(
-      recipientKeyPair: recipient,
-      encrypted: encrypted,
-      info: info,
-      suite: suite,
-    );
-    results.add('${suite.name} decrypted: ${utf8.decode(decrypted)}');
+  if (!await hpke.isSupported(suite)) {
+    out.text('Result', '${suite.name} is not supported on this device');
+    return;
   }
+  final recipient = await hpke.generateKey(suite: suite);
+  out.bytes('Recipient public key', recipient.publicKeyBytes);
+  out.bytes('Recipient private key', recipient.privateKeyBytes);
 
-  return '${results.join('\n')}\nKeys are in the debug log.';
+  final payload = await hpke.encrypt(
+    recipientPublicKey: recipient.publicKeyBytes,
+    plainText: utf8.encode(_message),
+    info: info,
+    suite: suite,
+  );
+  // The payload starts with the encapsulated key: 32 bytes for X25519, 1120
+  // for X-Wing. The ephemeral private key never leaves encrypt().
+  final keyLength = suite == CryptoVaultHpkeSuite.x25519 ? 32 : 1120;
+  out.bytes('Encapsulated key', payload.sublist(0, keyLength));
+  out.bytes('Cipher text and tag', payload.sublist(keyLength));
+  out.bytes('Payload', payload);
+
+  final decrypted = await hpke.decrypt(
+    recipientKeyPair: recipient,
+    encrypted: payload,
+    info: info,
+    suite: suite,
+  );
+  out.text('Decrypted', utf8.decode(decrypted));
 }
 
 /// DHKEM's shared secret and the base mode key schedule of RFC 9180.
 Future<(Uint8List, Uint8List)> _keySchedule({
+  required ExampleLog out,
+  required String side,
   required Uint8List sharedSecret,
   required Uint8List ephemeralPublicKey,
   required Uint8List recipientPublicKey,
@@ -152,7 +171,7 @@ Future<(Uint8List, Uint8List)> _keySchedule({
     [...ephemeralPublicKey, ...recipientPublicKey],
     32,
   );
-  _log('3. KEM SHARED SECRET', kemSecret);
+  out.bytes('$side KEM shared secret', kemSecret);
 
   final context = [
     0, // base mode: no sender authentication
@@ -160,6 +179,8 @@ Future<(Uint8List, Uint8List)> _keySchedule({
     ...await _extract(hpke, [], 'info_hash', info),
   ];
   final secret = await _extract(hpke, kemSecret, 'secret', []);
+  out.bytes('$side key schedule context', context);
+  out.bytes('$side key schedule secret', secret);
   return (
     await _expand(hpke, secret, 'key', context, 32),
     await _expand(hpke, secret, 'base_nonce', context, 12),
@@ -208,6 +229,3 @@ Future<Uint8List> _hmac(List<int> key, List<int> data) async {
   final mac = await Hmac.sha256().calculateMac(data, secretKey: SecretKey(key));
   return Uint8List.fromList(mac.bytes);
 }
-
-void _log(String name, List<int> bytes) =>
-    log('$name: ${base64.encode(bytes)}');

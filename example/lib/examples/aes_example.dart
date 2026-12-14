@@ -1,59 +1,59 @@
 import 'dart:convert';
-import 'dart:developer';
 
 import 'package:crypto_vault/crypto_vault.dart';
-
-// Keys are logged on purpose: this is an example app with throwaway keys.
-// Never log keys in a real app.
+import 'package:example/data/dto/model/example_log.dart';
 
 const _message = 'Passw0rd!';
 
-Future<String> aesSoftwareExample() async {
+Future<void> aesSoftwareExample(ExampleLog out) async {
   final aes = CryptoVaultAes();
+  out.text('Mode', 'AES-256-GCM');
+  out.text('Plain text', _message);
 
   final key = aes.generateKey();
-  log('AES KEY: ${base64.encode(key)}');
+  out.bytes('Secret key', key);
 
   final encrypted = await aes.encrypt(
     key: key,
     plainText: utf8.encode(_message),
   );
-  log('AES IV: ${base64.encode(encrypted.ivBytes)}');
-  log('AES ENCRYPTED: ${base64.encode(encrypted.encryptedBytes)}');
+  out.bytes('IV', encrypted.ivBytes);
+  out.bytes('Cipher text and tag', encrypted.encryptedBytes);
 
   final decrypted = await aes.decrypt(
     key: key,
     encrypted: encrypted.encryptedBytes,
     iv: encrypted.ivBytes,
   );
-  log('AES DECRYPTED: ${utf8.decode(decrypted)}');
-
-  return 'Decrypted: ${utf8.decode(decrypted)}\nKeys are in the debug log.';
+  out.text('Decrypted', utf8.decode(decrypted));
 }
 
-Future<String> aesKeyStoreExample() async {
+Future<void> aesKeyStoreExample(ExampleLog out) async {
   final keyStore = CryptoVaultAesKeyStore();
   const alias = 'example.aes';
+  out.text('Mode', 'AES-256-GCM');
+  out.text('Plain text', _message);
+  out.text('Key store alias', alias);
 
   if (!await keyStore.isKeyExist(alias)) {
     await keyStore.generateKey(alias);
+    out.text('Key', 'Generated now');
+  } else {
+    out.text('Key', 'Already in the key store');
   }
-  // The key itself cannot be read out of the key store.
-  log('AES KEY STORE ALIAS: $alias');
+  out.text('Secret key', 'Cannot be read out of the key store');
 
   final encrypted = await keyStore.encrypt(
     alias: alias,
     plainText: utf8.encode(_message),
   );
-  log('AES IV: ${base64.encode(encrypted.ivBytes)}');
-  log('AES ENCRYPTED: ${base64.encode(encrypted.encryptedBytes)}');
+  out.bytes('IV', encrypted.ivBytes);
+  out.bytes('Cipher text and tag', encrypted.encryptedBytes);
 
   final decrypted = await keyStore.decrypt(
     alias: alias,
     encrypted: encrypted.encryptedBytes,
     iv: encrypted.ivBytes,
   );
-  log('AES DECRYPTED: ${utf8.decode(decrypted)}');
-
-  return 'Decrypted: ${utf8.decode(decrypted)}\nDetails are in the debug log.';
+  out.text('Decrypted', utf8.decode(decrypted));
 }

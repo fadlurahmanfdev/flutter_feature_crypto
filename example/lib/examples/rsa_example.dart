@@ -1,81 +1,78 @@
 import 'dart:convert';
-import 'dart:developer';
 
 import 'package:crypto_vault/crypto_vault.dart';
-
-// Keys are logged on purpose: this is an example app with throwaway keys.
-// Never log keys in a real app.
+import 'package:example/data/dto/model/example_log.dart';
 
 const _message = 'Passw0rd!';
 
-Future<String> rsaSoftwareExample() async {
+Future<void> rsaSoftwareExample(ExampleLog out) async {
   final rsa = CryptoVaultRsa();
   final data = utf8.encode(_message);
+  out.text('Plain text', _message);
+  out.text('Encryption padding', 'OAEP SHA-256');
+  out.text('Signature padding', 'PSS SHA-256');
 
   final keyPair = await rsa.generateKey();
-  log('RSA PUBLIC KEY: ${base64.encode(keyPair.publicKeyBytes)}');
-  log('RSA PRIVATE KEY: ${base64.encode(keyPair.privateKeyBytes)}');
+  out.bytes('Public key', keyPair.publicKeyBytes);
+  out.bytes('Private key', keyPair.privateKeyBytes);
 
   final encrypted = await rsa.encrypt(
     publicKey: keyPair.publicKeyBytes,
     plainText: data,
   );
-  log('RSA ENCRYPTED: ${base64.encode(encrypted)}');
+  out.bytes('Cipher text', encrypted);
 
   final decrypted = await rsa.decrypt(
     privateKey: keyPair.privateKeyBytes,
     encrypted: encrypted,
   );
-  log('RSA DECRYPTED: ${utf8.decode(decrypted)}');
+  out.text('Decrypted', utf8.decode(decrypted));
 
   final signature = await rsa.sign(
     privateKey: keyPair.privateKeyBytes,
     data: data,
   );
-  log('RSA SIGNATURE: ${base64.encode(signature)}');
+  out.bytes('Signature', signature);
 
   final verified = await rsa.verify(
     publicKey: keyPair.publicKeyBytes,
     data: data,
     signature: signature,
   );
-  log('RSA VERIFIED: $verified');
-
-  return 'Decrypted: ${utf8.decode(decrypted)}\n'
-      'Signature verified: $verified\n'
-      'Keys are in the debug log.';
+  out.text('Signature verified', verified);
 }
 
-Future<String> rsaKeyStoreExample() async {
+Future<void> rsaKeyStoreExample(ExampleLog out) async {
   final keyStore = CryptoVaultRsaKeyStore();
   const alias = 'example.rsa';
   final data = utf8.encode(_message);
+  out.text('Plain text', _message);
+  out.text('Encryption padding', 'OAEP SHA-256');
+  out.text('Signature padding', 'PSS SHA-256');
+  out.text('Key store alias', alias);
 
   if (!await keyStore.isKeyExist(alias)) {
     await keyStore.generateKey(alias);
+    out.text('Key', 'Generated now');
+  } else {
+    out.text('Key', 'Already in the key store');
   }
-  log('RSA KEY STORE ALIAS: $alias');
-  // Only the public key can be read; the private key stays in the key store.
-  final publicKey = await keyStore.getPublicKey(alias);
-  log('RSA PUBLIC KEY: ${base64.encode(publicKey)}');
+  out.bytes('Public key', await keyStore.getPublicKey(alias));
+  out.text('Private key', 'Cannot be read out of the key store');
 
   final encrypted = await keyStore.encrypt(alias: alias, plainText: data);
-  log('RSA ENCRYPTED: ${base64.encode(encrypted)}');
+  out.bytes('Cipher text', encrypted);
 
   final decrypted = await keyStore.decrypt(alias: alias, encrypted: encrypted);
-  log('RSA DECRYPTED: ${utf8.decode(decrypted)}');
+  out.text('Decrypted', utf8.decode(decrypted));
 
   final signature = await keyStore.sign(alias: alias, data: data);
-  log('RSA SIGNATURE: ${base64.encode(signature)}');
+  out.bytes('Signature', signature);
 
   final verified = await keyStore.verify(
     alias: alias,
     data: data,
     signature: signature,
   );
-  log('RSA VERIFIED: $verified');
-
-  return 'Decrypted: ${utf8.decode(decrypted)}\n'
-      'Signature verified: $verified\n'
-      'Details are in the debug log.';
+  out.text('Signature verified', verified);
 }

@@ -1,60 +1,58 @@
 import 'dart:convert';
-import 'dart:developer';
 
 import 'package:crypto_vault/crypto_vault.dart';
-
-// Keys are logged on purpose: this is an example app with throwaway keys.
-// Never log keys in a real app.
+import 'package:example/data/dto/model/example_log.dart';
 
 const _message = 'Passw0rd!';
 
-Future<String> ed25519SoftwareExample() async {
+Future<void> ed25519SoftwareExample(ExampleLog out) async {
   final ed25519 = CryptoVaultEd25519();
   final data = utf8.encode(_message);
+  out.text('Data to sign', _message);
 
   final keyPair = await ed25519.generateKey();
-  log('ED25519 PUBLIC KEY: ${base64.encode(keyPair.publicKeyBytes)}');
-  log('ED25519 PRIVATE KEY: ${base64.encode(keyPair.privateKeyBytes)}');
+  out.bytes('Public key', keyPair.publicKeyBytes);
+  out.bytes('Private key', keyPair.privateKeyBytes);
 
   final signature = await ed25519.sign(
     privateKey: keyPair.privateKeyBytes,
     data: data,
   );
-  log('ED25519 SIGNATURE: ${base64.encode(signature)}');
+  out.bytes('Signature', signature);
 
   final verified = await ed25519.verify(
     publicKey: keyPair.publicKeyBytes,
     data: data,
     signature: signature,
   );
-  log('ED25519 VERIFIED: $verified');
-
-  return 'Signature verified: $verified\nKeys are in the debug log.';
+  out.text('Signature verified', verified);
 }
 
 /// Needs Android 13 or newer.
-Future<String> ed25519KeyStoreExample() async {
+Future<void> ed25519KeyStoreExample(ExampleLog out) async {
   final keyStore = CryptoVaultEd25519KeyStore();
   const alias = 'example.ed25519';
   final data = utf8.encode(_message);
+  out.text('Data to sign', _message);
+  out.text('Key store alias', alias);
 
   if (!await keyStore.isKeyExist(alias)) {
     await keyStore.generateKey(alias);
+    out.text('Key', 'Generated now');
+  } else {
+    out.text('Key', 'Already in the key store');
   }
-  log('ED25519 KEY STORE ALIAS: $alias');
-  // Only the public key can be read; the private key stays in the key store.
   final publicKey = await keyStore.getPublicKey(alias);
-  log('ED25519 PUBLIC KEY: ${base64.encode(publicKey)}');
+  out.bytes('Public key', publicKey);
+  out.text('Private key', 'Cannot be read out of the key store');
 
   final signature = await keyStore.sign(alias: alias, data: data);
-  log('ED25519 SIGNATURE: ${base64.encode(signature)}');
+  out.bytes('Signature', signature);
 
   final verified = await keyStore.verify(
     alias: alias,
     data: data,
     signature: signature,
   );
-  log('ED25519 VERIFIED: $verified');
-
-  return 'Signature verified: $verified\nDetails are in the debug log.';
+  out.text('Signature verified', verified);
 }
