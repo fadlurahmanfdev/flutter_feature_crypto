@@ -3,10 +3,14 @@
 Breaking release. See "Upgrading to 1.0.0" in the README.
 
 ### Add
-- AES keys kept in Android Keystore with `CryptoVaultAesKeyStore` (StrongBox and user authentication options), backed by `com.fadlurahmanfdev:crypto_vault:3.0.0`
+- AES keys kept in Android Keystore with `CryptoVaultAesKeyStore` (StrongBox and user authentication options), backed by `com.fadlurahmanfdev:crypto_vault:3.1.0`
 - `CryptoVaultKeyManager.isStrongBoxSupported`
 - RSA keys kept in Android Keystore with `CryptoVaultRsaKeyStore`
 - `CryptoVaultKeyPair`
+- HPKE (RFC 9180) with `CryptoVaultHpke`: X25519 in Dart, X-Wing on supported Android versions
+- X25519 with software keys (`CryptoVaultX25519`) and Android Keystore keys (`CryptoVaultX25519KeyStore`, Android 13+)
+- EC P-256 with software keys (`CryptoVaultEc`) and Android Keystore keys (`CryptoVaultEcKeyStore`): signing, ECIES and key agreement
+- Ed25519 keys kept in Android Keystore (Android 13+) with `CryptoVaultEd25519KeyStore`
 - iOS placeholder that throws `UnimplementedError`
 
 ### Changed
@@ -14,11 +18,15 @@ Breaking release. See "Upgrading to 1.0.0" in the README.
 - AES with software keys uses raw bytes, defaults to GCM, generates the IV, is asynchronous and always throws on failure
 - `CryptoVaultException.code` is now the `CryptoVaultErrorCode` enum
 - RSA with software keys uses DER bytes, is asynchronous, always throws on failure and signs with PSS by default
+- Ed25519 with software keys uses raw bytes, a 32-byte private key, is asynchronous and always throws on failure
+- `CryptoVaultEc` is now EC P-256; its X25519 key exchange moved to `CryptoVaultX25519` with raw bytes
 
 ### Removed
 - AES `getKey`, `getIVKey`, 192-bit keys and the `CryptoVaultAesDefault` export
 - `CryptoVaultRsaEncoding`, `CryptoVaultRsaDigest` and the `CryptoVaultRsaDefault` export
-- `basic_utils`, `encrypt` and `rsa_encrypt` dependencies
+- `CryptoVaultConfig`, `CryptoVaultSignature` and the `CryptoVaultEd25519Default` export
+- `CryptoKey` and the `CryptoVaultEcDefault` export
+- `basic_utils`, `encrypt`, `rsa_encrypt` and `ed25519_edwards` dependencies
 
 ## 0.1.0
 

@@ -33,9 +33,6 @@ enum CryptoVaultErrorCode {
   /// The algorithm needs a newer OS version.
   algorithmNotSupported,
 
-  /// An RSA, Ed25519 or X25519 operation failed.
-  operationFailed,
-
   /// Any other failure. See the message.
   unknown,
 }

@@ -1,0 +1,121 @@
+import 'dart:typed_data';
+
+import 'package:pointycastle/asn1.dart';
+import 'package:pointycastle/export.dart';
+
+/// DER encoding of P-256 keys (X.509 for public keys, PKCS#8 for private keys)
+/// and of ECDSA signatures.
+///
+/// The decoders throw when the bytes are not such a value.
+class CryptoVaultEcKeyCodec {
+  static const _ecPublicKeyOid = '1.2.840.10045.2.1';
+  static const _p256Oid = '1.2.840.10045.3.1.7';
+  static const coordinateLength = 32;
+
+  static final ECDomainParameters domain = ECDomainParameters('prime256v1');
+
+  static final _p = BigInt.parse(
+    'ffffffff00000001000000000000000000000000ffffffffffffffffffffffff',
+    radix: 16,
+  );
+  static final _b = BigInt.parse(
+    '5ac635d8aa3a93e7b3ebbd55769886bc651d06b0cc53b0f63bce3c3e27d2604b',
+    radix: 16,
+  );
+
+  static Uint8List encodePublicKey(ECPublicKey key) {
+    return ASN1Sequence(elements: [
+      _algorithm(),
+      ASN1BitString(stringValues: key.Q!.getEncoded(false)),
+    ]).encode();
+  }
+
+  static Uint8List encodePrivateKey(ECPrivateKey key) {
+    final ecKey = ASN1Sequence(elements: [
+      ASN1Integer(BigInt.one),
+      ASN1OctetString(octets: toFixedBytes(key.d!)),
+    ]);
+    return ASN1Sequence(elements: [
+      ASN1Integer(BigInt.zero),
+      _algorithm(),
+      ASN1OctetString(octets: ecKey.encode()),
+    ]).encode();
+  }
+
+  static ECPublicKey decodePublicKey(Uint8List der) {
+    final info = _sequence(der);
+    _requireP256(info[0]);
+    final bytes = (info[1] as ASN1BitString).stringValues!;
+    if (bytes.length != 1 + 2 * coordinateLength || bytes[0] != 4) {
+      throw const FormatException('Not an uncompressed P-256 point');
+    }
+    final x = toBigInt(bytes.sublist(1, 1 + coordinateLength));
+    final y = toBigInt(bytes.sublist(1 + coordinateLength));
+    // Agreeing with a point outside the curve would leak the private key.
+    final right = (x * x * x - BigInt.from(3) * x + _b) % _p;
+    if (x >= _p || y >= _p || (y * y) % _p != right) {
+      throw const FormatException('The point is not on P-256');
+    }
+    return ECPublicKey(domain.curve.createPoint(x, y), domain);
+  }
+
+  static ECPrivateKey decodePrivateKey(Uint8List der) {
+    final info = _sequence(der);
+    _requireP256(info[1]);
+    final ecKey = _sequence((info[2] as ASN1OctetString).octets!);
+    final d = toBigInt((ecKey[1] as ASN1OctetString).octets!);
+    if (d <= BigInt.zero || d >= domain.n) {
+      throw const FormatException('The private key is out of range');
+    }
+    return ECPrivateKey(d, domain);
+  }
+
+  static Uint8List encodeSignature(ECSignature signature) {
+    return ASN1Sequence(elements: [
+      ASN1Integer(signature.r),
+      ASN1Integer(signature.s),
+    ]).encode();
+  }
+
+  static ECSignature decodeSignature(Uint8List der) {
+    final values = _sequence(der);
+    return ECSignature(
+      (values[0] as ASN1Integer).integer!,
+      (values[1] as ASN1Integer).integer!,
+    );
+  }
+
+  static BigInt toBigInt(List<int> bytes) => bytes.fold(
+        BigInt.zero,
+        (value, byte) => (value << 8) | BigInt.from(byte),
+      );
+
+  /// Big-endian, padded to 32 bytes.
+  static Uint8List toFixedBytes(BigInt value) {
+    var rest = value;
+    final bytes = Uint8List(coordinateLength);
+    for (var i = coordinateLength - 1; i >= 0; i--) {
+      bytes[i] = (rest & BigInt.from(0xff)).toInt();
+      rest >>= 8;
+    }
+    return bytes;
+  }
+
+  static ASN1Sequence _algorithm() => ASN1Sequence(elements: [
+        ASN1ObjectIdentifier.fromIdentifierString(_ecPublicKeyOid),
+        ASN1ObjectIdentifier.fromIdentifierString(_p256Oid),
+      ]);
+
+  static List<ASN1Object> _sequence(Uint8List der) =>
+      (ASN1Parser(der).nextObject() as ASN1Sequence).elements!;
+
+  static void _requireP256(ASN1Object algorithm) {
+    final ids = [
+      for (final element in (algorithm as ASN1Sequence).elements!)
+        (element as ASN1ObjectIdentifier).objectIdentifierAsString,
+    ];
+    if (ids.length != 2 || ids[0] != _ecPublicKeyOid || ids[1] != _p256Oid) {
+      throw const FormatException('Not a P-256 key');
+    }
+  }
+}

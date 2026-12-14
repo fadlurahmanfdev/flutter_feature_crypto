@@ -1,73 +1,84 @@
-import 'dart:convert';
+import 'dart:typed_data';
 
+import 'package:cryptography/cryptography.dart';
+import 'package:crypto_vault/src/common/crypto_vault_key_pair.dart';
+import 'package:crypto_vault/src/core/crypto_vault_error_code.dart';
+import 'package:crypto_vault/src/core/crypto_vault_exception.dart';
 import 'package:crypto_vault/src/ed25519/crypto_vault_ed25519.dart';
-import 'package:crypto_vault/src/core/crypto_vault_safe_operations.dart';
-import 'package:crypto_vault/src/common/crypto_key.dart';
-import 'package:ed25519_edwards/ed25519_edwards.dart' as ed;
 
-class CryptoVaultEd25519Default
-    with CryptoVaultSafeOperations
-    implements CryptoVaultEd25519 {
-  ed.PrivateKey _privateKey(String encodedPrivateKey) {
-    return ed.PrivateKey(base64.decode(encodedPrivateKey));
-  }
+class CryptoVaultEd25519Default implements CryptoVaultEd25519 {
+  static const _keyLength = 32;
+  static const _signatureLength = 64;
 
-  ed.PublicKey _publicKeyFromPrivateKey(String encodedPrivateKey) {
-    return ed.public(_privateKey(encodedPrivateKey));
-  }
-
-  ed.PublicKey _publicKey(String encodedPublicKey) {
-    return ed.PublicKey(base64.decode(encodedPublicKey));
-  }
+  final Ed25519 _algorithm = Ed25519();
 
   @override
-  CryptoKey generateKey() {
-    final key = ed.generateKey();
-    return CryptoKey(
-      publicKey: base64.encode(key.publicKey.bytes),
-      privateKey: base64.encode(key.privateKey.bytes),
-    );
-  }
-
-  @override
-  String? generateSignature({
-    required String encodedPrivateKey,
-    required String plainText,
-  }) {
-    return safeStringOperation('generateSignature', () {
-      return base64.encode(
-        ed.sign(_privateKey(encodedPrivateKey), utf8.encode(plainText)),
+  Future<CryptoVaultKeyPair> generateKey() {
+    return _run('generate a key pair', () async {
+      final keyPair = await _algorithm.newKeyPair();
+      final publicKey = await keyPair.extractPublicKey();
+      return CryptoVaultKeyPair(
+        publicKeyBytes: Uint8List.fromList(publicKey.bytes),
+        privateKeyBytes: Uint8List.fromList(
+          await keyPair.extractPrivateKeyBytes(),
+        ),
       );
     });
   }
 
   @override
-  bool verifySignatureUsingPrivateKey({
-    required String encodedPrivateKey,
-    required String encodedSignature,
-    required String plainText,
+  Future<Uint8List> sign({
+    required Uint8List privateKey,
+    required Uint8List data,
   }) {
-    return safeBoolOperation('verifySignatureUsingPrivateKey', () {
-      return ed.verify(
-        _publicKeyFromPrivateKey(encodedPrivateKey),
-        utf8.encode(plainText),
-        base64.decode(encodedSignature),
-      );
+    return _run('sign', () async {
+      _requireKey(privateKey, 'private');
+      final keyPair = await _algorithm.newKeyPairFromSeed(privateKey);
+      final signature = await _algorithm.sign(data, keyPair: keyPair);
+      return Uint8List.fromList(signature.bytes);
     });
   }
 
   @override
-  bool verifySignature({
-    required String encodedPublicKey,
-    required String encodedSignature,
-    required String plainText,
+  Future<bool> verify({
+    required Uint8List publicKey,
+    required Uint8List data,
+    required Uint8List signature,
   }) {
-    return safeBoolOperation('verifySignature', () {
-      return ed.verify(
-        _publicKey(encodedPublicKey),
-        utf8.encode(plainText),
-        base64.decode(encodedSignature),
+    return _run('verify', () async {
+      _requireKey(publicKey, 'public');
+      if (signature.length != _signatureLength) return false;
+      return _algorithm.verify(
+        data,
+        signature: Signature(
+          signature,
+          publicKey: SimplePublicKey(publicKey, type: KeyPairType.ed25519),
+        ),
       );
     });
+  }
+
+  void _requireKey(Uint8List key, String kind) {
+    if (key.length != _keyLength) {
+      throw CryptoVaultException(
+        code: CryptoVaultErrorCode.invalidKey,
+        message: 'Ed25519 $kind key must be $_keyLength bytes, '
+            'but was ${key.length}',
+      );
+    }
+  }
+
+  Future<T> _run<T>(String action, Future<T> Function() operation) async {
+    try {
+      return await operation();
+    } on CryptoVaultException {
+      rethrow;
+    } catch (error, stackTrace) {
+      throw CryptoVaultException(
+        code: CryptoVaultErrorCode.unknown,
+        message: 'Failed to $action with Ed25519: $error',
+        trace: stackTrace.toString(),
+      );
+    }
   }
 }

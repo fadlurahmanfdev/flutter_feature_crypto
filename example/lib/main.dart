@@ -3,15 +3,15 @@ import 'dart:developer';
 import 'package:crypto_vault/crypto_vault.dart';
 import 'package:example/data/dto/model/feature_model.dart';
 import 'package:example/examples/aes_example.dart';
+import 'package:example/examples/ec_example.dart';
+import 'package:example/examples/ed25519_example.dart';
+import 'package:example/examples/hpke_example.dart';
 import 'package:example/examples/rsa_example.dart';
+import 'package:example/examples/x25519_example.dart';
 import 'package:example/presentation/widget/feature_widget.dart';
 import 'package:flutter/material.dart';
 
 void main() {
-  // Enable this if you want nullable-returning APIs to throw CryptoVaultException
-  // instead of returning null/false. Useful during development and debugging.
-  CryptoVaultConfig.throwOnError = true;
-
   runApp(const MyApp());
 }
 
@@ -45,8 +45,6 @@ class MyHomePage extends StatefulWidget {
 }
 
 class _MyHomePageState extends State<MyHomePage> {
-  late CryptoVaultEd25519 cryptoVaultEd25519;
-  late CryptoVaultEc cryptoVaultEc;
   List<FeatureModel> features = [
     FeatureModel(
       title: 'AES, software key',
@@ -69,23 +67,46 @@ class _MyHomePageState extends State<MyHomePage> {
       key: 'RSA_KEYSTORE',
     ),
     FeatureModel(
-      title: 'ED25519 Encryption',
-      desc: 'ED25519 Encryption And Decryption',
+      title: 'Ed25519, software key',
+      desc: 'Ed25519 signing with a key held by the app',
       key: 'ED25519',
     ),
     FeatureModel(
-      title: 'Key Exchange ECDH',
-      desc: 'Key Exchange ECDH',
-      key: 'KEY_EXCHANGE_ECDH',
+      title: 'Ed25519, key store key',
+      desc: 'Ed25519 signing in Android Keystore (Android 13+)',
+      key: 'ED25519_KEYSTORE',
+    ),
+    FeatureModel(
+      title: 'X25519, software key',
+      desc: 'Key agreement with keys held by the app',
+      key: 'X25519',
+    ),
+    FeatureModel(
+      title: 'X25519, key store key',
+      desc: 'Key agreement in Android Keystore (Android 13+)',
+      key: 'X25519_KEYSTORE',
+    ),
+    FeatureModel(
+      title: 'EC P-256, software key',
+      desc: 'Sign, encrypt and agree with keys held by the app',
+      key: 'EC',
+    ),
+    FeatureModel(
+      title: 'EC P-256, key store key',
+      desc: 'Sign and agree in Android Keystore',
+      key: 'EC_KEYSTORE',
+    ),
+    FeatureModel(
+      title: 'HPKE, full flow',
+      desc: 'Step by step: shared secret, AES key, encryption',
+      key: 'HPKE_FLOW',
+    ),
+    FeatureModel(
+      title: 'HPKE',
+      desc: 'Encrypt to a public key in one call',
+      key: 'HPKE',
     ),
   ];
-
-  @override
-  void initState() {
-    super.initState();
-    cryptoVaultEd25519 = CryptoVaultEd25519();
-    cryptoVaultEc = CryptoVaultEc();
-  }
 
   Future<void> _showResult(
     String title,
@@ -103,7 +124,9 @@ class _MyHomePageState extends State<MyHomePage> {
     if (!mounted) return;
     await showDialog<void>(
       context: context,
-      builder: (_) => AlertDialog(title: Text(title), content: Text(result)),
+      builder: (_) => AlertDialog(
+          title: Text(title),
+          content: SingleChildScrollView(child: Text(result))),
     );
   }
 
@@ -132,46 +155,28 @@ class _MyHomePageState extends State<MyHomePage> {
                   await _showResult(feature.title, rsaKeyStoreExample);
                   break;
                 case 'ED25519':
-                  try {
-                    const plainText = 'Passw0rd!';
-                    log('PLAIN TEXT: $plainText');
-                    final key = cryptoVaultEd25519.generateKey();
-                    log('PRIVATE KEY: ${key.privateKey}');
-                    log('PUBLIC KEY: ${key.publicKey}');
-                    final signature = cryptoVaultEd25519.generateSignature(
-                      encodedPrivateKey: key.privateKey,
-                      plainText: plainText,
-                    );
-                    log('SIGNATURE: $signature');
-                    if (signature != null) {
-                      final isSignatureVerified =
-                          cryptoVaultEd25519.verifySignature(
-                        encodedPublicKey: key.publicKey,
-                        encodedSignature: signature,
-                        plainText: plainText,
-                      );
-                      log('IS SIGNATURE VERIFIED: $isSignatureVerified');
-                    }
-                  } on CryptoVaultException catch (e) {
-                    log(e.toString());
-                  }
+                  await _showResult(feature.title, ed25519SoftwareExample);
                   break;
-                case 'KEY_EXCHANGE_ECDH':
-                  try {
-                    final bobKeyPair = await cryptoVaultEc.generateKeyPair();
-                    log('BOB PRIVATE KEY: ${bobKeyPair.privateKey}');
-                    log('BOB PUBLIC KEY: ${bobKeyPair.publicKey}');
-                    final aliceKeyPair = await cryptoVaultEc.generateKeyPair();
-                    log('ALICE PRIVATE KEY: ${aliceKeyPair.privateKey}');
-                    log('ALICE PUBLIC KEY: ${aliceKeyPair.publicKey}');
-                    final agreement = await cryptoVaultEc.generateSharedSecret(
-                      encodedPrivateKey: bobKeyPair.privateKey,
-                      peerEncodedPublicKey: aliceKeyPair.publicKey,
-                    );
-                    log('AGREEMENT: $agreement');
-                  } on CryptoVaultException catch (e) {
-                    log(e.toString());
-                  }
+                case 'ED25519_KEYSTORE':
+                  await _showResult(feature.title, ed25519KeyStoreExample);
+                  break;
+                case 'X25519':
+                  await _showResult(feature.title, x25519SoftwareExample);
+                  break;
+                case 'X25519_KEYSTORE':
+                  await _showResult(feature.title, x25519KeyStoreExample);
+                  break;
+                case 'EC':
+                  await _showResult(feature.title, ecSoftwareExample);
+                  break;
+                case 'EC_KEYSTORE':
+                  await _showResult(feature.title, ecKeyStoreExample);
+                  break;
+                case 'HPKE_FLOW':
+                  await _showResult(feature.title, hpkeFullFlowExample);
+                  break;
+                case 'HPKE':
+                  await _showResult(feature.title, hpkeExample);
                   break;
               }
             },

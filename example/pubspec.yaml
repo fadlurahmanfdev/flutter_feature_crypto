@@ -37,6 +37,8 @@ dependencies:
 
   crypto_vault:
     path: ../
+  # Only for the step by step HPKE example.
+  cryptography: ^2.9.0
 #  flutter_core_crypto:
 #    git:
 #      url: https://github.com/fadlurahmanfdev/flutter_core_crypto.git
