@@ -134,3 +134,112 @@ abstract class RsaKeyStoreHostApi {
   @TaskQueue(type: TaskQueueType.serialBackgroundThread)
   void deleteKey(String alias);
 }
+
+@HostApi()
+abstract class Ed25519KeyStoreHostApi {
+  @TaskQueue(type: TaskQueueType.serialBackgroundThread)
+  Uint8List generateKey(String alias, int? userAuthenticationValiditySeconds);
+
+  @TaskQueue(type: TaskQueueType.serialBackgroundThread)
+  Uint8List getPublicKey(String alias);
+
+  @TaskQueue(type: TaskQueueType.serialBackgroundThread)
+  Uint8List sign(String alias, Uint8List data);
+
+  @TaskQueue(type: TaskQueueType.serialBackgroundThread)
+  bool verify(String alias, Uint8List data, Uint8List signature);
+
+  @TaskQueue(type: TaskQueueType.serialBackgroundThread)
+  bool isKeyExist(String alias);
+
+  @TaskQueue(type: TaskQueueType.serialBackgroundThread)
+  void deleteKey(String alias);
+}
+
+@HostApi()
+abstract class X25519KeyStoreHostApi {
+  @TaskQueue(type: TaskQueueType.serialBackgroundThread)
+  Uint8List generateKey(String alias, int? userAuthenticationValiditySeconds);
+
+  @TaskQueue(type: TaskQueueType.serialBackgroundThread)
+  Uint8List getPublicKey(String alias);
+
+  @TaskQueue(type: TaskQueueType.serialBackgroundThread)
+  Uint8List deriveAesKey(
+    String alias,
+    Uint8List peerPublicKey,
+    Uint8List info,
+    Uint8List salt,
+  );
+
+  @TaskQueue(type: TaskQueueType.serialBackgroundThread)
+  bool isKeyExist(String alias);
+
+  @TaskQueue(type: TaskQueueType.serialBackgroundThread)
+  void deleteKey(String alias);
+}
+
+class HpkeKeyPairMessage {
+  HpkeKeyPairMessage({required this.publicKey, required this.privateKey});
+
+  Uint8List publicKey;
+  Uint8List privateKey;
+}
+
+/// HPKE with X-Wing. The X25519 suite is implemented in Dart.
+@HostApi()
+abstract class HpkeXWingHostApi {
+  @TaskQueue(type: TaskQueueType.serialBackgroundThread)
+  bool isSupported();
+
+  @TaskQueue(type: TaskQueueType.serialBackgroundThread)
+  HpkeKeyPairMessage generateKey();
+
+  @TaskQueue(type: TaskQueueType.serialBackgroundThread)
+  Uint8List encrypt(
+    Uint8List recipientPublicKey,
+    Uint8List plainText,
+    Uint8List info,
+  );
+
+  @TaskQueue(type: TaskQueueType.serialBackgroundThread)
+  Uint8List decrypt(
+    Uint8List privateKey,
+    Uint8List publicKey,
+    Uint8List encrypted,
+    Uint8List info,
+  );
+}
+
+@HostApi()
+abstract class EcKeyStoreHostApi {
+  @TaskQueue(type: TaskQueueType.serialBackgroundThread)
+  Uint8List generateKey(
+    String alias,
+    bool strongBoxBacked,
+    int? userAuthenticationValiditySeconds,
+  );
+
+  @TaskQueue(type: TaskQueueType.serialBackgroundThread)
+  Uint8List getPublicKey(String alias);
+
+  @TaskQueue(type: TaskQueueType.serialBackgroundThread)
+  Uint8List sign(String alias, Uint8List data);
+
+  @TaskQueue(type: TaskQueueType.serialBackgroundThread)
+  bool verify(String alias, Uint8List data, Uint8List signature);
+
+  @TaskQueue(type: TaskQueueType.serialBackgroundThread)
+  Uint8List deriveAesKey(
+    String alias,
+    Uint8List peerPublicKey,
+    Uint8List info,
+    Uint8List salt,
+  );
+
+  @TaskQueue(type: TaskQueueType.serialBackgroundThread)
+  bool isKeyExist(String alias);
+
+  @TaskQueue(type: TaskQueueType.serialBackgroundThread)
+  void deleteKey(String alias);
+}

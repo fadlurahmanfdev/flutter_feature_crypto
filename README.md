@@ -9,7 +9,7 @@ If you find my apps, libraries, or plugins helpful and would like to support the
 
 ---
 
-Flutter cryptography library for AES, RSA, Ed25519 and X25519 key exchange. AES and RSA keys can be held by your code or kept inside Android Keystore (TEE or StrongBox).
+Flutter cryptography library for AES, RSA, EC P-256, Ed25519, X25519 and HPKE. Keys can be held by your code or kept inside Android Keystore (TEE, or StrongBox for AES, RSA and EC). HPKE uses keys held by your code.
 
 ## Platform support
 
@@ -19,9 +19,16 @@ Flutter cryptography library for AES, RSA, Ed25519 and X25519 key exchange. AES 
 | AES, key store key (`CryptoVaultAesKeyStore`) | ✅ Android 7.0+ (API 24) | ❌ throws `UnimplementedError` | ❌ |
 | RSA, software key (`CryptoVaultRsa`) | ✅ | ✅ | ✅ pure Dart |
 | RSA, key store key (`CryptoVaultRsaKeyStore`) | ✅ Android 7.0+ (API 24) | ❌ throws `UnimplementedError` | ❌ |
-| Ed25519, X25519 (software keys) | ✅ | ✅ | ✅ pure Dart |
+| Ed25519, software key (`CryptoVaultEd25519`) | ✅ | ✅ | ✅ pure Dart |
+| Ed25519, key store key (`CryptoVaultEd25519KeyStore`) | ✅ Android 13+ (API 33) | ❌ throws `UnimplementedError` | ❌ |
+| EC P-256, software key (`CryptoVaultEc`) | ✅ | ✅ | ✅ pure Dart |
+| EC P-256, key store key (`CryptoVaultEcKeyStore`) | ✅ Android 7.0+; key agreement 12+ | ❌ throws `UnimplementedError` | ❌ |
+| X25519, software key (`CryptoVaultX25519`) | ✅ | ✅ | ✅ pure Dart |
+| X25519, key store key (`CryptoVaultX25519KeyStore`) | ✅ Android 13+ (API 33) | ❌ throws `UnimplementedError` | ❌ |
+| HPKE X25519 (`CryptoVaultHpke`) | ✅ | ✅ | ✅ pure Dart |
+| HPKE X-Wing (`CryptoVaultHpke`) | ✅ Android 17, or 12+ with SDK extension 22 | ❌ not supported | ❌ |
 
-The Android side uses [kotlin_feature_crypto](https://github.com/fadlurahmanfdev/kotlin_feature_crypto) 3.0.0 from Maven Central and needs JDK 17 or newer to build.
+The Android side uses [kotlin_feature_crypto](https://github.com/fadlurahmanfdev/kotlin_feature_crypto) 3.1.0 from Maven Central and needs JDK 17 or newer to build.
 
 ## Package
 
@@ -47,16 +54,18 @@ lib/
     aes/                     # AES, software and key store keys
     rsa/                     # RSA encryption and signing
     ed25519/                 # Ed25519 signing
-    ec/                      # X25519 key exchange
+    ec/                      # EC P-256 signing, encryption and key agreement
+    x25519/                  # X25519 key agreement
+    hpke/                    # hybrid public key encryption
     key_manager/             # key store operations for any algorithm
     common/                  # shared public types
-    core/                    # configuration and errors
+    core/                    # errors
     platform/                # native bridge, never exported
 pigeons/                     # Dart/Kotlin/Swift bridge definition
 android/  ios/               # native plugin code
 ```
 
-Public APIs use `CryptoVault{Algorithm}` classes with factory constructors that resolve to default implementations in `src/`, grouped by algorithm (`aes/`, `rsa/`, `ed25519/`, `ec/`). Ed25519 signing follows the `CryptoVaultSignature` contract.
+Public APIs use `CryptoVault{Algorithm}` classes with factory constructors that resolve to default implementations in `src/`, grouped by algorithm (`aes/`, `rsa/`, `ec/`, `ed25519/`, `x25519/`, `hpke/`).
 
 ## Quick start
 
@@ -66,8 +75,24 @@ final aesKeyStore = CryptoVaultAesKeyStore();
 final rsa = CryptoVaultRsa();
 final rsaKeyStore = CryptoVaultRsaKeyStore();
 final ed25519 = CryptoVaultEd25519();
+final ed25519KeyStore = CryptoVaultEd25519KeyStore();
 final ec = CryptoVaultEc();
+final ecKeyStore = CryptoVaultEcKeyStore();
+final x25519 = CryptoVaultX25519();
+final x25519KeyStore = CryptoVaultX25519KeyStore();
+final hpke = CryptoVaultHpke();
 ```
+
+## Which one do I use?
+
+| You want to | Use |
+|---|---|
+| Encrypt your own data | AES |
+| Encrypt to someone's public key | HPKE |
+| Prove who sent something | Ed25519, or EC P-256 / RSA for systems that need them |
+| Agree on a session key with a peer | X25519, or EC P-256 |
+
+Use a key store key for anything long-lived on Android. The EC code in pure Dart is not constant time, so prefer `CryptoVaultEcKeyStore` for long-lived EC keys.
 
 ## AES
 
@@ -80,7 +105,7 @@ Data is passed as `Uint8List`. Convert text with `utf8` and `base64` from `dart:
 
 The IV is always generated for you. Store it next to the ciphertext; it is not secret.
 
-Every AES failure is thrown as a `CryptoVaultException`. `CryptoVaultConfig` does not apply to AES.
+Every AES failure is thrown as a `CryptoVaultException`.
 
 ### Software key
 
@@ -240,55 +265,181 @@ User authentication works as described for AES. On iOS every method throws `Unim
 
 ## Ed25519
 
-### Generate key
+Keys and data are `Uint8List`: a private key is a 32-byte seed, a public key is 32 bytes and a signature is 64 bytes (RFC 8032). Every failure is thrown as a `CryptoVaultException`.
+
+### Software key
 
 ```dart
-final cryptoVaultEd25519 = CryptoVaultEd25519();
-final key = cryptoVaultEd25519.generateKey();
-```
+final ed25519 = CryptoVaultEd25519();
+final data = utf8.encode('secret');
 
-### Sign and verify
+final keyPair = await ed25519.generateKey();
 
-```dart
-final signature = cryptoVaultEd25519.generateSignature(
-  encodedPrivateKey: key.privateKey,
-  plainText: plainText,
+final signature = await ed25519.sign(
+  privateKey: keyPair.privateKeyBytes,
+  data: data,
 );
-
-final verified = cryptoVaultEd25519.verifySignature(
-  encodedPublicKey: key.publicKey,
-  encodedSignature: signature!,
-  plainText: plainText,
-);
-```
-
-**Possible exceptions**
-- `generateSignature`: by default returns `null` on failure; with `CryptoVaultConfig.throwOnError = true` throws `CryptoVaultException` with code `operationFailed`.
-- `verifySignature` / `verifySignatureUsingPrivateKey`: by default returns `false` on failure; with `CryptoVaultConfig.throwOnError = true` throws `CryptoVaultException` with code `operationFailed`.
-
-## EC (X25519 key exchange)
-
-### Generate key pair
-
-```dart
-final cryptoVaultEc = CryptoVaultEc();
-final key = await cryptoVaultEc.generateKeyPair();
-```
-
-**Possible exceptions**
-- Always throws `CryptoVaultException` with code `operationFailed` on failure (includes `trace`).
-
-### Shared secret
-
-```dart
-final secret = await cryptoVaultEc.generateSharedSecret(
-  encodedPrivateKey: 'our encoded private key',
-  peerEncodedPublicKey: 'peer encoded public key',
+final verified = await ed25519.verify(
+  publicKey: keyPair.publicKeyBytes,
+  data: data,
+  signature: signature,
 );
 ```
 
-**Possible exceptions**
-- Always throws `CryptoVaultException` with code `operationFailed` on failure (includes `trace`).
+`verify` returns `false` for a signature that does not match.
+
+### Key store key (Android 13+)
+
+The private key is created inside Android Keystore and never leaves it. StrongBox cannot hold Ed25519 keys.
+
+```dart
+final keyStore = CryptoVaultEd25519KeyStore();
+
+// Replaces any key under this alias and returns the public key.
+final publicKey = await keyStore.generateKey('signing');
+
+final signature = await keyStore.sign(alias: 'signing', data: data);
+final verified = await CryptoVaultEd25519().verify(
+  publicKey: publicKey,
+  data: data,
+  signature: signature,
+);
+
+await keyStore.getPublicKey('signing');
+await keyStore.isKeyExist('signing');
+await keyStore.deleteKey('signing');
+```
+
+`sign` accepts at most 16 KiB. `generateKey` takes `userAuthenticationValiditySeconds`, which works as described for AES. Before Android 13 the calls fail with `algorithmNotSupported`; on iOS every method throws `UnimplementedError`.
+
+## HPKE
+
+Encrypt to a public key, so only the holder of the private key can read it: [RFC 9180](https://www.rfc-editor.org/rfc/rfc9180.html) in base mode, with HKDF-SHA256 and AES-256-GCM. The output matches `CryptoVaultHPKE` of kotlin_feature_crypto.
+
+```dart
+final hpke = CryptoVaultHpke();
+final info = utf8.encode('com.example.chat/v1/message');
+
+// Recipient: create a key pair once and share only the public key.
+final recipient = await hpke.generateKey();
+
+// Sender: needs only the public key.
+final payload = await hpke.encrypt(
+  recipientPublicKey: recipient.publicKeyBytes,
+  plainText: utf8.encode('secret'),
+  info: info,
+);
+
+// Recipient.
+final plain = await hpke.decrypt(
+  recipientKeyPair: recipient,
+  encrypted: payload,
+  info: info,
+);
+```
+
+- A new ephemeral key is made inside every `encrypt` call.
+- `info` is required. Both sides must pass the same bytes and suite.
+- HPKE does not prove who sent a message. Sign it if the recipient must know.
+- The private key is bytes held by your app, so store it encrypted. Key store keys cannot be used with HPKE.
+
+| Suite | Protects against | Runs on | Public key | Added to each message |
+|---|---|---|---|---|
+| `CryptoVaultHpkeSuite.x25519` (default) | Today's computers | Everywhere | 32 bytes | 48 bytes |
+| `CryptoVaultHpkeSuite.xWing` | Also future quantum computers | Android 17, or 12+ with SDK extension 22 | 1216 bytes | 1136 bytes |
+
+X-Wing combines X25519 with ML-KEM-768 and is still an IETF draft. Check `await hpke.isSupported(suite)` first. The library never falls back to `x25519` by itself.
+
+The example app has a "full flow" that writes HPKE out step by step: [hpke_example.dart](example/lib/examples/hpke_example.dart).
+
+## X25519
+
+Two parties agree on the same key. Private and public keys are 32 bytes. X25519 does not prove who a public key belongs to, so get it from a source you trust or verify a signature on it.
+
+### Software key
+
+```dart
+final x25519 = CryptoVaultX25519();
+final info = utf8.encode('com.example.chat/v1/session-key');
+
+final mine = await x25519.generateKey(); // send mine.publicKeyBytes to the peer
+final key = await x25519.deriveAesKey(
+  privateKey: mine.privateKeyBytes,
+  peerPublicKey: peerPublicKey,
+  info: info,
+);
+```
+
+`deriveAesKey` runs HKDF-SHA256 over the shared secret and returns a 32-byte AES key. `info` is required, and both sides pass the same `info` and optional `salt`. `generateSharedSecret` returns the raw secret if a protocol needs it; do not use it as a key.
+
+### Key store key (Android 13+)
+
+```dart
+final keyStore = CryptoVaultX25519KeyStore();
+
+final publicKey = await keyStore.generateKey('session');
+final key = await keyStore.deriveAesKey(
+  alias: 'session',
+  peerPublicKey: peerPublicKey,
+  info: info,
+);
+```
+
+## EC P-256
+
+Public keys are X.509 DER, private keys PKCS#8 DER, signatures DER-encoded ECDSA with SHA-256.
+
+### Software key
+
+```dart
+final ec = CryptoVaultEc();
+final keyPair = await ec.generateKey();
+
+final signature = await ec.sign(privateKey: keyPair.privateKeyBytes, data: data);
+final verified = await ec.verify(
+  publicKey: keyPair.publicKeyBytes,
+  data: data,
+  signature: signature,
+);
+
+// Encrypt to a public key (ECIES).
+final encrypted = await ec.encrypt(
+  publicKey: keyPair.publicKeyBytes,
+  plainText: data,
+);
+final decrypted = await ec.decrypt(
+  privateKey: keyPair.privateKeyBytes,
+  encrypted: encrypted,
+);
+
+// Agree on a key with a peer.
+final key = await ec.deriveAesKey(
+  privateKey: keyPair.privateKeyBytes,
+  peerPublicKey: peerPublicKey,
+  info: utf8.encode('com.example.chat/v1/session-key'),
+);
+```
+
+The ECIES payload is `[4-byte big-endian length][ephemeral public key][12-byte IV][ciphertext and tag]`, the same as in kotlin_feature_crypto.
+
+### Key store key (Android)
+
+```dart
+final keyStore = CryptoVaultEcKeyStore();
+
+final publicKey = await keyStore.generateKey(
+  'identity',
+  options: const CryptoVaultEcKeyOptions(strongBoxBacked: false),
+);
+final signature = await keyStore.sign(alias: 'identity', data: data);
+
+// Android 12+ (API 31).
+final key = await keyStore.deriveAesKey(
+  alias: 'identity',
+  peerPublicKey: peerPublicKey,
+  info: info,
+);
+```
 
 ## Errors
 
@@ -303,28 +454,11 @@ final secret = await cryptoVaultEc.generateSharedSecret(
 | `invalidArgument` | Another argument is out of range, or the input is malformed |
 | `keyPermanentlyInvalidated` | Generate the key again |
 | `userNotAuthenticated` | Authenticate the user first |
-| `integrityCheckFailed` | GCM data was changed, or the key is wrong |
+| `integrityCheckFailed` | Encrypted data was changed, or the key or `info` is wrong |
 | `keyTypeMismatch` | The alias holds another type of key |
 | `keyNotFound` | Nothing is stored under the alias |
 | `algorithmNotSupported` | The OS version is too old |
-| `operationFailed` | An Ed25519 or X25519 operation failed |
 | `unknown` | Anything else; see `message` |
-
-## Debugging Ed25519 failures
-
-Ed25519 returns `null`/`false` on failure by default. To make them throw instead, enable:
-
-```dart
-CryptoVaultConfig.throwOnError = true;
-```
-
-You can also observe failures without throwing:
-
-```dart
-CryptoVaultConfig.onError = (e) {
-  // Send to crash reporting, logs, etc.
-};
-```
 
 ## Public types
 
@@ -341,10 +475,15 @@ CryptoVaultConfig.onError = (e) {
 | `CryptoVaultRsaKeyStore` | RSA with a key store key |
 | `CryptoVaultRsaKeyOptions` | Key store key options |
 | `CryptoVaultKeyPair` | Public and private key bytes |
-| `CryptoVaultEd25519` | Ed25519 signing |
-| `CryptoVaultEc` | X25519 key exchange |
-| `CryptoVaultSignature` | Ed25519 sign/verify contract |
-| `CryptoKey` | Ed25519 and X25519 key pair |
+| `CryptoVaultEd25519` | Ed25519 with a software key |
+| `CryptoVaultEd25519KeyStore` | Ed25519 with a key store key |
+| `CryptoVaultEc` | EC P-256 with a software key |
+| `CryptoVaultEcKeyStore` | EC P-256 with a key store key |
+| `CryptoVaultEcKeyOptions` | Key store key options |
+| `CryptoVaultX25519` | X25519 with a software key |
+| `CryptoVaultX25519KeyStore` | X25519 with a key store key |
+| `CryptoVaultHpke` | Encrypt to a public key |
+| `CryptoVaultHpkeSuite` | X25519 or X-Wing |
 | `CryptoVaultException` | Domain errors |
 | `CryptoVaultRsaEncryptionPadding` | RSA encryption padding |
 | `CryptoVaultRsaSignaturePadding` | RSA signature padding |
@@ -383,6 +522,23 @@ Uint8List pemToDer(String pem) => base64.decode(
 ```
 
 - 0.x `pkcs1` ciphertext and signatures are read with the `pkcs1` padding. 0.x `oaep` ciphertext cannot be read, because it used other hashes; decrypt it before upgrading.
+- Ed25519 keys, data and signatures are `Uint8List` instead of base64 strings. `generateSignature` / `verifySignature` are now `sign` / `verify`, and `verifySignatureUsingPrivateKey` is removed.
+- A 0.x Ed25519 private key is 64 bytes; its first 32 bytes are the new private key. Public keys and signatures are unchanged:
+
+```dart
+final privateKey = base64.decode(oldPrivateKey).sublist(0, 32);
+```
+
+- `CryptoVaultConfig` and `CryptoVaultSignature` are removed. Every failure is thrown.
+- `CryptoVaultEc` was X25519 and is now `CryptoVaultX25519`; `CryptoVaultEc` now means EC P-256. `CryptoKey` is removed. 0.x X25519 keys still work after decoding them:
+
+```dart
+final secret = await CryptoVaultX25519().generateSharedSecret(
+  privateKey: base64.decode(oldPrivateKey),
+  peerPublicKey: base64.decode(oldPeerPublicKey),
+);
+```
+
 - The package is now a Flutter plugin.
 
 ## License

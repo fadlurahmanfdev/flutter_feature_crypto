@@ -12,7 +12,6 @@ dependencies:
     sdk: flutter
 
   cryptography: ^2.9.0
-  ed25519_edwards: ^0.3.1
   meta: ^1.16.0
   pointycastle: ^4.0.0
 

@@ -52,5 +52,5 @@ android {
 }
 
 dependencies {
-    implementation("com.fadlurahmanfdev:crypto_vault:3.0.0")
+    implementation("com.fadlurahmanfdev:crypto_vault:3.1.0")
 }
