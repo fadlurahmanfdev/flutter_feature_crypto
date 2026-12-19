@@ -10,9 +10,9 @@ import 'package:flutter/services.dart';
 import 'package:meta/meta.dart' show immutable, protected, visibleForTesting;
 
 Object? _extractReplyValueOrThrow(
-  List<Object?>? replyList,
-  String channelName, {
-  required bool isNullValid,
+    List<Object?>? replyList,
+    String channelName, {
+    required bool isNullValid,
 }) {
   if (replyList == null) {
     throw PlatformException(
@@ -96,10 +96,6 @@ int _deepHash(Object? value) {
   return value.hashCode;
 }
 
-enum AesModeMessage {
-  gcm,
-  cbc,
-}
 
 enum RsaEncryptionPaddingMessage {
   oaepSha256,
@@ -111,42 +107,131 @@ enum RsaSignaturePaddingMessage {
   pkcs1,
 }
 
-class AesKeyOptionsMessage {
-  AesKeyOptionsMessage({
-    required this.keySize,
-    required this.mode,
+class AndroidAesKeyOptionsMessage {
+  AndroidAesKeyOptionsMessage({
     required this.strongBoxBacked,
-    this.userAuthenticationValiditySeconds,
+    required this.unlockedDeviceRequired,
   });
-
-  int keySize;
-
-  AesModeMessage mode;
 
   bool strongBoxBacked;
 
-  int? userAuthenticationValiditySeconds;
+  bool unlockedDeviceRequired;
 
   List<Object?> _toList() {
     return <Object?>[
-      keySize,
-      mode,
       strongBoxBacked,
-      userAuthenticationValiditySeconds,
+      unlockedDeviceRequired,
     ];
   }
 
   Object encode() {
-    return _toList();
+    return _toList();  }
+
+  static AndroidAesKeyOptionsMessage decode(Object result) {
+    result as List<Object?>;
+    return AndroidAesKeyOptionsMessage(
+      strongBoxBacked: result[0]! as bool,
+      unlockedDeviceRequired: result[1]! as bool,
+    );
   }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! AndroidAesKeyOptionsMessage || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(strongBoxBacked, other.strongBoxBacked) && _deepEquals(unlockedDeviceRequired, other.unlockedDeviceRequired);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'AndroidAesKeyOptionsMessage(strongBoxBacked: $strongBoxBacked, unlockedDeviceRequired: $unlockedDeviceRequired)';
+  }
+}
+
+class IosAesKeyOptionsMessage {
+  IosAesKeyOptionsMessage({
+    required this.invalidateOnBiometryChange,
+  });
+
+  bool invalidateOnBiometryChange;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      invalidateOnBiometryChange,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static IosAesKeyOptionsMessage decode(Object result) {
+    result as List<Object?>;
+    return IosAesKeyOptionsMessage(
+      invalidateOnBiometryChange: result[0]! as bool,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! IosAesKeyOptionsMessage || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(invalidateOnBiometryChange, other.invalidateOnBiometryChange);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'IosAesKeyOptionsMessage(invalidateOnBiometryChange: $invalidateOnBiometryChange)';
+  }
+}
+
+class AesKeyOptionsMessage {
+  AesKeyOptionsMessage({
+    this.userAuthenticationValiditySeconds,
+    required this.android,
+    required this.ios,
+  });
+
+  int? userAuthenticationValiditySeconds;
+
+  AndroidAesKeyOptionsMessage android;
+
+  IosAesKeyOptionsMessage ios;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      userAuthenticationValiditySeconds,
+      android,
+      ios,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
 
   static AesKeyOptionsMessage decode(Object result) {
     result as List<Object?>;
     return AesKeyOptionsMessage(
-      keySize: result[0]! as int,
-      mode: result[1]! as AesModeMessage,
-      strongBoxBacked: result[2]! as bool,
-      userAuthenticationValiditySeconds: result[3] as int?,
+      userAuthenticationValiditySeconds: result[0] as int?,
+      android: result[1]! as AndroidAesKeyOptionsMessage,
+      ios: result[2]! as IosAesKeyOptionsMessage,
     );
   }
 
@@ -159,11 +244,7 @@ class AesKeyOptionsMessage {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(keySize, other.keySize) &&
-        _deepEquals(mode, other.mode) &&
-        _deepEquals(strongBoxBacked, other.strongBoxBacked) &&
-        _deepEquals(userAuthenticationValiditySeconds,
-            other.userAuthenticationValiditySeconds);
+    return _deepEquals(userAuthenticationValiditySeconds, other.userAuthenticationValiditySeconds) && _deepEquals(android, other.android) && _deepEquals(ios, other.ios);
   }
 
   @override
@@ -172,59 +253,7 @@ class AesKeyOptionsMessage {
 
   @override
   String toString() {
-    return 'AesKeyOptionsMessage(keySize: $keySize, mode: $mode, strongBoxBacked: $strongBoxBacked, userAuthenticationValiditySeconds: $userAuthenticationValiditySeconds)';
-  }
-}
-
-class EncryptedDataMessage {
-  EncryptedDataMessage({
-    required this.encryptedBytes,
-    required this.ivBytes,
-  });
-
-  Uint8List encryptedBytes;
-
-  Uint8List ivBytes;
-
-  List<Object?> _toList() {
-    return <Object?>[
-      encryptedBytes,
-      ivBytes,
-    ];
-  }
-
-  Object encode() {
-    return _toList();
-  }
-
-  static EncryptedDataMessage decode(Object result) {
-    result as List<Object?>;
-    return EncryptedDataMessage(
-      encryptedBytes: result[0]! as Uint8List,
-      ivBytes: result[1]! as Uint8List,
-    );
-  }
-
-  @override
-  // ignore: avoid_equals_and_hash_code_on_mutable_classes
-  bool operator ==(Object other) {
-    if (other is! EncryptedDataMessage || other.runtimeType != runtimeType) {
-      return false;
-    }
-    if (identical(this, other)) {
-      return true;
-    }
-    return _deepEquals(encryptedBytes, other.encryptedBytes) &&
-        _deepEquals(ivBytes, other.ivBytes);
-  }
-
-  @override
-  // ignore: avoid_equals_and_hash_code_on_mutable_classes
-  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
-
-  @override
-  String toString() {
-    return 'EncryptedDataMessage(encryptedBytes: $encryptedBytes, ivBytes: $ivBytes)';
+    return 'AesKeyOptionsMessage(userAuthenticationValiditySeconds: $userAuthenticationValiditySeconds, android: $android, ios: $ios)';
   }
 }
 
@@ -258,8 +287,7 @@ class RsaKeyOptionsMessage {
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static RsaKeyOptionsMessage decode(Object result) {
     result as List<Object?>;
@@ -281,12 +309,7 @@ class RsaKeyOptionsMessage {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(keySize, other.keySize) &&
-        _deepEquals(encryptionPadding, other.encryptionPadding) &&
-        _deepEquals(signaturePadding, other.signaturePadding) &&
-        _deepEquals(strongBoxBacked, other.strongBoxBacked) &&
-        _deepEquals(userAuthenticationValiditySeconds,
-            other.userAuthenticationValiditySeconds);
+    return _deepEquals(keySize, other.keySize) && _deepEquals(encryptionPadding, other.encryptionPadding) && _deepEquals(signaturePadding, other.signaturePadding) && _deepEquals(strongBoxBacked, other.strongBoxBacked) && _deepEquals(userAuthenticationValiditySeconds, other.userAuthenticationValiditySeconds);
   }
 
   @override
@@ -317,8 +340,7 @@ class HpkeKeyPairMessage {
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static HpkeKeyPairMessage decode(Object result) {
     result as List<Object?>;
@@ -337,8 +359,7 @@ class HpkeKeyPairMessage {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(publicKey, other.publicKey) &&
-        _deepEquals(privateKey, other.privateKey);
+    return _deepEquals(publicKey, other.publicKey) && _deepEquals(privateKey, other.privateKey);
   }
 
   @override
@@ -351,6 +372,7 @@ class HpkeKeyPairMessage {
   }
 }
 
+
 class _PigeonCodec extends StandardMessageCodec {
   const _PigeonCodec();
   @override
@@ -358,25 +380,25 @@ class _PigeonCodec extends StandardMessageCodec {
     if (value is int) {
       buffer.putUint8(4);
       buffer.putInt64(value);
-    } else if (value is AesModeMessage) {
+    }    else if (value is RsaEncryptionPaddingMessage) {
       buffer.putUint8(129);
       writeValue(buffer, value.index);
-    } else if (value is RsaEncryptionPaddingMessage) {
+    }    else if (value is RsaSignaturePaddingMessage) {
       buffer.putUint8(130);
       writeValue(buffer, value.index);
-    } else if (value is RsaSignaturePaddingMessage) {
+    }    else if (value is AndroidAesKeyOptionsMessage) {
       buffer.putUint8(131);
-      writeValue(buffer, value.index);
-    } else if (value is AesKeyOptionsMessage) {
+      writeValue(buffer, value.encode());
+    }    else if (value is IosAesKeyOptionsMessage) {
       buffer.putUint8(132);
       writeValue(buffer, value.encode());
-    } else if (value is EncryptedDataMessage) {
+    }    else if (value is AesKeyOptionsMessage) {
       buffer.putUint8(133);
       writeValue(buffer, value.encode());
-    } else if (value is RsaKeyOptionsMessage) {
+    }    else if (value is RsaKeyOptionsMessage) {
       buffer.putUint8(134);
       writeValue(buffer, value.encode());
-    } else if (value is HpkeKeyPairMessage) {
+    }    else if (value is HpkeKeyPairMessage) {
       buffer.putUint8(135);
       writeValue(buffer, value.encode());
     } else {
@@ -389,17 +411,16 @@ class _PigeonCodec extends StandardMessageCodec {
     switch (type) {
       case 129:
         final value = readValue(buffer) as int?;
-        return value == null ? null : AesModeMessage.values[value];
+        return value == null ? null : RsaEncryptionPaddingMessage.values[value];
       case 130:
         final value = readValue(buffer) as int?;
-        return value == null ? null : RsaEncryptionPaddingMessage.values[value];
-      case 131:
-        final value = readValue(buffer) as int?;
         return value == null ? null : RsaSignaturePaddingMessage.values[value];
+      case 131:
+        return AndroidAesKeyOptionsMessage.decode(readValue(buffer)!);
       case 132:
-        return AesKeyOptionsMessage.decode(readValue(buffer)!);
+        return IosAesKeyOptionsMessage.decode(readValue(buffer)!);
       case 133:
-        return EncryptedDataMessage.decode(readValue(buffer)!);
+        return AesKeyOptionsMessage.decode(readValue(buffer)!);
       case 134:
         return RsaKeyOptionsMessage.decode(readValue(buffer)!);
       case 135:
@@ -414,11 +435,9 @@ class AesKeyStoreHostApi {
   /// Constructor for [AesKeyStoreHostApi]. The [binaryMessenger] named argument is
   /// available for dependency injection. If it is left null, the default
   /// BinaryMessenger will be used which routes to the host platform.
-  AesKeyStoreHostApi(
-      {BinaryMessenger? binaryMessenger, String messageChannelSuffix = ''})
+  AesKeyStoreHostApi({BinaryMessenger? binaryMessenger, String messageChannelSuffix = ''})
       : pigeonVar_binaryMessenger = binaryMessenger,
-        pigeonVar_messageChannelSuffix =
-            messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
+        pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
   final BinaryMessenger? pigeonVar_binaryMessenger;
 
   static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
@@ -426,103 +445,96 @@ class AesKeyStoreHostApi {
   final String pigeonVar_messageChannelSuffix;
 
   Future<void> generateKey(String alias, AesKeyOptionsMessage options) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.crypto_vault.AesKeyStoreHostApi.generateKey$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.AesKeyStoreHostApi.generateKey$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture =
-        pigeonVar_channel.send(<Object?>[alias, options]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[alias, options]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: true,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
   }
 
-  Future<EncryptedDataMessage> encrypt(
-      String alias, Uint8List plainText, AesModeMessage mode) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.crypto_vault.AesKeyStoreHostApi.encrypt$pigeonVar_messageChannelSuffix';
+  Future<Uint8List> encrypt(String alias, Uint8List plainText, Uint8List aad) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.AesKeyStoreHostApi.encrypt$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture =
-        pigeonVar_channel.send(<Object?>[alias, plainText, mode]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[alias, plainText, aad]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
-    return pigeonVar_replyValue! as EncryptedDataMessage;
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as Uint8List;
   }
 
-  Future<Uint8List> decrypt(String alias, Uint8List encrypted, Uint8List iv,
-      AesModeMessage mode) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.crypto_vault.AesKeyStoreHostApi.decrypt$pigeonVar_messageChannelSuffix';
+  Future<Uint8List> decrypt(String alias, Uint8List payload, Uint8List aad) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.AesKeyStoreHostApi.decrypt$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture =
-        pigeonVar_channel.send(<Object?>[alias, encrypted, iv, mode]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[alias, payload, aad]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as Uint8List;
   }
 
   Future<bool> isKeyExist(String alias) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.crypto_vault.AesKeyStoreHostApi.isKeyExist$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.AesKeyStoreHostApi.isKeyExist$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture =
-        pigeonVar_channel.send(<Object?>[alias]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[alias]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as bool;
   }
 
   Future<void> deleteKey(String alias) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.crypto_vault.AesKeyStoreHostApi.deleteKey$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.AesKeyStoreHostApi.deleteKey$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture =
-        pigeonVar_channel.send(<Object?>[alias]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[alias]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: true,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
   }
 }
 
@@ -530,11 +542,9 @@ class KeyManagerHostApi {
   /// Constructor for [KeyManagerHostApi]. The [binaryMessenger] named argument is
   /// available for dependency injection. If it is left null, the default
   /// BinaryMessenger will be used which routes to the host platform.
-  KeyManagerHostApi(
-      {BinaryMessenger? binaryMessenger, String messageChannelSuffix = ''})
+  KeyManagerHostApi({BinaryMessenger? binaryMessenger, String messageChannelSuffix = ''})
       : pigeonVar_binaryMessenger = binaryMessenger,
-        pigeonVar_messageChannelSuffix =
-            messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
+        pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
   final BinaryMessenger? pigeonVar_binaryMessenger;
 
   static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
@@ -542,8 +552,7 @@ class KeyManagerHostApi {
   final String pigeonVar_messageChannelSuffix;
 
   Future<bool> isStrongBoxSupported() async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.crypto_vault.KeyManagerHostApi.isStrongBoxSupported$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.KeyManagerHostApi.isStrongBoxSupported$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -553,10 +562,11 @@ class KeyManagerHostApi {
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as bool;
   }
 }
@@ -565,179 +575,164 @@ class RsaKeyStoreHostApi {
   /// Constructor for [RsaKeyStoreHostApi]. The [binaryMessenger] named argument is
   /// available for dependency injection. If it is left null, the default
   /// BinaryMessenger will be used which routes to the host platform.
-  RsaKeyStoreHostApi(
-      {BinaryMessenger? binaryMessenger, String messageChannelSuffix = ''})
+  RsaKeyStoreHostApi({BinaryMessenger? binaryMessenger, String messageChannelSuffix = ''})
       : pigeonVar_binaryMessenger = binaryMessenger,
-        pigeonVar_messageChannelSuffix =
-            messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
+        pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
   final BinaryMessenger? pigeonVar_binaryMessenger;
 
   static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
 
   final String pigeonVar_messageChannelSuffix;
 
-  Future<Uint8List> generateKey(
-      String alias, RsaKeyOptionsMessage options) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.crypto_vault.RsaKeyStoreHostApi.generateKey$pigeonVar_messageChannelSuffix';
+  Future<Uint8List> generateKey(String alias, RsaKeyOptionsMessage options) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.RsaKeyStoreHostApi.generateKey$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture =
-        pigeonVar_channel.send(<Object?>[alias, options]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[alias, options]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as Uint8List;
   }
 
   Future<Uint8List> getPublicKey(String alias) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.crypto_vault.RsaKeyStoreHostApi.getPublicKey$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.RsaKeyStoreHostApi.getPublicKey$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture =
-        pigeonVar_channel.send(<Object?>[alias]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[alias]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as Uint8List;
   }
 
-  Future<Uint8List> encrypt(String alias, Uint8List plainText,
-      RsaEncryptionPaddingMessage padding) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.crypto_vault.RsaKeyStoreHostApi.encrypt$pigeonVar_messageChannelSuffix';
+  Future<Uint8List> encrypt(String alias, Uint8List plainText, RsaEncryptionPaddingMessage padding) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.RsaKeyStoreHostApi.encrypt$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture =
-        pigeonVar_channel.send(<Object?>[alias, plainText, padding]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[alias, plainText, padding]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as Uint8List;
   }
 
-  Future<Uint8List> decrypt(String alias, Uint8List encrypted,
-      RsaEncryptionPaddingMessage padding) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.crypto_vault.RsaKeyStoreHostApi.decrypt$pigeonVar_messageChannelSuffix';
+  Future<Uint8List> decrypt(String alias, Uint8List encrypted, RsaEncryptionPaddingMessage padding) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.RsaKeyStoreHostApi.decrypt$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture =
-        pigeonVar_channel.send(<Object?>[alias, encrypted, padding]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[alias, encrypted, padding]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as Uint8List;
   }
 
-  Future<Uint8List> sign(
-      String alias, Uint8List data, RsaSignaturePaddingMessage padding) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.crypto_vault.RsaKeyStoreHostApi.sign$pigeonVar_messageChannelSuffix';
+  Future<Uint8List> sign(String alias, Uint8List data, RsaSignaturePaddingMessage padding) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.RsaKeyStoreHostApi.sign$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture =
-        pigeonVar_channel.send(<Object?>[alias, data, padding]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[alias, data, padding]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as Uint8List;
   }
 
-  Future<bool> verify(String alias, Uint8List data, Uint8List signature,
-      RsaSignaturePaddingMessage padding) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.crypto_vault.RsaKeyStoreHostApi.verify$pigeonVar_messageChannelSuffix';
+  Future<bool> verify(String alias, Uint8List data, Uint8List signature, RsaSignaturePaddingMessage padding) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.RsaKeyStoreHostApi.verify$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture =
-        pigeonVar_channel.send(<Object?>[alias, data, signature, padding]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[alias, data, signature, padding]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as bool;
   }
 
   Future<bool> isKeyExist(String alias) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.crypto_vault.RsaKeyStoreHostApi.isKeyExist$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.RsaKeyStoreHostApi.isKeyExist$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture =
-        pigeonVar_channel.send(<Object?>[alias]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[alias]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as bool;
   }
 
   Future<void> deleteKey(String alias) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.crypto_vault.RsaKeyStoreHostApi.deleteKey$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.RsaKeyStoreHostApi.deleteKey$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture =
-        pigeonVar_channel.send(<Object?>[alias]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[alias]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: true,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
   }
 }
 
@@ -745,135 +740,126 @@ class Ed25519KeyStoreHostApi {
   /// Constructor for [Ed25519KeyStoreHostApi]. The [binaryMessenger] named argument is
   /// available for dependency injection. If it is left null, the default
   /// BinaryMessenger will be used which routes to the host platform.
-  Ed25519KeyStoreHostApi(
-      {BinaryMessenger? binaryMessenger, String messageChannelSuffix = ''})
+  Ed25519KeyStoreHostApi({BinaryMessenger? binaryMessenger, String messageChannelSuffix = ''})
       : pigeonVar_binaryMessenger = binaryMessenger,
-        pigeonVar_messageChannelSuffix =
-            messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
+        pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
   final BinaryMessenger? pigeonVar_binaryMessenger;
 
   static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
 
   final String pigeonVar_messageChannelSuffix;
 
-  Future<Uint8List> generateKey(
-      String alias, int? userAuthenticationValiditySeconds) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.crypto_vault.Ed25519KeyStoreHostApi.generateKey$pigeonVar_messageChannelSuffix';
+  Future<Uint8List> generateKey(String alias, int? userAuthenticationValiditySeconds) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.Ed25519KeyStoreHostApi.generateKey$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel
-        .send(<Object?>[alias, userAuthenticationValiditySeconds]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[alias, userAuthenticationValiditySeconds]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as Uint8List;
   }
 
   Future<Uint8List> getPublicKey(String alias) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.crypto_vault.Ed25519KeyStoreHostApi.getPublicKey$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.Ed25519KeyStoreHostApi.getPublicKey$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture =
-        pigeonVar_channel.send(<Object?>[alias]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[alias]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as Uint8List;
   }
 
   Future<Uint8List> sign(String alias, Uint8List data) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.crypto_vault.Ed25519KeyStoreHostApi.sign$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.Ed25519KeyStoreHostApi.sign$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture =
-        pigeonVar_channel.send(<Object?>[alias, data]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[alias, data]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as Uint8List;
   }
 
   Future<bool> verify(String alias, Uint8List data, Uint8List signature) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.crypto_vault.Ed25519KeyStoreHostApi.verify$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.Ed25519KeyStoreHostApi.verify$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture =
-        pigeonVar_channel.send(<Object?>[alias, data, signature]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[alias, data, signature]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as bool;
   }
 
   Future<bool> isKeyExist(String alias) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.crypto_vault.Ed25519KeyStoreHostApi.isKeyExist$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.Ed25519KeyStoreHostApi.isKeyExist$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture =
-        pigeonVar_channel.send(<Object?>[alias]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[alias]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as bool;
   }
 
   Future<void> deleteKey(String alias) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.crypto_vault.Ed25519KeyStoreHostApi.deleteKey$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.Ed25519KeyStoreHostApi.deleteKey$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture =
-        pigeonVar_channel.send(<Object?>[alias]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[alias]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: true,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
   }
 }
 
@@ -881,116 +867,107 @@ class X25519KeyStoreHostApi {
   /// Constructor for [X25519KeyStoreHostApi]. The [binaryMessenger] named argument is
   /// available for dependency injection. If it is left null, the default
   /// BinaryMessenger will be used which routes to the host platform.
-  X25519KeyStoreHostApi(
-      {BinaryMessenger? binaryMessenger, String messageChannelSuffix = ''})
+  X25519KeyStoreHostApi({BinaryMessenger? binaryMessenger, String messageChannelSuffix = ''})
       : pigeonVar_binaryMessenger = binaryMessenger,
-        pigeonVar_messageChannelSuffix =
-            messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
+        pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
   final BinaryMessenger? pigeonVar_binaryMessenger;
 
   static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
 
   final String pigeonVar_messageChannelSuffix;
 
-  Future<Uint8List> generateKey(
-      String alias, int? userAuthenticationValiditySeconds) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.crypto_vault.X25519KeyStoreHostApi.generateKey$pigeonVar_messageChannelSuffix';
+  Future<Uint8List> generateKey(String alias, int? userAuthenticationValiditySeconds) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.X25519KeyStoreHostApi.generateKey$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel
-        .send(<Object?>[alias, userAuthenticationValiditySeconds]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[alias, userAuthenticationValiditySeconds]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as Uint8List;
   }
 
   Future<Uint8List> getPublicKey(String alias) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.crypto_vault.X25519KeyStoreHostApi.getPublicKey$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.X25519KeyStoreHostApi.getPublicKey$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture =
-        pigeonVar_channel.send(<Object?>[alias]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[alias]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as Uint8List;
   }
 
-  Future<Uint8List> deriveAesKey(String alias, Uint8List peerPublicKey,
-      Uint8List info, Uint8List salt) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.crypto_vault.X25519KeyStoreHostApi.deriveAesKey$pigeonVar_messageChannelSuffix';
+  Future<Uint8List> deriveAesKey(String alias, Uint8List peerPublicKey, Uint8List info, Uint8List salt) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.X25519KeyStoreHostApi.deriveAesKey$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture =
-        pigeonVar_channel.send(<Object?>[alias, peerPublicKey, info, salt]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[alias, peerPublicKey, info, salt]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as Uint8List;
   }
 
   Future<bool> isKeyExist(String alias) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.crypto_vault.X25519KeyStoreHostApi.isKeyExist$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.X25519KeyStoreHostApi.isKeyExist$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture =
-        pigeonVar_channel.send(<Object?>[alias]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[alias]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as bool;
   }
 
   Future<void> deleteKey(String alias) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.crypto_vault.X25519KeyStoreHostApi.deleteKey$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.X25519KeyStoreHostApi.deleteKey$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture =
-        pigeonVar_channel.send(<Object?>[alias]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[alias]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: true,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
   }
 }
 
@@ -999,11 +976,9 @@ class HpkeXWingHostApi {
   /// Constructor for [HpkeXWingHostApi]. The [binaryMessenger] named argument is
   /// available for dependency injection. If it is left null, the default
   /// BinaryMessenger will be used which routes to the host platform.
-  HpkeXWingHostApi(
-      {BinaryMessenger? binaryMessenger, String messageChannelSuffix = ''})
+  HpkeXWingHostApi({BinaryMessenger? binaryMessenger, String messageChannelSuffix = ''})
       : pigeonVar_binaryMessenger = binaryMessenger,
-        pigeonVar_messageChannelSuffix =
-            messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
+        pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
   final BinaryMessenger? pigeonVar_binaryMessenger;
 
   static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
@@ -1011,8 +986,7 @@ class HpkeXWingHostApi {
   final String pigeonVar_messageChannelSuffix;
 
   Future<bool> isSupported() async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.crypto_vault.HpkeXWingHostApi.isSupported$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.HpkeXWingHostApi.isSupported$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -1022,16 +996,16 @@ class HpkeXWingHostApi {
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as bool;
   }
 
   Future<HpkeKeyPairMessage> generateKey() async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.crypto_vault.HpkeXWingHostApi.generateKey$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.HpkeXWingHostApi.generateKey$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -1041,52 +1015,49 @@ class HpkeXWingHostApi {
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as HpkeKeyPairMessage;
   }
 
-  Future<Uint8List> encrypt(
-      Uint8List recipientPublicKey, Uint8List plainText, Uint8List info) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.crypto_vault.HpkeXWingHostApi.encrypt$pigeonVar_messageChannelSuffix';
+  Future<Uint8List> encrypt(Uint8List recipientPublicKey, Uint8List plainText, Uint8List info) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.HpkeXWingHostApi.encrypt$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture =
-        pigeonVar_channel.send(<Object?>[recipientPublicKey, plainText, info]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[recipientPublicKey, plainText, info]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as Uint8List;
   }
 
-  Future<Uint8List> decrypt(Uint8List privateKey, Uint8List publicKey,
-      Uint8List encrypted, Uint8List info) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.crypto_vault.HpkeXWingHostApi.decrypt$pigeonVar_messageChannelSuffix';
+  Future<Uint8List> decrypt(Uint8List privateKey, Uint8List publicKey, Uint8List encrypted, Uint8List info) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.HpkeXWingHostApi.decrypt$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel
-        .send(<Object?>[privateKey, publicKey, encrypted, info]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[privateKey, publicKey, encrypted, info]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as Uint8List;
   }
 }
@@ -1095,155 +1066,144 @@ class EcKeyStoreHostApi {
   /// Constructor for [EcKeyStoreHostApi]. The [binaryMessenger] named argument is
   /// available for dependency injection. If it is left null, the default
   /// BinaryMessenger will be used which routes to the host platform.
-  EcKeyStoreHostApi(
-      {BinaryMessenger? binaryMessenger, String messageChannelSuffix = ''})
+  EcKeyStoreHostApi({BinaryMessenger? binaryMessenger, String messageChannelSuffix = ''})
       : pigeonVar_binaryMessenger = binaryMessenger,
-        pigeonVar_messageChannelSuffix =
-            messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
+        pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
   final BinaryMessenger? pigeonVar_binaryMessenger;
 
   static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
 
   final String pigeonVar_messageChannelSuffix;
 
-  Future<Uint8List> generateKey(String alias, bool strongBoxBacked,
-      int? userAuthenticationValiditySeconds) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.crypto_vault.EcKeyStoreHostApi.generateKey$pigeonVar_messageChannelSuffix';
+  Future<Uint8List> generateKey(String alias, bool strongBoxBacked, int? userAuthenticationValiditySeconds) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.EcKeyStoreHostApi.generateKey$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-        <Object?>[alias, strongBoxBacked, userAuthenticationValiditySeconds]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[alias, strongBoxBacked, userAuthenticationValiditySeconds]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as Uint8List;
   }
 
   Future<Uint8List> getPublicKey(String alias) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.crypto_vault.EcKeyStoreHostApi.getPublicKey$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.EcKeyStoreHostApi.getPublicKey$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture =
-        pigeonVar_channel.send(<Object?>[alias]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[alias]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as Uint8List;
   }
 
   Future<Uint8List> sign(String alias, Uint8List data) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.crypto_vault.EcKeyStoreHostApi.sign$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.EcKeyStoreHostApi.sign$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture =
-        pigeonVar_channel.send(<Object?>[alias, data]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[alias, data]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as Uint8List;
   }
 
   Future<bool> verify(String alias, Uint8List data, Uint8List signature) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.crypto_vault.EcKeyStoreHostApi.verify$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.EcKeyStoreHostApi.verify$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture =
-        pigeonVar_channel.send(<Object?>[alias, data, signature]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[alias, data, signature]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as bool;
   }
 
-  Future<Uint8List> deriveAesKey(String alias, Uint8List peerPublicKey,
-      Uint8List info, Uint8List salt) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.crypto_vault.EcKeyStoreHostApi.deriveAesKey$pigeonVar_messageChannelSuffix';
+  Future<Uint8List> deriveAesKey(String alias, Uint8List peerPublicKey, Uint8List info, Uint8List salt) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.EcKeyStoreHostApi.deriveAesKey$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture =
-        pigeonVar_channel.send(<Object?>[alias, peerPublicKey, info, salt]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[alias, peerPublicKey, info, salt]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as Uint8List;
   }
 
   Future<bool> isKeyExist(String alias) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.crypto_vault.EcKeyStoreHostApi.isKeyExist$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.EcKeyStoreHostApi.isKeyExist$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture =
-        pigeonVar_channel.send(<Object?>[alias]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[alias]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as bool;
   }
 
   Future<void> deleteKey(String alias) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.crypto_vault.EcKeyStoreHostApi.deleteKey$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.EcKeyStoreHostApi.deleteKey$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture =
-        pigeonVar_channel.send(<Object?>[alias]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[alias]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: true,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
   }
 }

@@ -26,33 +26,6 @@ private func unimplemented(_ method: String) -> CryptoVaultPigeonError {
   )
 }
 
-private class AesKeyStoreHostApiImpl: AesKeyStoreHostApi {
-  func generateKey(alias: String, options: AesKeyOptionsMessage) throws {
-    throw unimplemented("generateKey")
-  }
-
-  func encrypt(
-    alias: String, plainText: FlutterStandardTypedData, mode: AesModeMessage
-  ) throws -> EncryptedDataMessage {
-    throw unimplemented("encrypt")
-  }
-
-  func decrypt(
-    alias: String, encrypted: FlutterStandardTypedData, iv: FlutterStandardTypedData,
-    mode: AesModeMessage
-  ) throws -> FlutterStandardTypedData {
-    throw unimplemented("decrypt")
-  }
-
-  func isKeyExist(alias: String) throws -> Bool {
-    throw unimplemented("isKeyExist")
-  }
-
-  func deleteKey(alias: String) throws {
-    throw unimplemented("deleteKey")
-  }
-}
-
 private class RsaKeyStoreHostApiImpl: RsaKeyStoreHostApi {
   func generateKey(alias: String, options: RsaKeyOptionsMessage) throws -> FlutterStandardTypedData {
     throw unimplemented("generateKey")

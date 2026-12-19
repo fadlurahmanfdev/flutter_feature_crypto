@@ -1,5 +1,5 @@
 group = "com.fadlurahmanfdev.crypto_vault_flutter"
-version = "1.0.0"
+version = "2.0.0"
 
 buildscript {
     val kotlinVersion = "2.2.20"
@@ -18,6 +18,8 @@ allprojects {
     repositories {
         google()
         mavenCentral()
+        // Proof of test: crypto_vault 4.0.0 is not on Maven Central yet. Remove after it is published.
+        mavenLocal()
     }
 }
 
@@ -52,5 +54,5 @@ android {
 }
 
 dependencies {
-    implementation("com.fadlurahmanfdev:crypto_vault:3.1.0")
+    implementation("com.fadlurahmanfdev:crypto_vault:4.0.0")
 }

@@ -1,3 +1,22 @@
+## 2.0.0
+
+Major release for AES. No compatibility with 1.x AES. Based on `com.fadlurahmanfdev:crypto_vault:4.0.0` (Android) and `swift_feature_crypto` (iOS).
+
+### Add
+- iOS `CryptoVaultAesKeyStore`: the AES key is wrapped by a Secure Enclave P-256 key, and only the wrapped bytes are kept in the Keychain
+- `aad` on every AES call, and one payload `version | nonce | cipher text | tag` on every platform
+- `CryptoVaultAesAndroidKeyOptions` and `CryptoVaultAesIosKeyOptions` for settings that one platform has
+- `CryptoVaultErrorCode.keyAlreadyExists`
+
+### Changed
+- AES is AES-256-GCM only; `encrypt` returns the payload and `decrypt` takes it
+- `generateKey` on an existing key store alias throws instead of replacing the key
+- the Android AES key store uses `crypto_vault:4.0.0`; the other Android key store algorithms throw `UnimplementedError` until they move to the 4.0.0 API
+- the iOS minimum is 16.0, and the iOS code needs Swift Package Manager
+
+### Removed
+- `CryptoVaultAesMode` (CBC), `CryptoVaultEncryptedData`, 128-bit keys and the separate IV
+
 ## 1.0.0
 
 Breaking release. See "Upgrading to 1.0.0" in the README.

@@ -2,13 +2,14 @@ import 'dart:convert';
 import 'dart:math';
 import 'dart:typed_data';
 
-import 'package:crypto_vault/src/aes/crypto_vault_aes_default.dart';
 import 'package:crypto_vault/src/common/crypto_vault_hkdf.dart';
 import 'package:crypto_vault/src/common/crypto_vault_key_pair.dart';
 import 'package:crypto_vault/src/core/crypto_vault_error_code.dart';
 import 'package:crypto_vault/src/core/crypto_vault_exception.dart';
 import 'package:crypto_vault/src/ec/crypto_vault_ec.dart';
 import 'package:crypto_vault/src/ec/crypto_vault_ec_key_codec.dart';
+import 'package:cryptography/cryptography.dart' as cryptography
+    show AesGcm, Mac, SecretBox, SecretBoxAuthenticationError, SecretKey;
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:pointycastle/export.dart';
 
@@ -22,7 +23,7 @@ const _ivLength = 12;
 const _tagLength = 16;
 
 class CryptoVaultEcDefault implements CryptoVaultEc {
-  final _aes = CryptoVaultAesDefault();
+  final _gcm = cryptography.AesGcm.with256bits();
 
   @override
   Future<CryptoVaultKeyPair> generateKey() async {
@@ -96,14 +97,18 @@ class CryptoVaultEcDefault implements CryptoVaultEc {
       peerPublicKey: publicKey,
       info: _eciesInfo,
     );
-    final encrypted = await _aes.encrypt(key: key, plainText: plainText);
+    final box = await _gcm.encrypt(
+      plainText,
+      secretKey: cryptography.SecretKey(key),
+    );
     final ephemeralKey = ephemeral.publicKeyBytes;
     final length = ByteData(_lengthBytes)..setUint32(0, ephemeralKey.length);
     return Uint8List.fromList([
       ...length.buffer.asUint8List(),
       ...ephemeralKey,
-      ...encrypted.ivBytes,
-      ...encrypted.encryptedBytes,
+      ...box.nonce,
+      ...box.cipherText,
+      ...box.mac.bytes,
     ]);
   }
 
@@ -128,11 +133,24 @@ class CryptoVaultEcDefault implements CryptoVaultEc {
       peerPublicKey: encrypted.sublist(_lengthBytes, ivStart),
       info: _eciesInfo,
     );
-    return _aes.decrypt(
-      key: key,
-      iv: encrypted.sublist(ivStart, ivStart + _ivLength),
-      encrypted: encrypted.sublist(ivStart + _ivLength),
-    );
+    final tagStart = encrypted.length - _tagLength;
+    try {
+      final plainText = await _gcm.decrypt(
+        cryptography.SecretBox(
+          encrypted.sublist(ivStart + _ivLength, tagStart),
+          nonce: encrypted.sublist(ivStart, ivStart + _ivLength),
+          mac: cryptography.Mac(encrypted.sublist(tagStart)),
+        ),
+        secretKey: cryptography.SecretKey(key),
+      );
+      return Uint8List.fromList(plainText);
+    } on cryptography.SecretBoxAuthenticationError catch (_, stackTrace) {
+      throw CryptoVaultException(
+        code: CryptoVaultErrorCode.integrityCheckFailed,
+        message: 'Failed to decrypt with EC: the data or key is wrong',
+        trace: stackTrace.toString(),
+      );
+    }
   }
 
   @override

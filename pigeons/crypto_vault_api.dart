@@ -15,27 +15,32 @@ import 'package:pigeon/pigeon.dart';
     swiftOptions: SwiftOptions(errorClassName: 'CryptoVaultPigeonError'),
   ),
 )
-enum AesModeMessage { gcm, cbc }
+class AndroidAesKeyOptionsMessage {
+  AndroidAesKeyOptionsMessage({
+    required this.strongBoxBacked,
+    required this.unlockedDeviceRequired,
+  });
+
+  bool strongBoxBacked;
+  bool unlockedDeviceRequired;
+}
+
+class IosAesKeyOptionsMessage {
+  IosAesKeyOptionsMessage({required this.invalidateOnBiometryChange});
+
+  bool invalidateOnBiometryChange;
+}
 
 class AesKeyOptionsMessage {
   AesKeyOptionsMessage({
-    required this.keySize,
-    required this.mode,
-    required this.strongBoxBacked,
     this.userAuthenticationValiditySeconds,
+    required this.android,
+    required this.ios,
   });
 
-  int keySize;
-  AesModeMessage mode;
-  bool strongBoxBacked;
   int? userAuthenticationValiditySeconds;
-}
-
-class EncryptedDataMessage {
-  EncryptedDataMessage({required this.encryptedBytes, required this.ivBytes});
-
-  Uint8List encryptedBytes;
-  Uint8List ivBytes;
+  AndroidAesKeyOptionsMessage android;
+  IosAesKeyOptionsMessage ios;
 }
 
 @HostApi()
@@ -44,19 +49,10 @@ abstract class AesKeyStoreHostApi {
   void generateKey(String alias, AesKeyOptionsMessage options);
 
   @TaskQueue(type: TaskQueueType.serialBackgroundThread)
-  EncryptedDataMessage encrypt(
-    String alias,
-    Uint8List plainText,
-    AesModeMessage mode,
-  );
+  Uint8List encrypt(String alias, Uint8List plainText, Uint8List aad);
 
   @TaskQueue(type: TaskQueueType.serialBackgroundThread)
-  Uint8List decrypt(
-    String alias,
-    Uint8List encrypted,
-    Uint8List iv,
-    AesModeMessage mode,
-  );
+  Uint8List decrypt(String alias, Uint8List payload, Uint8List aad);
 
   @TaskQueue(type: TaskQueueType.serialBackgroundThread)
   bool isKeyExist(String alias);

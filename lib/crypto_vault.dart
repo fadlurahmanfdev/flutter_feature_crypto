@@ -1,10 +1,10 @@
 library crypto_vault;
 
 export 'src/aes/crypto_vault_aes.dart';
+export 'src/aes/crypto_vault_aes_android_key_options.dart';
+export 'src/aes/crypto_vault_aes_ios_key_options.dart';
 export 'src/aes/crypto_vault_aes_key_options.dart';
 export 'src/aes/crypto_vault_aes_key_store.dart';
-export 'src/aes/crypto_vault_aes_mode.dart';
-export 'src/aes/crypto_vault_encrypted_data.dart';
 export 'src/common/crypto_vault_key_pair.dart';
 export 'src/core/crypto_vault_error_code.dart';
 export 'src/core/crypto_vault_exception.dart';

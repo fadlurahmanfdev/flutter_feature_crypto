@@ -1,9 +1,13 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:crypto_vault/crypto_vault.dart';
 import 'package:example/data/dto/model/example_log.dart';
 
 const _message = 'Passw0rd!';
+
+/// Says what the message is for. Not secret, but decrypt needs the same bytes.
+final _aad = Uint8List.fromList(utf8.encode('crypto_vault.example/v1/aes'));
 
 Future<void> aesSoftwareExample(ExampleLog out) async {
   final aes = CryptoVaultAes();
@@ -13,18 +17,15 @@ Future<void> aesSoftwareExample(ExampleLog out) async {
   final key = aes.generateKey();
   out.bytes('Secret key', key);
 
-  final encrypted = await aes.encrypt(
+  final payload = await aes.encrypt(
     key: key,
-    plainText: utf8.encode(_message),
+    plainText: Uint8List.fromList(utf8.encode(_message)),
+    aad: _aad,
   );
-  out.bytes('IV', encrypted.ivBytes);
-  out.bytes('Cipher text and tag', encrypted.encryptedBytes);
+  out.text('aad', utf8.decode(_aad));
+  out.bytes('Payload (version, nonce, cipher text, tag)', payload);
 
-  final decrypted = await aes.decrypt(
-    key: key,
-    encrypted: encrypted.encryptedBytes,
-    iv: encrypted.ivBytes,
-  );
+  final decrypted = await aes.decrypt(key: key, payload: payload, aad: _aad);
   out.text('Decrypted', utf8.decode(decrypted));
 }
 
@@ -43,17 +44,18 @@ Future<void> aesKeyStoreExample(ExampleLog out) async {
   }
   out.text('Secret key', 'Cannot be read out of the key store');
 
-  final encrypted = await keyStore.encrypt(
+  final payload = await keyStore.encrypt(
     alias: alias,
-    plainText: utf8.encode(_message),
+    plainText: Uint8List.fromList(utf8.encode(_message)),
+    aad: _aad,
   );
-  out.bytes('IV', encrypted.ivBytes);
-  out.bytes('Cipher text and tag', encrypted.encryptedBytes);
+  out.text('aad', utf8.decode(_aad));
+  out.bytes('Payload (version, nonce, cipher text, tag)', payload);
 
   final decrypted = await keyStore.decrypt(
     alias: alias,
-    encrypted: encrypted.encryptedBytes,
-    iv: encrypted.ivBytes,
+    payload: payload,
+    aad: _aad,
   );
   out.text('Decrypted', utf8.decode(decrypted));
 }

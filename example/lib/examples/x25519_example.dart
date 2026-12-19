@@ -102,16 +102,17 @@ Future<void> _sendMessage(
   Uint8List recipientKey,
 ) async {
   final aes = CryptoVaultAes();
-  final encrypted = await aes.encrypt(
+  final aad = Uint8List.fromList(utf8.encode('crypto_vault.example/v1/x25519'));
+  final payload = await aes.encrypt(
     key: senderKey,
-    plainText: utf8.encode(_message),
+    plainText: Uint8List.fromList(utf8.encode(_message)),
+    aad: aad,
   );
-  out.bytes('IV', encrypted.ivBytes);
-  out.bytes('Cipher text and tag', encrypted.encryptedBytes);
+  out.bytes('Payload (version, nonce, cipher text, tag)', payload);
   final decrypted = await aes.decrypt(
     key: recipientKey,
-    encrypted: encrypted.encryptedBytes,
-    iv: encrypted.ivBytes,
+    payload: payload,
+    aad: aad,
   );
   out.text('Decrypted', utf8.decode(decrypted));
 }
