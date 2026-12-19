@@ -23,7 +23,7 @@ Future<void> hpkeFullFlowExample(ExampleLog out) async {
   //    The sender makes an ephemeral key pair for this message only.
   final recipient = await x25519.generateKey();
   out.bytes('1. Recipient public key', recipient.publicKeyBytes);
-  out.bytes('1. Recipient private key', recipient.privateKeyBytes);
+  out.text('1. Recipient private key', 'Stays on the recipient, never sent');
   final ephemeral = await x25519.generateKey();
   out.bytes('1. Ephemeral public key', ephemeral.publicKeyBytes);
   out.bytes('1. Ephemeral private key', ephemeral.privateKeyBytes);
@@ -73,13 +73,13 @@ Future<void> hpkeFullFlowExample(ExampleLog out) async {
 
   // 5. The recipient reads the ephemeral public key from the payload, derives
   //    the same key and decrypts.
-  final encapsulatedKey = payload.sublist(0, 32);
-  out.bytes('5. Ephemeral public key from the payload', encapsulatedKey);
+  final receivedPublicKey = payload.sublist(0, 32);
+  out.bytes('5. Ephemeral public key from the payload', receivedPublicKey);
   final (recipientKey, recipientNonce) = await _keySchedule(
     out: out,
     side: '5. Recipient',
     sharedSecret: recipientSecret,
-    ephemeralPublicKey: encapsulatedKey,
+    ephemeralPublicKey: receivedPublicKey,
     recipientPublicKey: recipient.publicKeyBytes,
     info: info,
   );
@@ -126,7 +126,7 @@ Future<void> _hpke(ExampleLog out, CryptoVaultHpkeSuite suite) async {
   }
   final recipient = await hpke.generateKey(suite: suite);
   out.bytes('Recipient public key', recipient.publicKeyBytes);
-  out.bytes('Recipient private key', recipient.privateKeyBytes);
+  out.text('Recipient private key', 'Stays on the recipient, never sent');
 
   final payload = await hpke.encrypt(
     recipientPublicKey: recipient.publicKeyBytes,
@@ -134,10 +134,16 @@ Future<void> _hpke(ExampleLog out, CryptoVaultHpkeSuite suite) async {
     info: info,
     suite: suite,
   );
-  // The payload starts with the encapsulated key: 32 bytes for X25519, 1120
-  // for X-Wing. The ephemeral private key never leaves encrypt().
-  final keyLength = suite == CryptoVaultHpkeSuite.x25519 ? 32 : 1120;
-  out.bytes('Encapsulated key', payload.sublist(0, keyLength));
+  // HPKE calls the start of the payload the "encapsulated key". For X25519 it
+  // is the 32-byte ephemeral public key. For X-Wing it is 1120 bytes: an
+  // ML-KEM-768 cipher text and then the ephemeral public key. The ephemeral
+  // private key never leaves encrypt().
+  final isX25519 = suite == CryptoVaultHpkeSuite.x25519;
+  final keyLength = isX25519 ? 32 : 1120;
+  out.bytes(
+    isX25519 ? 'Ephemeral public key' : 'Encapsulated key',
+    payload.sublist(0, keyLength),
+  );
   out.bytes('Cipher text and tag', payload.sublist(keyLength));
   out.bytes('Payload', payload);
 
