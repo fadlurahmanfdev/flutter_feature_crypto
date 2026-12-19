@@ -2,6 +2,8 @@ allprojects {
     repositories {
         google()
         mavenCentral()
+        // Proof of test: crypto_vault 4.0.0 is not on Maven Central yet.
+        mavenLocal()
     }
 }
 

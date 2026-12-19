@@ -21,8 +21,11 @@ enum CryptoVaultErrorCode {
   /// The key store key needs the user to authenticate first.
   userNotAuthenticated,
 
-  /// Authenticated decryption failed: the data was changed, or the key is wrong.
+  /// Authenticated decryption failed: the data was changed, or the key or aad is wrong.
   integrityCheckFailed,
+
+  /// A key already exists under the alias. Delete it first to replace it.
+  keyAlreadyExists,
 
   /// The alias holds a key of another type.
   keyTypeMismatch,

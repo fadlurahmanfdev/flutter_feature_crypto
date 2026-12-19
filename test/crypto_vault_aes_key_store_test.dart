@@ -21,30 +21,20 @@ class FakeAesApi extends Fake implements AesKeyStoreHostApi {
       _answer(['generateKey', alias, options], null);
 
   @override
-  Future<EncryptedDataMessage> encrypt(
+  Future<Uint8List> encrypt(
     String alias,
     Uint8List plainText,
-    AesModeMessage mode,
+    Uint8List aad,
   ) =>
-      _answer(
-        ['encrypt', alias, plainText, mode],
-        EncryptedDataMessage(
-          encryptedBytes: Uint8List.fromList([1, 2]),
-          ivBytes: Uint8List.fromList([3]),
-        ),
-      );
+      _answer(['encrypt', alias, plainText, aad], Uint8List.fromList([1, 2]));
 
   @override
   Future<Uint8List> decrypt(
     String alias,
-    Uint8List encrypted,
-    Uint8List iv,
-    AesModeMessage mode,
+    Uint8List payload,
+    Uint8List aad,
   ) =>
-      _answer(
-        ['decrypt', alias, encrypted, iv, mode],
-        Uint8List.fromList([9]),
-      );
+      _answer(['decrypt', alias, payload, aad], Uint8List.fromList([9]));
 
   @override
   Future<bool> isKeyExist(String alias) => _answer(['isKeyExist', alias], true);
@@ -72,47 +62,45 @@ void main() {
 
     final options = api.lastCall[2]! as AesKeyOptionsMessage;
     expect(api.lastCall[1], 'notes');
-    expect(options.keySize, 256);
-    expect(options.mode, AesModeMessage.gcm);
-    expect(options.strongBoxBacked, false);
     expect(options.userAuthenticationValiditySeconds, isNull);
+    expect(options.android.strongBoxBacked, false);
+    expect(options.android.unlockedDeviceRequired, false);
+    expect(options.ios.invalidateOnBiometryChange, false);
   });
 
-  test('generateKey sends custom options', () async {
+  test('generateKey keeps shared and platform options apart', () async {
     await keyStore.generateKey(
       'notes',
       options: const CryptoVaultAesKeyOptions(
-        keySize: 128,
-        mode: CryptoVaultAesMode.cbc,
-        strongBoxBacked: true,
         userAuthenticationValiditySeconds: 30,
+        android: CryptoVaultAesAndroidKeyOptions(
+          strongBoxBacked: true,
+          unlockedDeviceRequired: true,
+        ),
+        ios: CryptoVaultAesIosKeyOptions(invalidateOnBiometryChange: true),
       ),
     );
 
     final options = api.lastCall[2]! as AesKeyOptionsMessage;
-    expect(options.keySize, 128);
-    expect(options.mode, AesModeMessage.cbc);
-    expect(options.strongBoxBacked, true);
     expect(options.userAuthenticationValiditySeconds, 30);
+    expect(options.android.strongBoxBacked, true);
+    expect(options.android.unlockedDeviceRequired, true);
+    expect(options.ios.invalidateOnBiometryChange, true);
   });
 
-  test('passes data through and maps the result', () async {
-    final result = await keyStore.encrypt(
-      alias: 'notes',
-      plainText: Uint8List.fromList([7]),
-      mode: CryptoVaultAesMode.cbc,
-    );
-    expect(api.lastCall.last, AesModeMessage.cbc);
-    expect(result.encryptedBytes, [1, 2]);
-    expect(result.ivBytes, [3]);
+  test('passes data through', () async {
+    final plain = Uint8List.fromList([7]);
+    final aad = Uint8List.fromList([4, 5]);
 
-    final plain = await keyStore.decrypt(
-      alias: 'notes',
-      encrypted: result.encryptedBytes,
-      iv: result.ivBytes,
-    );
-    expect(api.lastCall.last, AesModeMessage.gcm);
-    expect(plain, [9]);
+    final payload =
+        await keyStore.encrypt(alias: 'notes', plainText: plain, aad: aad);
+    expect(api.lastCall, ['encrypt', 'notes', plain, aad]);
+    expect(payload, [1, 2]);
+
+    final result =
+        await keyStore.decrypt(alias: 'notes', payload: payload, aad: aad);
+    expect(api.lastCall, ['decrypt', 'notes', payload, aad]);
+    expect(result, [9]);
     expect(await keyStore.isKeyExist('notes'), true);
     await keyStore.deleteKey('notes');
     expect(api.lastCall, ['deleteKey', 'notes']);
@@ -129,6 +117,7 @@ void main() {
           CryptoVaultErrorCode.keyPermanentlyInvalidated,
       'USER_NOT_AUTHENTICATED': CryptoVaultErrorCode.userNotAuthenticated,
       'INTEGRITY_CHECK_FAILED': CryptoVaultErrorCode.integrityCheckFailed,
+      'KEY_ALREADY_EXISTS': CryptoVaultErrorCode.keyAlreadyExists,
       'KEY_TYPE_MISMATCH': CryptoVaultErrorCode.keyTypeMismatch,
       'KEY_NOT_FOUND': CryptoVaultErrorCode.keyNotFound,
       'ALGORITHM_NOT_SUPPORTED': CryptoVaultErrorCode.algorithmNotSupported,

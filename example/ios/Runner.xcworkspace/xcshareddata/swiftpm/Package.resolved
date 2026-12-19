@@ -1,0 +1,14 @@
+{
+  "pins" : [
+    {
+      "identity" : "swift_feature_crypto",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/fadlurahmanfdev/swift_feature_crypto",
+      "state" : {
+        "branch" : "main",
+        "revision" : "88b87faaaf5a38b08d5b6d66c521c8ef2e8a04b0"
+      }
+    }
+  ],
+  "version" : 2
+}

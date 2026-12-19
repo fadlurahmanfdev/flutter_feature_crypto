@@ -184,11 +184,6 @@ private func nilOrValue<T>(_ value: Any?) -> T? {
 }
 
 
-enum AesModeMessage: Int, CaseIterable {
-  case gcm = 0
-  case cbc = 1
-}
-
 enum RsaEncryptionPaddingMessage: Int, CaseIterable {
   case oaepSha256 = 0
   case pkcs1 = 1
@@ -200,92 +195,122 @@ enum RsaSignaturePaddingMessage: Int, CaseIterable {
 }
 
 /// Generated class from Pigeon that represents data sent in messages.
-struct AesKeyOptionsMessage: Hashable, CustomStringConvertible {
-  var keySize: Int64
-  var mode: AesModeMessage
+struct AndroidAesKeyOptionsMessage: Hashable, CustomStringConvertible {
   var strongBoxBacked: Bool
-  var userAuthenticationValiditySeconds: Int64? = nil
+  var unlockedDeviceRequired: Bool
 
 
   // swift-format-ignore: AlwaysUseLowerCamelCase
-  static func fromList(_ pigeonVar_list: [Any?]) -> AesKeyOptionsMessage? {
-    let keySize = pigeonVar_list[0] as! Int64
-    let mode = pigeonVar_list[1] as! AesModeMessage
-    let strongBoxBacked = pigeonVar_list[2] as! Bool
-    let userAuthenticationValiditySeconds: Int64? = nilOrValue(pigeonVar_list[3])
+  static func fromList(_ pigeonVar_list: [Any?]) -> AndroidAesKeyOptionsMessage? {
+    let strongBoxBacked = pigeonVar_list[0] as! Bool
+    let unlockedDeviceRequired = pigeonVar_list[1] as! Bool
 
-    return AesKeyOptionsMessage(
-      keySize: keySize,
-      mode: mode,
+    return AndroidAesKeyOptionsMessage(
       strongBoxBacked: strongBoxBacked,
-      userAuthenticationValiditySeconds: userAuthenticationValiditySeconds
+      unlockedDeviceRequired: unlockedDeviceRequired
     )
   }
   func toList() -> [Any?] {
     return [
-      keySize,
-      mode,
       strongBoxBacked,
+      unlockedDeviceRequired,
+    ]
+  }
+  static func == (lhs: AndroidAesKeyOptionsMessage, rhs: AndroidAesKeyOptionsMessage) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.strongBoxBacked, rhs.strongBoxBacked) && MessagesPigeonInternal.deepEquals(lhs.unlockedDeviceRequired, rhs.unlockedDeviceRequired)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("AndroidAesKeyOptionsMessage")
+    MessagesPigeonInternal.deepHash(value: strongBoxBacked, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: unlockedDeviceRequired, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "AndroidAesKeyOptionsMessage(strongBoxBacked: \(String(describing: strongBoxBacked)), unlockedDeviceRequired: \(String(describing: unlockedDeviceRequired)))"
+  }
+}
+
+/// Generated class from Pigeon that represents data sent in messages.
+struct IosAesKeyOptionsMessage: Hashable, CustomStringConvertible {
+  var invalidateOnBiometryChange: Bool
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> IosAesKeyOptionsMessage? {
+    let invalidateOnBiometryChange = pigeonVar_list[0] as! Bool
+
+    return IosAesKeyOptionsMessage(
+      invalidateOnBiometryChange: invalidateOnBiometryChange
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      invalidateOnBiometryChange
+    ]
+  }
+  static func == (lhs: IosAesKeyOptionsMessage, rhs: IosAesKeyOptionsMessage) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.invalidateOnBiometryChange, rhs.invalidateOnBiometryChange)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("IosAesKeyOptionsMessage")
+    MessagesPigeonInternal.deepHash(value: invalidateOnBiometryChange, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "IosAesKeyOptionsMessage(invalidateOnBiometryChange: \(String(describing: invalidateOnBiometryChange)))"
+  }
+}
+
+/// Generated class from Pigeon that represents data sent in messages.
+struct AesKeyOptionsMessage: Hashable, CustomStringConvertible {
+  var userAuthenticationValiditySeconds: Int64? = nil
+  var android: AndroidAesKeyOptionsMessage
+  var ios: IosAesKeyOptionsMessage
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> AesKeyOptionsMessage? {
+    let userAuthenticationValiditySeconds: Int64? = nilOrValue(pigeonVar_list[0])
+    let android = pigeonVar_list[1] as! AndroidAesKeyOptionsMessage
+    let ios = pigeonVar_list[2] as! IosAesKeyOptionsMessage
+
+    return AesKeyOptionsMessage(
+      userAuthenticationValiditySeconds: userAuthenticationValiditySeconds,
+      android: android,
+      ios: ios
+    )
+  }
+  func toList() -> [Any?] {
+    return [
       userAuthenticationValiditySeconds,
+      android,
+      ios,
     ]
   }
   static func == (lhs: AesKeyOptionsMessage, rhs: AesKeyOptionsMessage) -> Bool {
     if Swift.type(of: lhs) != Swift.type(of: rhs) {
       return false
     }
-    return MessagesPigeonInternal.deepEquals(lhs.keySize, rhs.keySize) && MessagesPigeonInternal.deepEquals(lhs.mode, rhs.mode) && MessagesPigeonInternal.deepEquals(lhs.strongBoxBacked, rhs.strongBoxBacked) && MessagesPigeonInternal.deepEquals(lhs.userAuthenticationValiditySeconds, rhs.userAuthenticationValiditySeconds)
+    return MessagesPigeonInternal.deepEquals(lhs.userAuthenticationValiditySeconds, rhs.userAuthenticationValiditySeconds) && MessagesPigeonInternal.deepEquals(lhs.android, rhs.android) && MessagesPigeonInternal.deepEquals(lhs.ios, rhs.ios)
   }
 
   func hash(into hasher: inout Hasher) {
     hasher.combine("AesKeyOptionsMessage")
-    MessagesPigeonInternal.deepHash(value: keySize, hasher: &hasher)
-    MessagesPigeonInternal.deepHash(value: mode, hasher: &hasher)
-    MessagesPigeonInternal.deepHash(value: strongBoxBacked, hasher: &hasher)
     MessagesPigeonInternal.deepHash(value: userAuthenticationValiditySeconds, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: android, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: ios, hasher: &hasher)
   }
 
   public var description: String {
-    return "AesKeyOptionsMessage(keySize: \(String(describing: keySize)), mode: \(String(describing: mode)), strongBoxBacked: \(String(describing: strongBoxBacked)), userAuthenticationValiditySeconds: \(String(describing: userAuthenticationValiditySeconds)))"
-  }
-}
-
-/// Generated class from Pigeon that represents data sent in messages.
-struct EncryptedDataMessage: Hashable, CustomStringConvertible {
-  var encryptedBytes: FlutterStandardTypedData
-  var ivBytes: FlutterStandardTypedData
-
-
-  // swift-format-ignore: AlwaysUseLowerCamelCase
-  static func fromList(_ pigeonVar_list: [Any?]) -> EncryptedDataMessage? {
-    let encryptedBytes = pigeonVar_list[0] as! FlutterStandardTypedData
-    let ivBytes = pigeonVar_list[1] as! FlutterStandardTypedData
-
-    return EncryptedDataMessage(
-      encryptedBytes: encryptedBytes,
-      ivBytes: ivBytes
-    )
-  }
-  func toList() -> [Any?] {
-    return [
-      encryptedBytes,
-      ivBytes,
-    ]
-  }
-  static func == (lhs: EncryptedDataMessage, rhs: EncryptedDataMessage) -> Bool {
-    if Swift.type(of: lhs) != Swift.type(of: rhs) {
-      return false
-    }
-    return MessagesPigeonInternal.deepEquals(lhs.encryptedBytes, rhs.encryptedBytes) && MessagesPigeonInternal.deepEquals(lhs.ivBytes, rhs.ivBytes)
-  }
-
-  func hash(into hasher: inout Hasher) {
-    hasher.combine("EncryptedDataMessage")
-    MessagesPigeonInternal.deepHash(value: encryptedBytes, hasher: &hasher)
-    MessagesPigeonInternal.deepHash(value: ivBytes, hasher: &hasher)
-  }
-
-  public var description: String {
-    return "EncryptedDataMessage(encryptedBytes: \(String(describing: encryptedBytes)), ivBytes: \(String(describing: ivBytes)))"
+    return "AesKeyOptionsMessage(userAuthenticationValiditySeconds: \(String(describing: userAuthenticationValiditySeconds)), android: \(String(describing: android)), ios: \(String(describing: ios)))"
   }
 }
 
@@ -390,25 +415,21 @@ private class MessagesPigeonCodecReader: FlutterStandardReader {
     case 129:
       let enumResultAsInt: Int? = nilOrValue(self.readValue() as! Int?)
       if let enumResultAsInt = enumResultAsInt {
-        return AesModeMessage(rawValue: enumResultAsInt)
+        return RsaEncryptionPaddingMessage(rawValue: enumResultAsInt)
       }
       return nil
     case 130:
       let enumResultAsInt: Int? = nilOrValue(self.readValue() as! Int?)
       if let enumResultAsInt = enumResultAsInt {
-        return RsaEncryptionPaddingMessage(rawValue: enumResultAsInt)
-      }
-      return nil
-    case 131:
-      let enumResultAsInt: Int? = nilOrValue(self.readValue() as! Int?)
-      if let enumResultAsInt = enumResultAsInt {
         return RsaSignaturePaddingMessage(rawValue: enumResultAsInt)
       }
       return nil
+    case 131:
+      return AndroidAesKeyOptionsMessage.fromList(self.readValue() as! [Any?])
     case 132:
-      return AesKeyOptionsMessage.fromList(self.readValue() as! [Any?])
+      return IosAesKeyOptionsMessage.fromList(self.readValue() as! [Any?])
     case 133:
-      return EncryptedDataMessage.fromList(self.readValue() as! [Any?])
+      return AesKeyOptionsMessage.fromList(self.readValue() as! [Any?])
     case 134:
       return RsaKeyOptionsMessage.fromList(self.readValue() as! [Any?])
     case 135:
@@ -421,19 +442,19 @@ private class MessagesPigeonCodecReader: FlutterStandardReader {
 
 private class MessagesPigeonCodecWriter: FlutterStandardWriter {
   override func writeValue(_ value: Any) {
-    if let value = value as? AesModeMessage {
+    if let value = value as? RsaEncryptionPaddingMessage {
       super.writeByte(129)
       super.writeValue(value.rawValue)
-    } else if let value = value as? RsaEncryptionPaddingMessage {
+    } else if let value = value as? RsaSignaturePaddingMessage {
       super.writeByte(130)
       super.writeValue(value.rawValue)
-    } else if let value = value as? RsaSignaturePaddingMessage {
+    } else if let value = value as? AndroidAesKeyOptionsMessage {
       super.writeByte(131)
-      super.writeValue(value.rawValue)
-    } else if let value = value as? AesKeyOptionsMessage {
+      super.writeValue(value.toList())
+    } else if let value = value as? IosAesKeyOptionsMessage {
       super.writeByte(132)
       super.writeValue(value.toList())
-    } else if let value = value as? EncryptedDataMessage {
+    } else if let value = value as? AesKeyOptionsMessage {
       super.writeByte(133)
       super.writeValue(value.toList())
     } else if let value = value as? RsaKeyOptionsMessage {
@@ -465,8 +486,8 @@ class MessagesPigeonCodec: FlutterStandardMessageCodec, @unchecked Sendable {
 /// Generated protocol from Pigeon that represents a handler of messages from Flutter.
 protocol AesKeyStoreHostApi {
   func generateKey(alias: String, options: AesKeyOptionsMessage) throws
-  func encrypt(alias: String, plainText: FlutterStandardTypedData, mode: AesModeMessage) throws -> EncryptedDataMessage
-  func decrypt(alias: String, encrypted: FlutterStandardTypedData, iv: FlutterStandardTypedData, mode: AesModeMessage) throws -> FlutterStandardTypedData
+  func encrypt(alias: String, plainText: FlutterStandardTypedData, aad: FlutterStandardTypedData) throws -> FlutterStandardTypedData
+  func decrypt(alias: String, payload: FlutterStandardTypedData, aad: FlutterStandardTypedData) throws -> FlutterStandardTypedData
   func isKeyExist(alias: String) throws -> Bool
   func deleteKey(alias: String) throws
 }
@@ -508,9 +529,9 @@ class AesKeyStoreHostApiSetup {
         let args = message as! [Any?]
         let aliasArg = args[0] as! String
         let plainTextArg = args[1] as! FlutterStandardTypedData
-        let modeArg = args[2] as! AesModeMessage
+        let aadArg = args[2] as! FlutterStandardTypedData
         do {
-          let result = try api.encrypt(alias: aliasArg, plainText: plainTextArg, mode: modeArg)
+          let result = try api.encrypt(alias: aliasArg, plainText: plainTextArg, aad: aadArg)
           reply(wrapResult(result))
         } catch {
           reply(wrapError(error))
@@ -526,11 +547,10 @@ class AesKeyStoreHostApiSetup {
       decryptChannel.setMessageHandler { message, reply in
         let args = message as! [Any?]
         let aliasArg = args[0] as! String
-        let encryptedArg = args[1] as! FlutterStandardTypedData
-        let ivArg = args[2] as! FlutterStandardTypedData
-        let modeArg = args[3] as! AesModeMessage
+        let payloadArg = args[1] as! FlutterStandardTypedData
+        let aadArg = args[2] as! FlutterStandardTypedData
         do {
-          let result = try api.decrypt(alias: aliasArg, encrypted: encryptedArg, iv: ivArg, mode: modeArg)
+          let result = try api.decrypt(alias: aliasArg, payload: payloadArg, aad: aadArg)
           reply(wrapResult(result))
         } catch {
           reply(wrapError(error))
