@@ -1,0 +1,342 @@
+# Grand design: crypto_vault (Flutter plugin)
+
+Status: draft for review, 2026-12-21, revised the same day after the maintainer's first review. Nothing in this file has been implemented. Section 6 lists the decisions that need the maintainer's answer before the matching phase starts. The four rules the maintainer gave in that review are in section 2 and marked "Decided".
+
+## 1. Goal
+
+`crypto_vault` gives Flutter apps cryptography with one Dart API on Android and iOS. It does not implement any algorithm. Two native libraries do that, and the plugin only connects them to Dart.
+
+| Platform | Native library | Repository | Pinned to (testing) | Pinned to (publish) |
+|---|---|---|---|---|
+| Android | `crypto_vault` (Kotlin, Tink, Android Keystore) | `fadlurahmanfdev/kotlin_feature_crypto` | branch `refactor/4.0.0`, through `mavenLocal()` | tag, through Maven Central |
+| iOS | `CryptoVault` (Swift, CryptoKit, Keychain, Secure Enclave) | `fadlurahmanfdev/swift_feature_crypto` | branch `main` (already set in `ios/crypto_vault/Package.swift`) | tag, `from:` or `exact:` |
+
+Toolchain: Flutter 3.41.6 (Dart 3.11.4, checked with `flutter --version`). Android minSdk 24. iOS 16.
+
+## 2. Who owns what
+
+There are three parties, and the plugin sits in the middle of two relationships. To the native libraries the plugin is the app. To a Flutter app the plugin is the library. The rule from both native `AGENTS.md` files carries through unchanged:
+
+- If the algorithm needs a value to run, the native library owns it.
+- If the algorithm does not need it, the Flutter app owns it. Two apps may choose differently.
+- The plugin owns neither. It carries values across the Pigeon channel and does not add, default, label, reorder or interpret them.
+
+| Party | Owns | Examples |
+|---|---|---|
+| Native library | The flow: suite, key checks, nonce, length checks, uniform error, key custody primitives | AES-256-GCM nonce and `nonce \| cipher text \| tag` form, HPKE suite, Keystore key creation |
+| Plugin | The bridge: Pigeon messages, type mapping, error mapping, threading, the shared Dart error type | `AesKeyStoreHostApi`, `CryptoVaultException` |
+| Flutter app | The contract: bytes that carry meaning for one protocol | `aad`, HKDF `info` and `salt`, signed bytes, labels, version bytes, key IDs, payload layout, key rotation, replay protection, wire encoding |
+
+### Sorting a new value, in order
+
+1. Could a server that knows only the standard open or verify these bytes with a standard library? If not, it is contract. The plugin must not add it.
+2. Does the algorithm need it to be safe or correct (key check, fresh nonce, length check)? Then it is flow, and it is already in a native library. Pass it through.
+3. Is it a choice between standard forms (raw or DER signature, which context bytes to bind)? Then it is contract. The native library keeps one fixed form. The plugin does not pick another.
+4. Is it a limit of the platform (Keystore signs at most 16 KiB, a minimum API level)? Then it is flow. Document it and surface it as an error.
+5. Does it exist in only one native library? Stop. Section 6 tells how to raise it.
+
+### The stop rule
+
+If a needed feature is missing from a native library, or the two libraries behave differently, the plugin does not fill the gap. Not in Kotlin, not in Swift, not in Dart. The agent stops, writes the gap in section 6 of this file, and asks the maintainer. The fix is one of three: change the native library, narrow the Dart API to what both cover, or mark the algorithm unsupported on one platform.
+
+### Decided: software keys run in Dart
+
+If Dart can do an operation with a key that the app holds as bytes, the plugin does it in Dart. No Pigeon call and no native code. Native code is for what Dart cannot do:
+
+- keys that stay under platform protection (Android Keystore, iOS Secure Enclave and Keychain)
+- HPKE (no vetted Dart package yet, see D5), and X-Wing
+- Android-only features such as the StrongBox support check and certificate chains
+
+Conditions, so that "do it in Dart" does not turn into "write our own algorithm":
+
+1. Use a vetted package, never hand-written primitives. Composing primitives into a protocol by hand (an HPKE key schedule, ECIES, a custom HKDF) counts as writing an algorithm. The packages now in `pubspec.yaml` are `cryptography` 2.9.0 (publisher `dint.dev`) and `pointycastle` 4.0.0 (publisher `bouncycastle.org`), both read from the pub.dev API on 2026-12-21. The maintainer approves each package before it is relied on.
+2. Dart output equals native output. The same forms (AES `nonce | cipher text | tag`, raw 64-byte ECDSA signature, SPKI DER public key) and the same known-answer vectors pass in Dart and in both native libraries.
+3. A package default never decides a parameter. The OAEP hash, the MGF1 hash, the PSS salt length, the ECDSA signature form and the HKDF inputs are set explicitly and tested. Each "check" in the table below comes from a TODO in the `cryptography` skill and needs a test before use.
+
+| Scheme (software key) | Dart package | Check before use |
+|---|---|---|
+| AES-256-GCM | `cryptography` (`AesGcm`) | 256-bit key, 12-byte nonce made by the package, 16-byte tag, `aad` passed through |
+| RSA-OAEP key transport, RSA-PSS | `pointycastle` | OAEP hash, MGF1 hash and PSS salt length can be set to the agreed values; public key size and exponent are checked |
+| Ed25519 | `cryptography` (`Ed25519`) | Strict verification (scalar below the group order, small-order points) |
+| ECDSA P-256 | `cryptography` (`Ecdsa.p256`) or `pointycastle` | Signature is raw `r \| s` of 64 bytes, public key is SPKI DER, a public key is validated |
+| X25519, P-256 ECDH, HKDF | `cryptography` (`X25519`, `Ecdh.p256`, `Hkdf`) | Key encodings, shared-secret length, `salt` and `info` passed as given |
+| HPKE | none approved | Stays native until the maintainer approves a package (D5) |
+| ECIES | not applicable | Removed. It is a protocol that neither native library has. An app can build it from ECDH, HKDF and AES-GCM, and that belongs in the example app |
+
+Dart cannot erase `Uint8List` copies. The doc comment of every software-key API says so, and says to use the hardware key class (below) when the key must not be exportable.
+
+### Decided: the example app owns the contract, the flow and the order
+
+The plugin owns the functions. The Flutter app owns what the bytes mean and the order of the steps. The example app is where a reader sees the best practice, so it has to follow the same split the Kotlin and Swift sample apps use.
+
+```text
+example/lib/
+├── domain/
+│   ├── contract/    one file per scheme: labels, versions, key IDs, `aad`, `info` and `salt` builders,
+│   │                payload header, length-prefixed fields, size limits
+│   ├── flow/        the order of steps: generate, wrap, store, load, unwrap, rotate, delete
+│   ├── recipient/   stand-ins for the other party: challenge store, key registry
+│   └── runner/      runs each scheme twice and returns both results
+└── presentation/    screens and the result sheet
+```
+
+- Every scheme screen shows two results. "Flow:" is the raw plugin call. "Best practice:" is the same call wrapped in the example contract.
+- A contract value (label, version byte, key ID, `aad` layout, account name, rotation rule) lives in `example/lib/domain/contract` and nowhere in `lib/`.
+- Another app may choose different values, and the example says so in a comment at each one.
+- The current example (`data`, `examples`, `presentation`) does not have this split. It moves in Phase 0.
+
+### Decided: platform config
+
+Android and iOS need different variables. The rules for where one goes:
+
+1. Needed by both platforms with the same meaning: a standard named parameter of the function.
+2. Needed by Android only: a field of `CryptoVault<Scheme>AndroidKeyOptions`.
+3. Needed by iOS only: a field of `CryptoVault<Scheme>IosKeyOptions`.
+4. Needed by both with a different meaning or type: one field in each options class. One shared field that a platform ignores or reads differently is not allowed.
+5. The plugin sets no default of its own. When the native library has a default, the Dart field is nullable and the adapter leaves the library to use its default. When the library has none, the field is required, and the platform that needs it throws `invalidArgument` if it is missing.
+6. Both options objects are always accepted. The adapter reads its own platform's object and ignores the other one.
+7. A function that exists on one platform only lives in a class named for that platform (for example `CryptoVaultAndroidKeyManager`), and the other platform throws `algorithmNotSupported`.
+
+How the variables sort today (read from both libraries):
+
+| Variable | Android (Kotlin) | iOS (Swift) | Goes in |
+|---|---|---|---|
+| Key name | `keyStoreAlias` | `service` (one service holds one key) | standard `alias`, passed unchanged to either name |
+| `aad`, `info`, `salt`, message, public key | bytes | bytes | standard parameters |
+| StrongBox | `KeyProtection.strongBoxBacked`. Throws `STRONG_BOX_NOT_SUPPORTED` when the device has none, with no software fallback | none | Android options for key-kept-by-platform classes. `HardwareKey` classes use `hardwareLevel` instead (next row) |
+| Hardware level (`HardwareKey` only) | `strongBox` or `trustedEnvironment`, chosen by the app | none, the Secure Enclave is the only level | Android options, required (neither library has a default for it) |
+| Unlocked device only | `KeyProtection.unlockedDeviceRequired` | none | Android options |
+| Attestation challenge | `attestationChallenge` | none | Android options |
+| User authentication | `userAuthenticationValiditySeconds`: a window after unlock | `UserAuthentication`: `none`, `userPresence`, `biometryCurrentSet`, enforced on every use | one field in each options class (rule 4) |
+| Refuse a software key | no switch in Kotlin. `HardwareKey` classes get it through `hardwareLevel` and D12 | `requireHardware` | `HardwareKey` classes: iOS `true`, fixed and not exposed. Key-kept-by-platform classes: iOS options, nullable where Swift has a default (Ed25519), required where it has none |
+| Largest message to sign | fixed by the library | `maximumMessageByteCount`: default 1 MiB for Ed25519, none for ECDSA and RSA | iOS options, required for ECDSA and RSA |
+| ECDSA twin policy | none | `ECDSATwinPolicy` | iOS options, required (no library default) |
+| RSA modulus | `keySize` 3072, `fallbackKeySize` 2048 | `RSAModulusPolicy`: `require3072`, `allow2048Fallback` | Phase 2 decides. Candidate: standard `allow2048Fallback`, which both can honour |
+| Signature and public key forms | fixed raw and SPKI | `ECDSAFormat`, `RSAPublicKeyEncoding` | not exposed. The plugin passes the one form Kotlin fixes (D4) |
+| HPKE suite | `HPKESuite` | X25519 only | standard `suite`. iOS reports X-Wing as unsupported |
+| Protection level in a result | `KeyProtectionLevel` | `KeyProtection` | returned model, one Dart enum (D11) |
+
+### Decided: names that fit both platforms
+
+Do not use `KeyStore`, `Keychain`, `SecureEnclave` or `StrongBox` in a name that both platforms serve, when the class means the same thing on both. Those are one platform's words. A name with a platform word is for a function that exists on that platform only. The one open exception is the AES, RSA and Ed25519 key classes, see D13.
+
+### Decided: two classes for each scheme, and what `HardwareKey` means
+
+Each scheme has a software class. A scheme whose key can be kept by the platform has a second class, in one of two kinds. The app picks by where the key lives.
+
+| Kind | Meaning | If the hardware is missing |
+|---|---|---|
+| Software class, `CryptoVault<Scheme>` | The key is bytes in the app. Runs in Dart. | Always works |
+| `HardwareKey`, `CryptoVault<Scheme>HardwareKey` | The private key is created in secure hardware and stays there. Every operation runs inside it. The key is never plain bytes in the app. On Android the app chooses the level (below). | Throws `algorithmNotSupported`. There is no software fallback and no option to allow one. |
+| Key kept by the platform, `CryptoVault<Scheme>KeyStore` (kept name, D13) | The platform protects the key at rest. On Android the Keystore holds it. On iOS the Secure Enclave cannot hold this key type, so it is stored wrapped by an enclave key and is plain bytes in memory during each call. | Works with a software wrapping key, and reports the protection level (D11). iOS `requireHardware` is an iOS option. |
+
+`HardwareKey` is only for a scheme whose key can live in hardware on the platforms that offer it. The Secure Enclave holds P-256 keys only, so on iOS the `HardwareKey` classes are the P-256 ones. AES, RSA and Ed25519 keys cannot be in the enclave, so they are not `HardwareKey` classes. A class that cannot keep its promise on one platform throws there, it does not weaken the promise.
+
+| Scheme | Software class (Dart, bytes) | Second class (native, alias) | Kind |
+|---|---|---|---|
+| AES-256-GCM | `CryptoVaultAes` | `CryptoVaultAesKeyStore` | key kept by the platform, see D3 |
+| RSA-OAEP, RSA-PSS | `CryptoVaultRsa` | `CryptoVaultRsaKeyStore` | key kept by the platform |
+| Ed25519 | `CryptoVaultEd25519` | `CryptoVaultEd25519KeyStore` (Android API 33) | key kept by the platform |
+| ECDSA P-256 | `CryptoVaultEcdsa` | `CryptoVaultEcdsaHardwareKey` | `HardwareKey` |
+| P-256 agreement | `CryptoVaultP256` | `CryptoVaultP256HardwareKey` (Android API 31) | `HardwareKey` |
+| X25519 agreement | `CryptoVaultX25519` | `CryptoVaultX25519KeyStore`, Android only (API 33, D6) | key kept by the platform. StrongBox cannot hold X25519. Once D12 is done it could be an Android-only `HardwareKey`, your call |
+| HPKE | `CryptoVaultHpke` (native, keys are bytes in both libraries) | none | none |
+
+Rules for the pair:
+
+- The software class takes and returns bytes. It holds no state and no alias. It also holds every operation that needs only a public key (verify, RSA wrap, HPKE seal), so the second class does not copy them. To verify a signature from a protected key, pass its public key bytes to the software class.
+- The second class takes an alias. The private key never enters Dart (a key kept by the platform on iOS is plain only inside the native call). It has `generateKey`, `getPublicKey`, the operations that need the private key, `isKeyExist`, `deleteKey` and a key info call that returns the protection level.
+- Both classes use the same operation names and the same byte forms, so an app can move from one to the other by changing where the key comes from.
+- The second class is the default. The README, the example app and the doc comments lead with it, and send a reader to the software class only when the key must be exportable. This follows the `cryptography` skill, which prefers the platform's protected key and accepts Dart only for exportable keys.
+- A `HardwareKey` class passes `requireHardware: true` to Swift as a fixed value. On Android the app chooses a level in `CryptoVault<Scheme>AndroidKeyOptions.hardwareLevel`, and the field is required:
+  - `strongBox`: only StrongBox. The adapter passes `strongBoxBacked: true` and Kotlin throws when StrongBox is missing.
+  - `trustedEnvironment`: any secure hardware, so the TEE or StrongBox, never software. Kotlin cannot enforce this yet (D12).
+  - The plugin adds no check of its own. A failure from either library becomes `algorithmNotSupported` (hardware or purpose missing) or the matching error code.
+- When one platform cannot offer the second class, it throws `algorithmNotSupported`. The software class still works there, because it runs in Dart.
+- The `*KeyStore` names are not renamed in this change, and `CryptoVaultEc` splits into `CryptoVaultEcdsa` and `CryptoVaultP256`, the same split Kotlin makes (one key serves one purpose). Renames go into the CHANGELOG migration note.
+- Pigeon host API names follow the class names (`EcdsaHardwareKeyHostApi`, `AesKeyStoreHostApi`). They are internal, so a rename is not a breaking change.
+- File layout per scheme: `crypto_vault_<scheme>.dart`, the second class in its own file, the default implementations next to them, and the options classes named `CryptoVault<Scheme>KeyOptions`, `CryptoVault<Scheme>AndroidKeyOptions` and `CryptoVault<Scheme>IosKeyOptions` as AES already has them.
+
+## 3. What the native libraries cover
+
+Read from `refactor/4.0.0` (Kotlin) and `main` (Swift), 2026-12-21. Kotlin 4.0.0 is not on Maven Central yet (the latest there is 3.1.0). The Swift repository has no tags.
+
+| Scheme | Kotlin | Swift | Both? |
+|---|---|---|---|
+| AES-256-GCM, software key | `CryptoVaultAES`: key bytes, `aad`, returns `nonce \| ct \| tag` | `AESGCMCipher`: `SymmetricKey`, `aad`, returns `nonce \| ct \| tag` | Yes |
+| AES-256-GCM, key held by the platform | `CryptoVaultAESAndroidKeyStore`: one class, alias, StrongBox, user authentication | No single type. `WrappingKey` + `KeychainDataStore` + `AESGCMCipher`, chained by the app | No (see D3) |
+| RSA-OAEP key transport | `CryptoVaultRSAOAEP` (software bytes), `...AndroidKeyStore` (alias). `wrapKey(bytes)` | `RSAKeyWrapper.wrap(SymmetricKey, publicKey, encoding)`. Unwrap only through `RSAUnwrappingKey` (vault) | Partly |
+| RSA-PSS signature | `CryptoVaultRSAPSS`, `...AndroidKeyStore` | `RSASigner` (vault), `RSAVerifier` (static). Needs `maximumMessageByteCount` | Partly |
+| RSA PKCS#1 v1.5 | No | No | Neither |
+| Ed25519 | `CryptoVaultED25519` (bytes), `...AndroidKeyStore` (API 33) | `Ed25519Signer` (vault, wrapped seed), `Ed25519Verifier` | Partly |
+| ECDSA P-256 | `CryptoVaultECDSA`, `...AndroidKeyStore`. Fixed: raw `r \| s` 64 bytes, SPKI DER public key | `ECDSASigner` (vault, Secure Enclave), `ECDSAVerifier`. Encoding, twin policy and size limit set by the app, no defaults | Partly |
+| X25519 agreement | `CryptoVaultX25519` (bytes), `...AndroidKeyStore` (API 33). `deriveAESKey` returns bytes | `X25519KeyPair.agree(with:)` then `deriveKey(salt:info:)`. No Keychain type | Software only |
+| P-256 agreement | `CryptoVaultP256` (bytes), `...AndroidKeyStore` (API 31) | `P256KeyPair` (software), `P256AgreementKey` (Secure Enclave) | Yes |
+| HPKE | `CryptoVaultHPKE`: X25519 and X-Wing, key bytes, no `aad` input | `HPKECipher.seal` (has `aad`), `HPKEKeyPair.open`. X25519 only, iOS 17 | Partly |
+| ECIES, own HKDF helper | No | No | Neither |
+| Certificate chain, StrongBox check | `CryptoVaultCertificateManager`, `CryptoVaultKeyManager` | No | Android only |
+
+## 4. What the plugin has today, against that rule
+
+| Finding | Where | Why it matters |
+|---|---|---|
+| iOS AES wraps the key with raw `SecKey` ECIES code inside the plugin | `ios/crypto_vault/Sources/crypto_vault/AesKeyStoreHostApiImpl.swift` | This is an algorithm flow written in plugin native code. Swift ships `WrappingKey`, `KeychainDataStore` and `AESGCMCipher` for it |
+| iOS AES adds a version byte, Android does not | same file, `Data([Self.version]) + combined`; Kotlin KDoc says it adds no version | A payload made on iOS cannot be opened on Android. The CHANGELOG and the Swift doc comment say the payload is the same, which is wrong. The version byte is contract |
+| RSA, EC, Ed25519 and X25519 software keys run in Dart | `lib/src/{rsa,ec,ed25519,x25519}/*_default.dart` | Allowed by the "Dart first" rule, if the packages are approved and the checks in section 2 pass |
+| Dart HPKE builds the RFC 9180 key schedule by hand | `lib/src/hpke/crypto_vault_hpke_default.dart` (`_extract`, `psk_id_hash`, `info_hash`) | This is a protocol assembled from HKDF calls, so it is the plugin's own algorithm process. It moves to the native libraries (D5) |
+| Dart has its own HKDF helper and ECIES | `lib/src/common/crypto_vault_hkdf.dart`, `lib/src/ec/crypto_vault_ec_default.dart` (`_eciesInfo`) | Neither is in a vetted package or a native library. Use the package `Hkdf`. Remove ECIES |
+| Dart RSA offers PKCS#1 v1.5 and free-length OAEP encrypt | `RsaEncryptionPaddingMessage.pkcs1`, `RsaSignaturePaddingMessage.pkcs1` in the Pigeon file | Neither native library has them |
+| Android uses `mavenLocal()` for `crypto_vault:4.0.0` | `android/build.gradle.kts` | Works only on a machine that published the library locally. Marked "Proof of test" in the file |
+| Android key stores other than AES throw `UNIMPLEMENTED` | `android/.../UnimplementedHostApis.kt` | Expected during the refactor |
+| `pubspec.yaml` says Flutter `>=3.22.0`, SDK `>=3.3.0` | `pubspec.yaml` | CI and the maintainer use 3.41.6 |
+| The Dart tree does not follow the `flutter-plugin` layout (`api`, `model`, `exception`, `config`, `internal`) | `lib/src` | See D8 |
+| The iOS podspec has no dependency on `CryptoVault` | `ios/crypto_vault.podspec` | iOS works through Swift Package Manager only. This is already stated in the 2.0.0 CHANGELOG |
+
+## 5. Architecture
+
+### Layers
+
+```text
+Flutter app            contract: aad, info, salt, signed bytes, labels, versions, key IDs
+   |
+Dart public API        lib/crypto_vault.dart (barrel). Plain types: Uint8List, String, bool, enums, small immutable classes
+   |
+Dart internal          maps public config to Pigeon messages and back, maps PlatformException to CryptoVaultException.
+                       Software keys run here through a vetted package, with no Pigeon call
+   |  Pigeon (typed)   pigeons/crypto_vault_api.dart is the single source of the channel contract
+Native adapter         Kotlin HostApi impl, Swift HostApi impl: thin, one native-library call per method
+   |
+Native library         crypto_vault (Kotlin), CryptoVault (Swift): all algorithm code
+```
+
+### Decided: Pigeon for every call from Dart to native
+
+Pigeon generates the Dart, Kotlin and Swift sides of the channel from one Dart file. A change to a method or a message is then a compile error on all three sides, not a runtime cast error or a `MissingPluginException`.
+
+1. `pigeons/crypto_vault_api.dart` is the only description of the channel. No hand-written `MethodChannel`, `EventChannel` or map-based message.
+2. Only `@HostApi` (Dart calls native). No `@FlutterApi`: native never calls Dart.
+3. One host API per class that has a native side (`AesKeyStoreHostApi`, `EcdsaHardwareKeyHostApi`, the HPKE host API, the Android key manager). A software class has no host API, because it runs in Dart.
+4. Every method that does crypto has `@TaskQueue(type: TaskQueueType.serialBackgroundThread)`. Nothing runs on the main thread.
+5. Messages use plain types: `Uint8List`, `String`, `bool`, `int`, enums and small classes with named fields. No `Map`, no untyped `Object`. A field is nullable only where the native library has an optional value.
+6. Platform options are two messages per scheme, one Android and one iOS (`AndroidAesKeyOptionsMessage` and `IosAesKeyOptionsMessage` exist already). Dart always sends both and each adapter reads its own.
+7. Generated files are never edited by hand and are committed: Dart (`lib/src/platform/messages.g.dart`, which moves under `internal` in D8), Kotlin (`Messages.g.kt`, error class `CryptoVaultFlutterError`) and Swift (`Messages.g.swift`, error class `CryptoVaultPigeonError`).
+8. The `pigeon` version is pinned exactly (27.3.0 in `pubspec.yaml`), because the generated code changes between versions. An upgrade is its own commit: regenerate, then run all tests.
+9. CI regenerates the files and runs `git diff --exit-code`. A change to the Pigeon file without regenerated output fails the build.
+10. Pigeon messages are internal models. A public Dart type never exposes one. Public config maps to a message on the way in, and a message maps to a public model on the way out, so a message can change without a public API change.
+11. Errors: an adapter throws the generated error class with a `code` that matches a `CryptoVaultErrorCode` name. `platformCall` turns the `PlatformException` into `CryptoVaultException`. This is the only place that does it.
+
+Pigeon has no inheritance or generics, so each scheme gets its own messages. Byte arrays are copied across the channel, so a call with a 16 MiB payload copies it twice, which is a cost to document and not a reason to bypass Pigeon.
+
+### Adapter rules (native code inside this plugin)
+
+An adapter method may:
+
+- convert Pigeon types to the library's types, and back
+- call one library function (or the library's own building blocks in the order its documentation gives)
+- map a library error to a plugin error code
+- choose the thread, through `@TaskQueue` in Pigeon
+
+An adapter method must not:
+
+- call `Cipher`, `Signature`, `KeyAgreement`, `MessageDigest`, Tink, CryptoKit or `SecKey*` crypto functions directly
+- concatenate, prefix, split or re-encode bytes (no version byte, no header, no DER conversion)
+- hold a default for a contract value
+- retry, cache keys, or keep state between calls beyond what the library gives
+- catch an error and return `null`, `false` or an empty value
+
+The one place where an adapter chains library blocks is iOS key custody (D3). The Swift library says that chain is the app's flow, so the plugin is allowed to run it only after the maintainer picks the contract values.
+
+### Dart rules
+
+- Every public method has `///` documentation with two parts: "What the library does" (flow) and "What your app decides" (contract). The same split the native libraries use.
+- Every call takes only what the operation needs. The API names operations (`encrypt`, `decrypt`, `sign`, `verify`, `deriveAesKey`), never roles (sender, recipient, ephemeral).
+- A key is bytes (software) or an alias (hardware key, D10). Dart never learns if a key is short-lived.
+- One error type, `CryptoVaultException` with `CryptoVaultErrorCode`. Both native libraries throw one error for every failure on untrusted input, so Dart does not try to tell causes apart.
+- Plugin errors are the union of both libraries, mapped once:
+
+| Dart code | Kotlin | Swift |
+|---|---|---|
+| `invalidKey` | `INVALID_KEY`, `INVALID_KEY_SIZE`, `KEY_TYPE_MISMATCH` | `invalidKey` |
+| `invalidArgument` | `INVALID_ARGUMENT`, `INVALID_KEY_ALIAS` | `invalidConfiguration`, `messageTooLarge` |
+| `integrityCheckFailed` | `INTEGRITY_CHECK_FAILED` | `decryptionFailed`, `verificationFailed` |
+| `keyAlreadyExists` | `KEY_ALREADY_EXISTS` | `keyAlreadyExists` |
+| `keyNotFound` | `KEY_NOT_FOUND` | `keyUnavailable` (see note) |
+| `keyPermanentlyInvalidated` | `KEY_PERMANENTLY_INVALIDATED` | none |
+| `userNotAuthenticated` | `USER_NOT_AUTHENTICATED` | `userAuthenticationFailed` |
+| `algorithmNotSupported` | `ALGORITHM_NOT_SUPPORTED`, `STRONG_BOX_NOT_SUPPORTED` | `hardwareUnavailable` |
+| `unknown` | `UNKNOWN` | `signingFailed`, `wrappingFailed`, `encryptionFailed`, `keyAgreementFailed`, `storageFailed` |
+
+The existing `crypto_vault_error_code.dart` is the starting point. Swift `keyUnavailable` means "the key is lost", close to Kotlin `KEY_NOT_FOUND` and `KEY_PERMANENTLY_INVALIDATED`. The mapping is a decision for the phase that touches it, and it needs a test per row.
+
+### Pinning native libraries
+
+Testing now:
+
+- iOS: `branch: "main"` in `ios/crypto_vault/Package.swift`. Keep. SwiftPM allows a branch dependency for a local plugin package, and Flutter links plugins as local packages.
+- Android: `mavenLocal()` and `crypto_vault:4.0.0`. The maintainer publishes `refactor/4.0.0` with `./gradlew :crypto_vault:publishToMavenLocal` in the Kotlin repository. This works for the example app on this machine only.
+- JitPack would give a branch dependency to other machines, but its API shows the earlier Kotlin tags (`v3.0.0`, `v3.1.0`) as `Error`. Do not rely on it without a test build.
+
+At publish time (release gate, in this order):
+
+1. Kotlin `v4.0.0` is tagged and on Maven Central. Check `https://repo1.maven.org/maven2/com/fadlurahmanfdev/crypto_vault/4.0.0/` returns 200.
+2. Swift repository gets its first tag. `Package.swift` changes to `from: "<tag>"` (or `exact:`). A published plugin must not depend on a branch.
+3. Remove `mavenLocal()` and its "Proof of test" comment from `android/build.gradle.kts`.
+4. `pubspec.yaml`, `android/build.gradle.kts`, `ios/crypto_vault.podspec` and the CHANGELOG carry the same plugin version.
+5. `flutter pub publish --dry-run` passes. The example app builds on Android and iOS with the tags.
+
+## 6. Decisions that need the maintainer
+
+Each one blocks the phase named in the last column. The recommendation is mine and has not been agreed, except where the row says "Decided".
+
+| ID | Question | Recommendation | Blocks |
+|---|---|---|---|
+| D1 | Decided: software keys run in Dart (section 2). Still open: approve `cryptography` and `pointycastle` as the vetted packages, and approve removing the hand-written HKDF, the hand-written HPKE key schedule and ECIES from `lib/`. | Keep both packages in `pubspec.yaml`. Add a test per "check" row in section 2 before a scheme goes live. | Phases 1 to 5 |
+| D2 | AES payload. iOS adds a version byte, Android does not. | Remove the byte from iOS. Payload on both is the library form `nonce \| cipher text \| tag`. An app that wants a version wraps the payload itself. This breaks iOS payloads from the current unreleased 2.0.0 build, which is acceptable only if no release shipped. | Phase 1 |
+| D3 | Still open. AES key custody. The Secure Enclave holds P-256 keys only, so an AES key cannot live in it, and the AES class is not a `HardwareKey` (your instruction). Kotlin gives one function (`CryptoVaultAESAndroidKeyStore`: generate, encrypt, decrypt by alias). Swift gives parts (`WrappingKey`, `KeychainDataStore`, `AESGCMCipher`) and says the order is the app's. Options: (a) the plugin chains the parts in the iOS adapter; (b) the plugin exposes a hardware wrapping key (it is P-256, so it is a real `HardwareKey`) and the example app chains the steps, so `CryptoVaultAesKeyStore` exists on Android only; (c) the Swift library adds an AES custody type like Kotlin's, so `CryptoVaultAesKeyStore` works on both. | (c). It keeps the AES pair the same on both platforms with a thin adapter. The Swift library already seems to chain generate, wrap and save for Ed25519 (`Ed25519Signer`, `KeychainSeedVault`), so there is precedent, but its `AGENTS.md` forbids that chain for AES: confirm which rule wins. Until (c) exists, iOS `CryptoVaultAesKeyStore` throws `algorithmNotSupported` and the old raw `SecKey` code is deleted. (b) is the fallback and gives `CryptoVaultWrappingKey` as a `HardwareKey` class. In both, the iOS `service` is the alias, unchanged. | Phase 1 |
+| D4 | ECDSA forms. Kotlin fixes raw 64-byte signatures and SPKI DER public keys. Swift requires the app to pick them, plus a twin policy and `maximumMessageByteCount`. | Signature and public key forms are fixed to raw plus SPKI on both, because the same bytes must work on both platforms. They are not exposed. `twinPolicy` and `maximumMessageByteCount` are iOS-only, so they go in the iOS options and are required (the library has no default for ECDSA). Apps that need DER convert in the example contract. | Phase 4 |
+| D5 | HPKE differences. Swift `seal` has `aad`, Kotlin has none. Swift needs iOS 17 and only has X25519. Kotlin has X-Wing (Android 17, or Android 12+ with SDK extension 22). Kotlin returns private key bytes, Swift hides them inside `HPKEKeyPair`. | Dart takes `info` only and iOS passes empty `aad`, so payloads open on both. Report support per suite through `isSupported(suite)`, `false` for X-Wing on iOS and for everything below iOS 17. Dart `generateKey` returns a key pair object, not raw private bytes, if iOS cannot return them. This last point needs a design pass before Phase 6. Dart first does not apply yet: the current Dart key schedule is hand-built, and a pub.dev search for "hpke" returns packages that mention it inside larger or post-quantum libraries, none of which I have vetted. Nominate one and I will check it, or HPKE stays native. | Phase 6 |
+| D6 | X25519 key held by the platform. Android has it (API 33). Swift has no Keychain type for X25519. | `algorithmNotSupported` on iOS now. Ask for an X25519 vault in the Swift library if iOS needs it, built like `Ed25519Signer`. | Phase 5 |
+| D7 | RSA scope. Native libraries have OAEP key transport and PSS only. Dart has free-length encrypt and PKCS#1 v1.5. Swift RSA wrap takes a `SymmetricKey`, Kotlin takes bytes. Swift's modulus policy and Kotlin's key size differ. | Dart API becomes `wrapKey`, `unwrapKey`, `sign`, `verify`, with a 32-byte AES key as the wrapped value. Remove PKCS#1 v1.5. Modulus: Kotlin takes `keySize` and `fallbackKeySize`, Swift takes `require3072` or `allow2048Fallback`. Phase 2 starts with a standard `allow2048Fallback` bool, which both honour. | Phase 2 |
+| D8 | Dart layout. Today `lib/src/<scheme>/` mixes public and internal types. The `flutter-plugin` skill asks for `api`, `model`, `exception`, `config`, `internal`, and generated code under `internal`. | Do it in its own phase (Phase 0), before the scheme work, so later diffs stay small. | Phase 0 |
+| D9 | `pubspec.yaml` constraints. | `sdk: ">=3.11.0 <4.0.0"` and `flutter: ">=3.41.6"`, because CI tests only 3.41.6. Say if you want a lower floor. | Phase 0 |
+| D10 | Decided by the maintainer: `HardwareKey` means the key lives in secure hardware, and the class throws if hardware is not available. It is not used for AES. It is used where the key can live in hardware on both platforms. | Keep, with the strict meaning in section 2. Today that is `CryptoVaultEcdsaHardwareKey` and `CryptoVaultP256HardwareKey`. Consequences: these classes do not work on the iOS Simulator (no Secure Enclave) or on a device without hardware, and their integration tests need a real device. | Phase 0 |
+| D11 | The protection level in a result. Kotlin has `SOFTWARE`, `SECURE_HARDWARE`, `TRUSTED_ENVIRONMENT`, `STRONG_BOX`, `UNKNOWN`. Swift has `software`, `hardwareWrapped` (an Ed25519 or RSA key wrapped by an enclave key), `hardware` (the key never leaves the enclave). | One Dart enum with the union of the values, each documented with its platform. The app decides what level it accepts. The plugin only reports it. | Phase 0 |
+| D12 | Decided: `HardwareKey` on Android lets the app choose `strongBox` or `trustedEnvironment` (TEE or StrongBox). If the hardware or the key purpose is not supported, the class throws `algorithmNotSupported`. What Kotlin does today (checked in `AndroidKeyStore.spec` and `VaultCall.mapFailure`): with `strongBoxBacked: true` it asks for StrongBox, and a device without it throws `STRONG_BOX_NOT_SUPPORTED` with no software fallback. With `strongBoxBacked: false` it accepts any key, software included, and only `getKeyInfo` reports the level (`SOFTWARE`, `SECURE_HARDWARE`, `TRUSTED_ENVIRONMENT`, `STRONG_BOX`, `UNKNOWN`). So `strongBox` works with Kotlin as it is, and `trustedEnvironment` does not: nothing stops a software key. | Ask the Kotlin library for the enforcement, inside the library and before the key exists: an option that makes `generateKey` throw (and leave no key) when the key is not in hardware. Accept `TRUSTED_ENVIRONMENT`, `STRONG_BOX` and `SECURE_HARDWARE` (the level that Android below 12 reports), and fail on `SOFTWARE` and `UNKNOWN`. Until Kotlin has it, `trustedEnvironment` throws `algorithmNotSupported` and only `strongBox` works. No plugin check, as you decided. Two things to test on a real device: whether StrongBox accepts a P-256 key for key agreement, and which exception Android throws when it does not. Kotlin maps only `StrongBoxUnavailableException` to `STRONG_BOX_NOT_SUPPORTED`, so another exception arrives as `UNKNOWN`. If so, ask Kotlin to map it to `ALGORITHM_NOT_SUPPORTED`, because the plugin must not guess from the message. | Phases 4, 5 |
+| D13 | The name of the AES, RSA and Ed25519 second class. You kept `CryptoVaultAesKeyStore`, but "KeyStore" is the Android word and you asked for neutral names where a class serves both platforms. On iOS these keys are stored wrapped in the Keychain, which is also a store for keys, so the word is not wrong, only Android-flavoured. | Keep `...KeyStore` for now so nothing is renamed twice. If you want no platform word, I suggest `ProtectedKey`: the platform protects the key, and it does not promise hardware. | Phase 0 |
+
+## 7. Phases
+
+Each phase ends when: unit tests pass (`flutter test`), `flutter analyze` is clean, the example app and its integration test run on Android and iOS, the README, CHANGELOG and KDoc/DartDoc match the code, and the decision IDs it depends on are answered.
+
+| Phase | Work | Needs |
+|---|---|---|
+| 0 | Layout (D8), `pubspec.yaml` constraints (D9), names (D10, D13), protection level enum (D11), error mapping table with tests, `.fvmrc` or `setup.sh` kept on 3.41.6, adapter rules checked by a grep in CI, example app moved to `domain/{contract,flow,recipient,runner}` | D8, D9, D10, D11, D13 |
+| 1 | AES: `CryptoVaultAes` (software) in Dart with `AesGcm`. `CryptoVaultAesKeyStore` keeps its name (D13). Version byte removed from iOS. Raw `SecKey` code deleted. iOS follows D3. The example flow shows the contract (`aad`, version, key ID, rotation). The shared vector file passes in Dart, Kotlin and Swift | D1, D2, D3 |
+| 2 | RSA: software OAEP `wrapKey`, `unwrapKey` and PSS `sign`, `verify` in Dart. `CryptoVaultRsaKeyStore` by alias: Keystore on Android, `RSAUnwrappingKey` and `RSASigner` on iOS | D1, D7, D13 |
+| 3 | Ed25519: software in Dart. `CryptoVaultEd25519KeyStore` by alias: Android needs API 33, reported as `algorithmNotSupported` below; `Ed25519Signer` on iOS. Verify with a public key in Dart | D1, D13 |
+| 4 | ECDSA P-256: software in Dart, `CryptoVaultEcdsaHardwareKey` by alias with the fixed forms of D4. iOS passes `requireHardware: true`. Android options take `hardwareLevel`. iOS options hold `twinPolicy` and `maximumMessageByteCount`. `trustedEnvironment` waits for Kotlin (D12) | D1, D4, D12 |
+| 5 | ECDH: `CryptoVaultX25519` and `CryptoVaultP256` (software) in Dart with `Hkdf`. `CryptoVaultP256HardwareKey` on both platforms, and it throws `algorithmNotSupported` where StrongBox cannot do key agreement (D12). `CryptoVaultX25519KeyStore` on Android only. `info` and `salt` come from the app | D1, D6, D12 |
+| 6 | HPKE: native on both unless a Dart package is approved (D5). X25519 on both, X-Wing on Android, `isSupported` per suite. The hand-built Dart key schedule is deleted in this phase | D5 |
+| 7 | Release gate from section 5: tags, remove `mavenLocal()`, publish dry run | all |
+
+Code that breaks the stop rule (hand-built HPKE, HKDF and ECIES in Dart, raw `SecKey` wrapping on iOS) is removed in the phase that replaces it, never before, so the plugin always builds.
+
+## 8. Tests
+
+- Dart unit tests mock the generated Pigeon API (`flutter test`). They check mapping, error codes, and that no contract value gets a default. Software-key tests need no mock, because Dart does the work.
+- Dart against native: each software scheme runs the same known-answer vectors in Dart, Kotlin and Swift, and a payload made in Dart opens on both native libraries.
+- Platform config: a test per options class that a field needed by one platform is not read by the other, and that a required field missing on its own platform throws `invalidArgument`.
+- Known-answer vectors live in `test/vectors/` (one exists, `aes-gcm-v1.json`). They come from outside sources (RFC, NIST), never from this plugin. The native libraries run the same vectors in their own repositories.
+- Integration tests in `example/integration_test` run on a device: round trip, swapped roles, wrong key, changed byte, wrong length, wrong context.
+- A cross-platform check for each scheme: bytes made on Android open on iOS and the other way around. This is the test that would have caught the AES version byte.
+- Keystore and Secure Enclave paths need a real device or an emulator with a lock screen. The iOS Simulator has no Secure Enclave, so only the software wrapping path of the key-kept-by-the-platform classes runs there. Every `HardwareKey` class has a test that expects `algorithmNotSupported` where hardware is missing, on each Android level the app can choose. Run them on a phone with StrongBox, a phone with a TEE only, and the emulator.
+
+## 9. Risks
+
+- Kotlin 4.0.0 and the Swift main branch are moving. A signature change in either breaks the adapter at compile time, which is the intended signal. Pin the exact commit in the PR description of each phase.
+- Swift ships no tag. `branch: "main"` can change under a consumer between two builds, so a CI cache or a lock file (`Package.resolved`) matters.
+- A lost wrapping key makes a wrapped iOS key unrecoverable. The same holds for a Keystore key after a biometric change. The plugin reports it and does not hide it.
+- Dart cannot erase `Uint8List` copies. Software keys in Dart are exportable by design. Use a hardware key class when the key must not leave the device.
+- Packages in Dart are third-party code in the crypto path. Pin the versions, read their changelogs on every upgrade, and keep the vectors in CI.
+- The `HardwareKey` classes fail on the iOS Simulator, on the Android emulator, on an Android phone that lacks the chosen level (StrongBox, or any secure hardware), and on any device without the hardware. That is the intended behaviour. Examples and tests for them need a real device, and the example app shows the error.
+- A key kept by the platform on iOS is plain bytes in memory during each call. The doc comment says so, and the returned level is `hardwareWrapped`, never `hardware`.
