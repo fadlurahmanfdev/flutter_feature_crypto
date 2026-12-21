@@ -29,17 +29,6 @@ abstract class CryptoVaultEcKeyStore {
     required Uint8List signature,
   });
 
-  /// Agrees with [peerPublicKey] and returns a 32-byte AES key (HKDF-SHA256).
-  /// [info] must not be empty, and both sides pass the same [info] and [salt].
-  ///
-  /// Needs Android 12 (API 31) or newer, for keys generated on such a version.
-  Future<Uint8List> deriveAesKey({
-    required String alias,
-    required Uint8List peerPublicKey,
-    required Uint8List info,
-    Uint8List? salt,
-  });
-
   Future<bool> isKeyExist(String alias);
 
   Future<void> deleteKey(String alias);

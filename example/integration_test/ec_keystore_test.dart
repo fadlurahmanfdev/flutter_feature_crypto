@@ -33,22 +33,4 @@ void main() {
       true,
     );
   });
-
-  testWidgets('key store and Dart derive the same key', (_) async {
-    final publicKey = await keyStore.generateKey(alias);
-    final peer = await software.generateKey();
-
-    expect(
-      await keyStore.deriveAesKey(
-        alias: alias,
-        peerPublicKey: peer.publicKeyBytes,
-        info: data,
-      ),
-      await software.deriveAesKey(
-        privateKey: peer.privateKeyBytes,
-        peerPublicKey: publicKey,
-        info: data,
-      ),
-    );
-  });
 }

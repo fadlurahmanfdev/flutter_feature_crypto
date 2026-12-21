@@ -12,7 +12,15 @@ void main() {
 
     expect(
       featureCatalog.map((category) => category.title),
-      ['AES', 'RSA', 'Ed25519', 'X25519', 'EC P-256', 'HPKE'],
+      [
+        'AES',
+        'RSA',
+        'Ed25519',
+        'X25519',
+        'P-256 key agreement',
+        'EC P-256 signing',
+        'HPKE',
+      ],
     );
     for (final category in featureCatalog) {
       await tester.scrollUntilVisible(find.text(category.title), 100);

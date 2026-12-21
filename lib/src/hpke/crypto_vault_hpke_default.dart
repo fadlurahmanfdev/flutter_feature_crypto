@@ -9,9 +9,17 @@ import 'package:crypto_vault/src/hpke/crypto_vault_hpke.dart';
 import 'package:crypto_vault/src/hpke/crypto_vault_hpke_suite.dart';
 import 'package:crypto_vault/src/platform/crypto_vault_platform_call.dart';
 import 'package:crypto_vault/src/platform/messages.g.dart';
-import 'package:crypto_vault/src/x25519/crypto_vault_x25519_default.dart';
+import 'package:crypto_vault/src/internal/crypto_vault_x25519_default.dart';
 import 'package:cryptography/cryptography.dart'
-    show AesGcm, Mac, SecretBox, SecretBoxAuthenticationError, SecretKey;
+    show
+        AesGcm,
+        KeyPairType,
+        Mac,
+        SecretBox,
+        SecretBoxAuthenticationError,
+        SecretKey,
+        SimplePublicKey,
+        X25519;
 
 const _encapsulatedKeyLength = 32;
 const _tagLength = 16;
@@ -24,6 +32,34 @@ final _kemSuiteId = Uint8List.fromList([...ascii.encode('KEM'), 0, 0x20]);
 final _hpkeSuiteId = Uint8List.fromList(
   [...ascii.encode('HPKE'), 0, 0x20, 0, 0x01, 0, 0x02],
 );
+
+/// The raw X25519 secret that the hand-built key schedule below needs. It goes
+/// with the key schedule when HPKE moves to the native libraries (Phase 6).
+Future<Uint8List> _diffieHellman({
+  required Uint8List privateKey,
+  required Uint8List peerPublicKey,
+}) async {
+  if (privateKey.length != 32 || peerPublicKey.length != 32) {
+    throw const CryptoVaultException(
+      code: CryptoVaultErrorCode.invalidKey,
+      message: 'X25519 keys must be 32 bytes',
+    );
+  }
+  final algorithm = X25519();
+  final secret = await algorithm.sharedSecretKey(
+    keyPair: await algorithm.newKeyPairFromSeed(privateKey),
+    remotePublicKey: SimplePublicKey(peerPublicKey, type: KeyPairType.x25519),
+  );
+  final bytes = Uint8List.fromList(await secret.extractBytes());
+  // A low-order peer key forces an all-zero secret (RFC 7748, 6.1).
+  if (bytes.every((byte) => byte == 0)) {
+    throw const CryptoVaultException(
+      code: CryptoVaultErrorCode.invalidKey,
+      message: 'The peer public key is not safe to use',
+    );
+  }
+  return bytes;
+}
 
 class CryptoVaultHpkeDefault implements CryptoVaultHpke {
   final HpkeXWingHostApi _api;
@@ -74,7 +110,7 @@ class CryptoVaultHpkeDefault implements CryptoVaultHpke {
     }
 
     final ephemeral = await (_ephemeralKey?.call() ?? _x25519.generateKey());
-    final dh = await _x25519.generateSharedSecret(
+    final dh = await _diffieHellman(
       privateKey: ephemeral.privateKeyBytes,
       peerPublicKey: recipientPublicKey,
     );
@@ -120,7 +156,7 @@ class CryptoVaultHpkeDefault implements CryptoVaultHpke {
       );
     }
     final encapsulatedKey = encrypted.sublist(0, _encapsulatedKeyLength);
-    final dh = await _x25519.generateSharedSecret(
+    final dh = await _diffieHellman(
       privateKey: recipientKeyPair.privateKeyBytes,
       peerPublicKey: encapsulatedKey,
     );

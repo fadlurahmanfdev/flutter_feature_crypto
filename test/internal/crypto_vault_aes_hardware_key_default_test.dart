@@ -86,7 +86,8 @@ void main() {
           userAuthenticationValiditySeconds: 30,
         ),
         ios: CryptoVaultAesIosKeyOptions(
-          userAuthentication: CryptoVaultIosUserAuthentication.biometryCurrentSet,
+          userAuthentication:
+              CryptoVaultIosUserAuthentication.biometryCurrentSet,
           dataAccessibility:
               CryptoVaultIosDataAccessibility.afterFirstUnlockThisDeviceOnly,
         ),

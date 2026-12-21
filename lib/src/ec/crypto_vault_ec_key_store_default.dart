@@ -42,23 +42,6 @@ class CryptoVaultEcKeyStoreDefault implements CryptoVaultEcKeyStore {
       platformCall(() => _api.verify(alias, data, signature));
 
   @override
-  Future<Uint8List> deriveAesKey({
-    required String alias,
-    required Uint8List peerPublicKey,
-    required Uint8List info,
-    Uint8List? salt,
-  }) {
-    return platformCall(
-      () => _api.deriveAesKey(
-        alias,
-        peerPublicKey,
-        info,
-        salt ?? Uint8List(0),
-      ),
-    );
-  }
-
-  @override
   Future<bool> isKeyExist(String alias) =>
       platformCall(() => _api.isKeyExist(alias));
 

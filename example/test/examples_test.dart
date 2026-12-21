@@ -1,10 +1,10 @@
 import 'package:example/data/dto/model/example_log.dart';
 import 'package:example/domain/runner/aes_runner.dart';
+import 'package:example/domain/runner/ecdh_runner.dart';
 import 'package:example/domain/runner/ed25519_runner.dart';
 import 'package:example/examples/ec_example.dart';
 import 'package:example/examples/hpke_example.dart';
 import 'package:example/examples/rsa_example.dart';
-import 'package:example/examples/x25519_example.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Future<ExampleLog> run(Future<void> Function(ExampleLog) example) async {
@@ -57,21 +57,38 @@ void main() {
     );
   });
 
-  test('X25519', () async {
-    final out = await run(x25519SoftwareExample);
-    expect(
-      out.valueOf('Alice shared secret'),
-      out.valueOf('Bob shared secret'),
-    );
-    expect(out.valueOf('Keys match'), 'true');
-    expect(out.valueOf('Decrypted'), 'Passw0rd!');
-  });
+  for (final entry in {
+    'X25519': ecdhX25519SoftwareRunner,
+    'P-256': ecdhP256SoftwareRunner,
+  }.entries) {
+    test('ECDH ${entry.key}', () async {
+      final out = await run(entry.value);
+      expect(out.valueOf('Flow: keys match'), 'true');
+      expect(out.valueOf('Best practice: recipient received'), 'Passw0rd!');
+      expect(
+        out.valueOf('Best practice: sender opens the reply'),
+        'received',
+      );
+      expect(
+        out.valueOf(
+          'Best practice: reply opens under the other direction key',
+        ),
+        'true',
+      );
+      expect(out.valueOf('Best practice: replay accepted'), 'false');
+      expect(
+          out.valueOf('Best practice: another flow label accepted'), 'false');
+      expect(
+        out.valueOf('Best practice: unregistered sender accepted'),
+        'false',
+      );
+      expect(out.valueOf('Best practice: expired challenge accepted'), 'false');
+    });
+  }
 
-  test('EC', () async {
+  test('EC signing', () async {
     final out = await run(ecSoftwareExample);
     expect(out.valueOf('Signature verified'), 'true');
-    expect(out.valueOf('Decrypted by Bob'), 'Passw0rd!');
-    expect(out.valueOf('Keys match'), 'true');
   });
 
   test('HPKE full flow is real HPKE', () async {

@@ -79,7 +79,8 @@ void main() {
                 'code',
                 CryptoVaultErrorCode.integrityCheckFailed,
               )
-              .having((e) => e.message, 'message', 'Failed to decrypt with AES'),
+              .having(
+                  (e) => e.message, 'message', 'Failed to decrypt with AES'),
         ),
         reason: v['name'],
       );

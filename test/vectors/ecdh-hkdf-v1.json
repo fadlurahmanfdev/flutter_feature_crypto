@@ -1,0 +1,69 @@
+{
+  "format": "CryptoVault X25519 and HKDF-SHA256 vectors, version 1. All values are hex unless noted. Salt and info are opaque bytes: the library passes them to HKDF unchanged.",
+  "description": {
+    "x25519": "RFC 7748 section 6.1. Both parties MUST reach `shared`. Checked through CryptoKit.",
+    "hkdf": "RFC 5869 appendix A.1 (test case 1, SHA-256). Checked through CryptoKit. `okm` is 42 bytes, and the first 32 bytes are the output for a length of 32.",
+    "derived": "End to end. Each `parties` entry is one side of the exchange: its fixed `privateKey` (the library normally makes a new one), the `publicKey` it MUST have, and the `peerPublicKey` it agrees with. Both sides MUST derive every `keys` entry, so the two sides reach the same keys. The values were generated with OpenSSL (`openssl pkeyutl -derive`, `openssl kdf HKDF`), not with the package.",
+    "rejectedPeerKeys": "Every entry MUST end in the same error. Wrong lengths, the all-zero point and small-order points (which give an all-zero shared secret)."
+  },
+  "x25519": [
+    {
+      "name": "RFC 7748 6.1",
+      "alicePrivate": "77076d0a7318a57d3c16c17251b26645df4c2f87ebc0992ab177fba51db92c2a",
+      "alicePublic": "8520f0098930a754748b7ddcb43ef75a0dbf3a0d26381af4eba4a98eaa9b4e6a",
+      "bobPrivate": "5dab087e624a8a4b79e17f8b83800ee66f3bb1292618b6fd1c2f8b27ff88e0eb",
+      "bobPublic": "de9edb7d7b7dc1b4d35b61c2ece435373f8343c85b78674dadfc7e146f882b4f",
+      "shared": "4a5d9d5ba4ce2de1728e3bf480350f25e07e21c947d19e3376f09b3c1e161742"
+    }
+  ],
+  "hkdf": [
+    {
+      "name": "RFC 5869 A.1",
+      "ikm": "0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b",
+      "salt": "000102030405060708090a0b0c",
+      "info": "f0f1f2f3f4f5f6f7f8f9",
+      "okm": "3cb25f25faacd57a90434f64d0362f2a2d2d0a90cf1a5a4c5db02d56ecc4c5bf34007208d5b887185865"
+    }
+  ],
+  "derived": [
+    {
+      "name": "RFC 7748 6.1 keys, two purposes, both sides",
+      "salt": "6578616d706c652f76312f656364682d64656d6f",
+      "parties": [
+        {
+          "name": "alice",
+          "privateKey": "77076d0a7318a57d3c16c17251b26645df4c2f87ebc0992ab177fba51db92c2a",
+          "publicKey": "8520f0098930a754748b7ddcb43ef75a0dbf3a0d26381af4eba4a98eaa9b4e6a",
+          "peerPublicKey": "de9edb7d7b7dc1b4d35b61c2ece435373f8343c85b78674dadfc7e146f882b4f"
+        },
+        {
+          "name": "bob",
+          "privateKey": "5dab087e624a8a4b79e17f8b83800ee66f3bb1292618b6fd1c2f8b27ff88e0eb",
+          "publicKey": "de9edb7d7b7dc1b4d35b61c2ece435373f8343c85b78674dadfc7e146f882b4f",
+          "peerPublicKey": "8520f0098930a754748b7ddcb43ef75a0dbf3a0d26381af4eba4a98eaa9b4e6a"
+        }
+      ],
+      "keys": [
+        {
+          "info": "707572706f73653a20656e63727970742073656e6465722d746f2d726563697069656e74",
+          "key": "625c5e3e057a6a595be3ab68658440e29463b9885be109140a45b60266aeefdc"
+        },
+        {
+          "info": "707572706f73653a20656e637279707420726563697069656e742d746f2d73656e646572",
+          "key": "cddd49bf397acbc052675a9dc7e8ebb7daa63aaa0488dc43a61c6a1a239dd7b7"
+        }
+      ]
+    }
+  ],
+  "rejectedPeerKeys": [
+    { "name": "empty", "publicKey": "" },
+    { "name": "31 bytes", "publicKey": "de9edb7d7b7dc1b4d35b61c2ece435373f8343c85b78674dadfc7e146f882b" },
+    { "name": "33 bytes", "publicKey": "de9edb7d7b7dc1b4d35b61c2ece435373f8343c85b78674dadfc7e146f882b4f00" },
+    { "name": "all zero", "publicKey": "0000000000000000000000000000000000000000000000000000000000000000" },
+    { "name": "order 1 (u = 1)", "publicKey": "0100000000000000000000000000000000000000000000000000000000000000" },
+    { "name": "order 2 (u = p - 1)", "publicKey": "ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f" },
+    { "name": "order 8, first", "publicKey": "e0eb7a7c3b41b8ae1656e3faf19fc46ada098deb9c32b1fd866205165f49b800" },
+    { "name": "order 8, second", "publicKey": "5f9c95bca3508c24b1d0b1559c83ef5b04445cc4581c8e86d8224eddd09f1157" },
+    { "name": "non-canonical zero (u = p)", "publicKey": "edffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f" }
+  ]
+}

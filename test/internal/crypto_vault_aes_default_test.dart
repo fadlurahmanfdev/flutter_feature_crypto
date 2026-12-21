@@ -78,7 +78,8 @@ void main() {
         aad: aad,
       );
       expect(payload, hasLength(12 + plainText.length + 16));
-      expect(await aes.decrypt(key: key, payload: payload, aad: aad), plainText);
+      expect(
+          await aes.decrypt(key: key, payload: payload, aad: aad), plainText);
     });
 
     test('works with empty plain text', () async {
@@ -110,7 +111,8 @@ void main() {
 
     test('a second instance opens what the first one sealed', () async {
       final key = aes.generateKey();
-      final payload = await aes.encrypt(key: key, plainText: plainText, aad: aad);
+      final payload =
+          await aes.encrypt(key: key, plainText: plainText, aad: aad);
       expect(
         await CryptoVaultAesDefault()
             .decrypt(key: key, payload: payload, aad: aad),

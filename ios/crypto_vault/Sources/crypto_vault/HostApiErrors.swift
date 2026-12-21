@@ -28,6 +28,11 @@ func pigeonError(_ error: Error, subject: String) -> CryptoVaultPigeonError {
   switch error {
   case .invalidKey:
     return pigeonFail("INVALID_KEY", "The \(subject) key is not valid")
+  case .keyAgreementFailed:
+    // The library says nothing more. On a stored key the cause is a bad peer
+    // key or a failed agreement, and the Android library reports a bad peer key
+    // as INVALID_KEY.
+    return pigeonFail("INVALID_KEY", "The peer public key is not valid for \(subject)")
   case .decryptionFailed:
     return pigeonFail("INTEGRITY_CHECK_FAILED", "Failed to decrypt with \(subject)")
   case .invalidConfiguration:

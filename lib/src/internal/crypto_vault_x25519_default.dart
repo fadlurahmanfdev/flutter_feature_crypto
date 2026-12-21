@@ -1,16 +1,20 @@
 import 'dart:typed_data';
 
-import 'package:cryptography/cryptography.dart';
-import 'package:crypto_vault/src/common/crypto_vault_hkdf.dart';
+import 'package:crypto_vault/src/api/crypto_vault_x25519.dart';
 import 'package:crypto_vault/src/common/crypto_vault_key_pair.dart';
 import 'package:crypto_vault/src/core/crypto_vault_error_code.dart';
 import 'package:crypto_vault/src/core/crypto_vault_exception.dart';
-import 'package:crypto_vault/src/x25519/crypto_vault_x25519.dart';
+import 'package:cryptography/cryptography.dart' as cryptography
+    show Hkdf, Hmac, KeyPairType, SecretKey, SimplePublicKey, X25519;
 
 class CryptoVaultX25519Default implements CryptoVaultX25519 {
   static const _keyLength = 32;
 
-  final X25519 _algorithm = X25519();
+  final _algorithm = cryptography.X25519();
+  final _hkdf = cryptography.Hkdf(
+    hmac: cryptography.Hmac.sha256(),
+    outputLength: _keyLength,
+  );
 
   @override
   Future<CryptoVaultKeyPair> generateKey() {
@@ -27,45 +31,41 @@ class CryptoVaultX25519Default implements CryptoVaultX25519 {
   }
 
   @override
-  Future<Uint8List> generateSharedSecret({
+  Future<Uint8List> deriveAesKey({
     required Uint8List privateKey,
     required Uint8List peerPublicKey,
+    required Uint8List info,
+    required Uint8List salt,
   }) {
-    return _run('agree on a secret', () async {
+    return _run('derive a key', () async {
       _requireKey(privateKey, 'private');
       _requireKey(peerPublicKey, 'public');
       final secret = await _algorithm.sharedSecretKey(
         keyPair: await _algorithm.newKeyPairFromSeed(privateKey),
-        remotePublicKey: SimplePublicKey(
+        remotePublicKey: cryptography.SimplePublicKey(
           peerPublicKey,
-          type: KeyPairType.x25519,
+          type: cryptography.KeyPairType.x25519,
         ),
       );
-      final bytes = Uint8List.fromList(await secret.extractBytes());
-      // A low-order peer key forces an all-zero secret (RFC 7748, 6.1).
-      if (bytes.every((byte) => byte == 0)) {
+      final bytes = await secret.extractBytes();
+      // A small-order peer key forces an all-zero secret (RFC 7748, 6.1).
+      var seen = 0;
+      for (final byte in bytes) {
+        seen |= byte;
+      }
+      if (seen == 0) {
         throw const CryptoVaultException(
           code: CryptoVaultErrorCode.invalidKey,
           message: 'The peer public key is not safe to use',
         );
       }
-      return bytes;
+      final key = await _hkdf.deriveKey(
+        secretKey: cryptography.SecretKey(bytes),
+        nonce: salt,
+        info: info,
+      );
+      return Uint8List.fromList(await key.extractBytes());
     });
-  }
-
-  @override
-  Future<Uint8List> deriveAesKey({
-    required Uint8List privateKey,
-    required Uint8List peerPublicKey,
-    required Uint8List info,
-    Uint8List? salt,
-  }) async {
-    requireInfo(info);
-    final secret = await generateSharedSecret(
-      privateKey: privateKey,
-      peerPublicKey: peerPublicKey,
-    );
-    return hkdfSha256(inputKey: secret, info: info, salt: salt);
   }
 
   void _requireKey(Uint8List key, String kind) {

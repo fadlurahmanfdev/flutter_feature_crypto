@@ -179,10 +179,66 @@ abstract class Ed25519HardwareKeyHostApi {
   void deleteKey(String alias);
 }
 
+/// Kotlin refuses StrongBox for X25519, so it is not a field. X25519 by alias
+/// exists on Android only.
+class AndroidX25519KeyOptionsMessage {
+  AndroidX25519KeyOptionsMessage({
+    this.unlockedDeviceRequired,
+    this.userAuthenticationValiditySeconds,
+  });
+
+  bool? unlockedDeviceRequired;
+  int? userAuthenticationValiditySeconds;
+}
+
 @HostApi()
-abstract class X25519KeyStoreHostApi {
+abstract class X25519AndroidKeyStoreHostApi {
   @TaskQueue(type: TaskQueueType.serialBackgroundThread)
-  Uint8List generateKey(String alias, int? userAuthenticationValiditySeconds);
+  Uint8List generateKey(String alias, AndroidX25519KeyOptionsMessage options);
+
+  @TaskQueue(type: TaskQueueType.serialBackgroundThread)
+  Uint8List getPublicKey(String alias);
+
+  @TaskQueue(type: TaskQueueType.serialBackgroundThread)
+  Uint8List deriveAesKey(
+    String alias,
+    Uint8List peerPublicKey,
+    Uint8List info,
+    Uint8List salt,
+  );
+
+  @TaskQueue(type: TaskQueueType.serialBackgroundThread)
+  bool isKeyExist(String alias);
+
+  @TaskQueue(type: TaskQueueType.serialBackgroundThread)
+  void deleteKey(String alias);
+}
+
+/// The Dart class maps `hardwareLevel` to `strongBoxBacked`. `trustedEnvironment`
+/// never reaches native code, because Kotlin cannot enforce it yet (D12). iOS
+/// has no setting that the app can set, so there is no iOS message.
+class AndroidP256KeyOptionsMessage {
+  AndroidP256KeyOptionsMessage({
+    required this.strongBoxBacked,
+    this.unlockedDeviceRequired,
+    this.userAuthenticationValiditySeconds,
+  });
+
+  bool strongBoxBacked;
+  bool? unlockedDeviceRequired;
+  int? userAuthenticationValiditySeconds;
+}
+
+class P256KeyOptionsMessage {
+  P256KeyOptionsMessage({required this.android});
+
+  AndroidP256KeyOptionsMessage android;
+}
+
+@HostApi()
+abstract class P256HardwareKeyHostApi {
+  @TaskQueue(type: TaskQueueType.serialBackgroundThread)
+  Uint8List generateKey(String alias, P256KeyOptionsMessage options);
 
   @TaskQueue(type: TaskQueueType.serialBackgroundThread)
   Uint8List getPublicKey(String alias);
@@ -251,14 +307,6 @@ abstract class EcKeyStoreHostApi {
 
   @TaskQueue(type: TaskQueueType.serialBackgroundThread)
   bool verify(String alias, Uint8List data, Uint8List signature);
-
-  @TaskQueue(type: TaskQueueType.serialBackgroundThread)
-  Uint8List deriveAesKey(
-    String alias,
-    Uint8List peerPublicKey,
-    Uint8List info,
-    Uint8List salt,
-  );
 
   @TaskQueue(type: TaskQueueType.serialBackgroundThread)
   bool isKeyExist(String alias);
