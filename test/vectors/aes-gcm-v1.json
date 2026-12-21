@@ -1,106 +1,126 @@
 {
-  "description" : "All values are hex. Keys are obviously fake. Payload layout: version(1)|nonce(12)|ciphertext|tag(16). aad is passed to GCM as it is and is not stored in the payload. Same contract as crypto_vault 4.0.0 (Android) and the Flutter plugin.",
-  "format" : "CryptoVault AES payload format, version 1",
-  "negative" : [
+  "format": "CryptoVault AES-256-GCM vectors, version 1",
+  "description": "All values are hex unless noted. Keys are obviously fake. The sealed form is nonce(12)|ciphertext|tag(16), the same bytes CryptoKit returns as `combined`. The library authenticates the aad bytes it is given and adds nothing: aad values here are opaque bytes. `primitive` holds NIST known answers. `sealed` entries must decrypt to `plaintext`, and sealing with the given nonce must reproduce `sealed`. Every `negative` entry must fail with the same error.",
+  "primitive": [
     {
-      "aad" : "6578616d706c652f76312f766563746f722f7265636f72642d3432",
-      "key" : "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
-      "name" : "unknown-version",
-      "payload" : "02a0a1a2a3a4a5a6a7a8a9aaab8e7d10412aeb74de1709f33201b11cfdc52444784e47f68ee463c0"
+      "name": "NIST-GCM-spec-test-case-16-aes256",
+      "key": "feffe9928665731c6d6a8f9467308308feffe9928665731c6d6a8f9467308308",
+      "nonce": "cafebabefacedbaddecaf888",
+      "aad": "feedfacedeadbeeffeedfacedeadbeefabaddad2",
+      "plaintext": "d9313225f88406e5a55909c5aff5269a86a7a9531534f7da2e4c303d8a318a721c3c0c95956809532fcf0e2449a6b525b16aedf5aa0de657ba637b39",
+      "ciphertext": "522dc1f099567d07f47f37a32a84427d643a8cdcbfe5c0c97598a2bd2555d1aa8cb08e48590dbb3da7b08b1056828838c5f61e6393ba7a0abcc9f662",
+      "tag": "76fc6ece0f4e1768cddf8853bb2d551b"
     },
     {
-      "aad" : "6578616d706c652f76312f766563746f722f7265636f72642d3432",
-      "key" : "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
-      "name" : "changed-nonce",
-      "payload" : "01a1a1a2a3a4a5a6a7a8a9aaab8e7d10412aeb74de1709f33201b11cfdc52444784e47f68ee463c0"
-    },
-    {
-      "aad" : "6578616d706c652f76312f766563746f722f7265636f72642d3432",
-      "key" : "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
-      "name" : "changed-ciphertext",
-      "payload" : "01a0a1a2a3a4a5a6a7a8a9aaab8f7d10412aeb74de1709f33201b11cfdc52444784e47f68ee463c0"
-    },
-    {
-      "aad" : "6578616d706c652f76312f766563746f722f7265636f72642d3432",
-      "key" : "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
-      "name" : "changed-tag",
-      "payload" : "01a0a1a2a3a4a5a6a7a8a9aaab8e7d10412aeb74de1709f33201b11cfdc52444784e47f68ee463c1"
-    },
-    {
-      "aad" : "6578616d706c652f76312f766563746f722f7265636f72642d3433",
-      "key" : "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
-      "name" : "wrong-aad",
-      "payload" : "01a0a1a2a3a4a5a6a7a8a9aaab8e7d10412aeb74de1709f33201b11cfdc52444784e47f68ee463c0"
-    },
-    {
-      "aad" : "6578616d706c652f76312f766563746f722f7265636f72642d3432",
-      "key" : "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
-      "name" : "wrong-key",
-      "payload" : "01a0a1a2a3a4a5a6a7a8a9aaab8e7d10412aeb74de1709f33201b11cfdc52444784e47f68ee463c0"
-    },
-    {
-      "aad" : "6578616d706c652f76312f766563746f722f7265636f72642d3432",
-      "key" : "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
-      "name" : "truncated-by-one",
-      "payload" : "01a0a1a2a3a4a5a6a7a8a9aaab8e7d10412aeb74de1709f33201b11cfdc52444784e47f68ee463"
-    },
-    {
-      "aad" : "6578616d706c652f76312f766563746f722f7265636f72642d3432",
-      "key" : "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
-      "name" : "shorter-than-overhead",
-      "payload" : "01a0a1a2a3a4a5a6a7a8a9aaab8e7d10412aeb74de1709f33201b11c"
-    },
-    {
-      "aad" : "6578616d706c652f76312f766563746f722f7265636f72642d3432",
-      "key" : "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
-      "name" : "empty",
-      "payload" : ""
+      "name": "AES-256-GCM-all-zero-key-empty-message",
+      "key": "0000000000000000000000000000000000000000000000000000000000000000",
+      "nonce": "000000000000000000000000",
+      "aad": "",
+      "plaintext": "",
+      "ciphertext": "",
+      "tag": "530f8afbc74536b9a963b4f1c4cb738b"
     }
   ],
-  "payloads" : [
+  "sealed": [
     {
-      "aad" : "6578616d706c652f76312f766563746f722f7265636f72642d3432",
-      "key" : "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
-      "name" : "basic",
-      "nonce" : "a0a1a2a3a4a5a6a7a8a9aaab",
-      "payload" : "01a0a1a2a3a4a5a6a7a8a9aaab8e7d10412aeb74de1709f33201b11cfdc52444784e47f68ee463c0",
-      "plaintext" : "68656c6c6f207661756c74"
+      "name": "nist-test-case-16",
+      "key": "feffe9928665731c6d6a8f9467308308feffe9928665731c6d6a8f9467308308",
+      "aad": "feedfacedeadbeeffeedfacedeadbeefabaddad2",
+      "plaintext": "d9313225f88406e5a55909c5aff5269a86a7a9531534f7da2e4c303d8a318a721c3c0c95956809532fcf0e2449a6b525b16aedf5aa0de657ba637b39",
+      "nonce": "cafebabefacedbaddecaf888",
+      "sealed": "cafebabefacedbaddecaf888522dc1f099567d07f47f37a32a84427d643a8cdcbfe5c0c97598a2bd2555d1aa8cb08e48590dbb3da7b08b1056828838c5f61e6393ba7a0abcc9f66276fc6ece0f4e1768cddf8853bb2d551b"
     },
     {
-      "aad" : "6578616d706c652f76312f766563746f72",
-      "key" : "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
-      "name" : "empty-plaintext",
-      "nonce" : "b0b1b2b3b4b5b6b7b8b9babb",
-      "payload" : "01b0b1b2b3b4b5b6b7b8b9babb3ba81e23a4fdb8563cfea3a608b6c0ff",
-      "plaintext" : ""
+      "name": "all-zero-key-empty-message-empty-aad",
+      "key": "0000000000000000000000000000000000000000000000000000000000000000",
+      "aad": "",
+      "plaintext": "",
+      "nonce": "000000000000000000000000",
+      "sealed": "000000000000000000000000530f8afbc74536b9a963b4f1c4cb738b"
     },
     {
-      "aad" : "636f6e746f682f76312fc3a9e69a9700ff",
-      "key" : "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
-      "name" : "unicode-aad-binary-plaintext",
-      "nonce" : "c0c1c2c3c4c5c6c7c8c9cacb",
-      "payload" : "01c0c1c2c3c4c5c6c7c8c9cacb6a923bf2876a4dec722c54b025d0cd03915d90c308b2407a61561abae9acb72ba1ed706bce5b0571d7b814dff3d2a9c7a9481b047ecf5a421d03bcc23a34951ea292194d54a02c47c50176378e5bc4ed",
-      "plaintext" : "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f"
+      "name": "basic",
+      "key": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "aad": "010000000100116578616d706c652f76312f766563746f727265636f72642d3432",
+      "plaintext": "68656c6c6f207661756c74",
+      "nonce": "a0a1a2a3a4a5a6a7a8a9aaab",
+      "sealed": "a0a1a2a3a4a5a6a7a8a9aaab8e7d10412aeb74de1709f3f69a26bdf917e7be94ab6b9315b2249a"
+    },
+    {
+      "name": "binary-plaintext-binary-aad",
+      "key": "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+      "aad": "0101020304000f636f6e746f682f76312fc3a9e69a9700ff01fe",
+      "plaintext": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+      "nonce": "c0c1c2c3c4c5c6c7c8c9cacb",
+      "sealed": "c0c1c2c3c4c5c6c7c8c9cacb6a923bf2876a4dec722c54b025d0cd03915d90c308b2407a61561abae9acb72ba1ed706bce5b0571d7b814dff3d2a9c7a9481b047ecf5a421d03bcc23a34951ef11b014268035e5f342d667e70013698"
     }
   ],
-  "primitive" : [
+  "negative": [
     {
-      "aad" : "feedfacedeadbeeffeedfacedeadbeefabaddad2",
-      "ciphertext" : "522dc1f099567d07f47f37a32a84427d643a8cdcbfe5c0c97598a2bd2555d1aa8cb08e48590dbb3da7b08b1056828838c5f61e6393ba7a0abcc9f662",
-      "key" : "feffe9928665731c6d6a8f9467308308feffe9928665731c6d6a8f9467308308",
-      "name" : "NIST-GCM-spec-test-case-16-aes256",
-      "nonce" : "cafebabefacedbaddecaf888",
-      "plaintext" : "d9313225f88406e5a55909c5aff5269a86a7a9531534f7da2e4c303d8a318a721c3c0c95956809532fcf0e2449a6b525b16aedf5aa0de657ba637b39",
-      "tag" : "76fc6ece0f4e1768cddf8853bb2d551b"
+      "name": "wrong-key",
+      "key": "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+      "aad": "010000000100116578616d706c652f76312f766563746f727265636f72642d3432",
+      "sealed": "a0a1a2a3a4a5a6a7a8a9aaab8e7d10412aeb74de1709f3f69a26bdf917e7be94ab6b9315b2249a"
     },
     {
-      "aad" : "",
-      "ciphertext" : "",
-      "key" : "0000000000000000000000000000000000000000000000000000000000000000",
-      "name" : "AES-256-GCM-all-zero-key-empty-message",
-      "nonce" : "000000000000000000000000",
-      "plaintext" : "",
-      "tag" : "530f8afbc74536b9a963b4f1c4cb738b"
+      "name": "wrong-aad",
+      "key": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "aad": "010000000100106578616d706c652f76312f6f746865727265636f72642d3432",
+      "sealed": "a0a1a2a3a4a5a6a7a8a9aaab8e7d10412aeb74de1709f3f69a26bdf917e7be94ab6b9315b2249a"
+    },
+    {
+      "name": "empty-aad-instead-of-bound-aad",
+      "key": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "aad": "",
+      "sealed": "a0a1a2a3a4a5a6a7a8a9aaab8e7d10412aeb74de1709f3f69a26bdf917e7be94ab6b9315b2249a"
+    },
+    {
+      "name": "flipped-nonce-byte",
+      "key": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "aad": "010000000100116578616d706c652f76312f766563746f727265636f72642d3432",
+      "sealed": "a1a1a2a3a4a5a6a7a8a9aaab8e7d10412aeb74de1709f3f69a26bdf917e7be94ab6b9315b2249a"
+    },
+    {
+      "name": "flipped-ciphertext-byte",
+      "key": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "aad": "010000000100116578616d706c652f76312f766563746f727265636f72642d3432",
+      "sealed": "a0a1a2a3a4a5a6a7a8a9aaab8f7d10412aeb74de1709f3f69a26bdf917e7be94ab6b9315b2249a"
+    },
+    {
+      "name": "flipped-tag-byte",
+      "key": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "aad": "010000000100116578616d706c652f76312f766563746f727265636f72642d3432",
+      "sealed": "a0a1a2a3a4a5a6a7a8a9aaab8e7d10412aeb74de1709f3f69a26bdf917e7be94ab6b9315b2249b"
+    },
+    {
+      "name": "truncated-tag",
+      "key": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "aad": "010000000100116578616d706c652f76312f766563746f727265636f72642d3432",
+      "sealed": "a0a1a2a3a4a5a6a7a8a9aaab8e7d10412aeb74de1709f3f69a26bdf917e7be94ab6b9315b224"
+    },
+    {
+      "name": "missing-tag",
+      "key": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "aad": "010000000100116578616d706c652f76312f766563746f727265636f72642d3432",
+      "sealed": "a0a1a2a3a4a5a6a7a8a9aaab8e7d10412aeb74de1709f3"
+    },
+    {
+      "name": "appended-byte",
+      "key": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "aad": "010000000100116578616d706c652f76312f766563746f727265636f72642d3432",
+      "sealed": "a0a1a2a3a4a5a6a7a8a9aaab8e7d10412aeb74de1709f3f69a26bdf917e7be94ab6b9315b2249a00"
+    },
+    {
+      "name": "short-27-bytes",
+      "key": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "aad": "010000000100116578616d706c652f76312f766563746f727265636f72642d3432",
+      "sealed": "a0a1a2a3a4a5a6a7a8a9aaab8e7d10412aeb74de1709f3f69a26bd"
+    },
+    {
+      "name": "empty-input",
+      "key": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "aad": "010000000100116578616d706c652f76312f766563746f727265636f72642d3432",
+      "sealed": ""
     }
   ]
 }

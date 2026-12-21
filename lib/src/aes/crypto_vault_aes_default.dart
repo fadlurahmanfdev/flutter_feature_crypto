@@ -8,16 +8,17 @@ import 'package:cryptography/cryptography.dart';
 import 'package:meta/meta.dart';
 
 class CryptoVaultAesDefault implements CryptoVaultAes {
-  static const _version = 1;
   static const _keyLength = 32;
   static const _nonceLength = 12;
   static const _tagLength = 16;
-  static const _overhead = 1 + _nonceLength + _tagLength;
+  static const _overhead = _nonceLength + _tagLength;
   static const _maxPlainTextLength = 16 * 1024 * 1024;
   static const _openFailed = 'Failed to decrypt with AES';
 
   final Random _random = Random.secure();
-  final AesGcm _gcm = AesGcm.with256bits();
+
+  // The nonce length is set here and not left to the package default.
+  final AesGcm _gcm = AesGcm.with256bits(nonceLength: _nonceLength);
 
   @override
   Uint8List generateKey() => Uint8List.fromList(
@@ -50,18 +51,16 @@ class CryptoVaultAesDefault implements CryptoVaultAes {
     required Uint8List aad,
   }) async {
     _checkKey(key);
-    _checkAad(aad);
     try {
       if (payload.length < _overhead ||
-          payload.length > _overhead + _maxPlainTextLength ||
-          payload[0] != _version) {
+          payload.length > _overhead + _maxPlainTextLength) {
         throw const FormatException();
       }
       final tagStart = payload.length - _tagLength;
       final plainText = await _gcm.decrypt(
         SecretBox(
-          payload.sublist(1 + _nonceLength, tagStart),
-          nonce: payload.sublist(1, 1 + _nonceLength),
+          payload.sublist(_nonceLength, tagStart),
+          nonce: payload.sublist(0, _nonceLength),
           mac: Mac(payload.sublist(tagStart)),
         ),
         secretKey: SecretKey(key),
@@ -84,7 +83,6 @@ class CryptoVaultAesDefault implements CryptoVaultAes {
     Uint8List? nonce,
   }) async {
     _checkKey(key);
-    _checkAad(aad);
     if (plainText.length > _maxPlainTextLength) {
       throw CryptoVaultException(
         code: CryptoVaultErrorCode.invalidArgument,
@@ -100,7 +98,7 @@ class CryptoVaultAesDefault implements CryptoVaultAes {
         aad: aad,
       );
       return Uint8List.fromList(
-        [_version, ...box.nonce, ...box.cipherText, ...box.mac.bytes],
+        [...box.nonce, ...box.cipherText, ...box.mac.bytes],
       );
     } catch (error, stackTrace) {
       throw CryptoVaultException(
@@ -116,15 +114,6 @@ class CryptoVaultAesDefault implements CryptoVaultAes {
       throw CryptoVaultException(
         code: CryptoVaultErrorCode.invalidKey,
         message: 'AES key must be $_keyLength bytes, but was ${key.length}',
-      );
-    }
-  }
-
-  void _checkAad(Uint8List aad) {
-    if (aad.isEmpty) {
-      throw const CryptoVaultException(
-        code: CryptoVaultErrorCode.invalidArgument,
-        message: 'aad is required and must not be empty',
       );
     }
   }

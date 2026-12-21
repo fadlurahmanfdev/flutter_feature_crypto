@@ -1,11 +1,11 @@
 import 'package:crypto_vault/crypto_vault.dart';
 import 'package:crypto_vault/src/platform/messages.g.dart';
-import 'package:crypto_vault/src/aes/crypto_vault_aes_key_store_default.dart';
+import 'package:crypto_vault/src/aes/crypto_vault_aes_hardware_key_default.dart';
 import 'package:crypto_vault/src/key_manager/crypto_vault_key_manager_default.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-class FakeAesApi extends Fake implements AesKeyStoreHostApi {
+class FakeAesApi extends Fake implements AesHardwareKeyHostApi {
   PlatformException? error;
   List<Object?> lastCall = [];
 
@@ -48,44 +48,82 @@ class FakeKeyManagerApi extends Fake implements KeyManagerHostApi {
   Future<bool> isStrongBoxSupported() async => true;
 }
 
+const _ios = CryptoVaultAesIosKeyOptions(
+  userAuthentication: CryptoVaultIosUserAuthentication.none,
+  dataAccessibility: CryptoVaultIosDataAccessibility.whenUnlockedThisDeviceOnly,
+);
+
 void main() {
   late FakeAesApi api;
-  late CryptoVaultAesKeyStore keyStore;
+  late CryptoVaultAesHardwareKey keyStore;
 
   setUp(() {
     api = FakeAesApi();
-    keyStore = CryptoVaultAesKeyStoreDefault(api: api);
+    keyStore = CryptoVaultAesHardwareKeyDefault(api: api);
   });
 
-  test('generateKey sends the default options', () async {
-    await keyStore.generateKey('notes');
+  test('generateKey sends no Android value the app did not give', () async {
+    await keyStore.generateKey(
+      'notes',
+      options: const CryptoVaultAesKeyOptions(ios: _ios),
+    );
 
     final options = api.lastCall[2]! as AesKeyOptionsMessage;
     expect(api.lastCall[1], 'notes');
-    expect(options.userAuthenticationValiditySeconds, isNull);
-    expect(options.android.strongBoxBacked, false);
-    expect(options.android.unlockedDeviceRequired, false);
-    expect(options.ios.invalidateOnBiometryChange, false);
+    expect(options.android.strongBoxBacked, isNull);
+    expect(options.android.unlockedDeviceRequired, isNull);
+    expect(options.android.userAuthenticationValiditySeconds, isNull);
+    expect(options.ios.userAuthentication, IosUserAuthenticationMessage.none);
   });
 
-  test('generateKey keeps shared and platform options apart', () async {
+  test('generateKey keeps Android and iOS options apart', () async {
     await keyStore.generateKey(
       'notes',
       options: const CryptoVaultAesKeyOptions(
-        userAuthenticationValiditySeconds: 30,
         android: CryptoVaultAesAndroidKeyOptions(
           strongBoxBacked: true,
           unlockedDeviceRequired: true,
+          userAuthenticationValiditySeconds: 30,
         ),
-        ios: CryptoVaultAesIosKeyOptions(invalidateOnBiometryChange: true),
+        ios: CryptoVaultAesIosKeyOptions(
+          userAuthentication: CryptoVaultIosUserAuthentication.biometryCurrentSet,
+          dataAccessibility:
+              CryptoVaultIosDataAccessibility.afterFirstUnlockThisDeviceOnly,
+        ),
       ),
     );
 
     final options = api.lastCall[2]! as AesKeyOptionsMessage;
-    expect(options.userAuthenticationValiditySeconds, 30);
     expect(options.android.strongBoxBacked, true);
     expect(options.android.unlockedDeviceRequired, true);
-    expect(options.ios.invalidateOnBiometryChange, true);
+    expect(options.android.userAuthenticationValiditySeconds, 30);
+    expect(
+      options.ios.userAuthentication,
+      IosUserAuthenticationMessage.biometryCurrentSet,
+    );
+    expect(
+      options.ios.dataAccessibility,
+      IosDataAccessibilityMessage.afterFirstUnlockThisDeviceOnly,
+    );
+  });
+
+  test('every iOS enum value reaches the message unchanged', () async {
+    for (final auth in CryptoVaultIosUserAuthentication.values) {
+      for (final access in CryptoVaultIosDataAccessibility.values) {
+        await keyStore.generateKey(
+          'notes',
+          options: CryptoVaultAesKeyOptions(
+            ios: CryptoVaultAesIosKeyOptions(
+              userAuthentication: auth,
+              dataAccessibility: access,
+            ),
+          ),
+        );
+        final ios = (api.lastCall[2]! as AesKeyOptionsMessage).ios;
+        expect(ios.userAuthentication.name, auth.name);
+        expect(ios.dataAccessibility.name, access.name);
+      }
+    }
   });
 
   test('passes data through', () async {
@@ -142,7 +180,10 @@ void main() {
     api.error = PlatformException(code: 'UNIMPLEMENTED');
 
     await expectLater(
-      keyStore.generateKey('notes'),
+      keyStore.generateKey(
+        'notes',
+        options: const CryptoVaultAesKeyOptions(ios: _ios),
+      ),
       throwsUnimplementedError,
     );
   });

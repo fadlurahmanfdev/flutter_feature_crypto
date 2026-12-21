@@ -15,36 +15,47 @@ import 'package:pigeon/pigeon.dart';
     swiftOptions: SwiftOptions(errorClassName: 'CryptoVaultPigeonError'),
   ),
 )
-class AndroidAesKeyOptionsMessage {
-  AndroidAesKeyOptionsMessage({
-    required this.strongBoxBacked,
-    required this.unlockedDeviceRequired,
-  });
+enum IosUserAuthenticationMessage { none, userPresence, biometryCurrentSet }
 
-  bool strongBoxBacked;
-  bool unlockedDeviceRequired;
+enum IosDataAccessibilityMessage {
+  whenUnlockedThisDeviceOnly,
+  afterFirstUnlockThisDeviceOnly,
 }
 
-class IosAesKeyOptionsMessage {
-  IosAesKeyOptionsMessage({required this.invalidateOnBiometryChange});
+/// Every field is optional because Kotlin has a default for each of them.
+class AndroidAesKeyOptionsMessage {
+  AndroidAesKeyOptionsMessage({
+    this.strongBoxBacked,
+    this.unlockedDeviceRequired,
+    this.userAuthenticationValiditySeconds,
+  });
 
-  bool invalidateOnBiometryChange;
+  bool? strongBoxBacked;
+  bool? unlockedDeviceRequired;
+  int? userAuthenticationValiditySeconds;
+}
+
+/// Swift has no default for any of these, so each one is required. The hardware
+/// key class fixes `requireHardware` to true, so it is not a field.
+class IosAesKeyOptionsMessage {
+  IosAesKeyOptionsMessage({
+    required this.userAuthentication,
+    required this.dataAccessibility,
+  });
+
+  IosUserAuthenticationMessage userAuthentication;
+  IosDataAccessibilityMessage dataAccessibility;
 }
 
 class AesKeyOptionsMessage {
-  AesKeyOptionsMessage({
-    this.userAuthenticationValiditySeconds,
-    required this.android,
-    required this.ios,
-  });
+  AesKeyOptionsMessage({required this.android, required this.ios});
 
-  int? userAuthenticationValiditySeconds;
   AndroidAesKeyOptionsMessage android;
   IosAesKeyOptionsMessage ios;
 }
 
 @HostApi()
-abstract class AesKeyStoreHostApi {
+abstract class AesHardwareKeyHostApi {
   @TaskQueue(type: TaskQueueType.serialBackgroundThread)
   void generateKey(String alias, AesKeyOptionsMessage options);
 

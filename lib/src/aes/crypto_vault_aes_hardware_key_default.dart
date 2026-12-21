@@ -1,33 +1,37 @@
 import 'dart:typed_data';
 
 import 'package:crypto_vault/src/aes/crypto_vault_aes_key_options.dart';
-import 'package:crypto_vault/src/aes/crypto_vault_aes_key_store.dart';
+import 'package:crypto_vault/src/aes/crypto_vault_aes_hardware_key.dart';
 import 'package:crypto_vault/src/platform/crypto_vault_platform_call.dart';
 import 'package:crypto_vault/src/platform/messages.g.dart';
 
-class CryptoVaultAesKeyStoreDefault implements CryptoVaultAesKeyStore {
-  final AesKeyStoreHostApi _api;
+class CryptoVaultAesHardwareKeyDefault implements CryptoVaultAesHardwareKey {
+  final AesHardwareKeyHostApi _api;
 
-  CryptoVaultAesKeyStoreDefault({AesKeyStoreHostApi? api})
-      : _api = api ?? AesKeyStoreHostApi();
+  CryptoVaultAesHardwareKeyDefault({AesHardwareKeyHostApi? api})
+      : _api = api ?? AesHardwareKeyHostApi();
 
   @override
   Future<void> generateKey(
     String alias, {
-    CryptoVaultAesKeyOptions options = const CryptoVaultAesKeyOptions(),
+    required CryptoVaultAesKeyOptions options,
   }) {
+    final ios = options.ios;
     return platformCall(
       () => _api.generateKey(
         alias,
         AesKeyOptionsMessage(
-          userAuthenticationValiditySeconds:
-              options.userAuthenticationValiditySeconds,
           android: AndroidAesKeyOptionsMessage(
             strongBoxBacked: options.android.strongBoxBacked,
             unlockedDeviceRequired: options.android.unlockedDeviceRequired,
+            userAuthenticationValiditySeconds:
+                options.android.userAuthenticationValiditySeconds,
           ),
           ios: IosAesKeyOptionsMessage(
-            invalidateOnBiometryChange: options.ios.invalidateOnBiometryChange,
+            userAuthentication:
+                IosUserAuthenticationMessage.values[ios.userAuthentication.index],
+            dataAccessibility:
+                IosDataAccessibilityMessage.values[ios.dataAccessibility.index],
           ),
         ),
       ),

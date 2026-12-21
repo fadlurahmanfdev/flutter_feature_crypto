@@ -45,7 +45,6 @@ void main() {
     );
     final vectorAad = hex('feedfacedeadbeeffeedfacedeadbeefabaddad2');
     final expected = hex(
-      '01'
       'cafebabefacedbaddecaf888'
       '522dc1f099567d07f47f37a32a84427d643a8cdcbfe5c0c97598a2bd2555d1aa'
       '8cb08e48590dbb3da7b08b1056828838c5f61e6393ba7a0abcc9f662'
@@ -71,15 +70,14 @@ void main() {
   });
 
   group('round trip', () {
-    test('returns version, nonce, cipher text and tag', () async {
+    test('returns nonce, cipher text and tag', () async {
       final key = aes.generateKey();
       final payload = await aes.encrypt(
         key: key,
         plainText: plainText,
         aad: aad,
       );
-      expect(payload[0], 1);
-      expect(payload, hasLength(1 + 12 + plainText.length + 16));
+      expect(payload, hasLength(12 + plainText.length + 16));
       expect(await aes.decrypt(key: key, payload: payload, aad: aad), plainText);
     });
 
@@ -90,11 +88,37 @@ void main() {
         plainText: Uint8List(0),
         aad: aad,
       );
-      expect(payload, hasLength(29));
+      expect(payload, hasLength(28));
       expect(
         await aes.decrypt(key: key, payload: payload, aad: aad),
         isEmpty,
       );
+    });
+
+    test('accepts an empty aad', () async {
+      final key = aes.generateKey();
+      final payload = await aes.encrypt(
+        key: key,
+        plainText: plainText,
+        aad: Uint8List(0),
+      );
+      expect(
+        await aes.decrypt(key: key, payload: payload, aad: Uint8List(0)),
+        plainText,
+      );
+    });
+
+    test('a second instance opens what the first one sealed', () async {
+      final key = aes.generateKey();
+      final payload = await aes.encrypt(key: key, plainText: plainText, aad: aad);
+      expect(
+        await CryptoVaultAesDefault()
+            .decrypt(key: key, payload: payload, aad: aad),
+        plainText,
+      );
+      final reply = await CryptoVaultAesDefault()
+          .encrypt(key: key, plainText: plainText, aad: aad);
+      expect(await aes.decrypt(key: key, payload: reply, aad: aad), plainText);
     });
 
     test('uses a new nonce for every encryption', () async {
@@ -102,7 +126,7 @@ void main() {
       final first = await aes.encrypt(key: key, plainText: plainText, aad: aad);
       final second =
           await aes.encrypt(key: key, plainText: plainText, aad: aad);
-      expect(first.sublist(1, 13), isNot(second.sublist(1, 13)));
+      expect(first.sublist(0, 12), isNot(second.sublist(0, 12)));
       expect(first, isNot(second));
     });
 
@@ -113,7 +137,7 @@ void main() {
         plainText: Uint8List(16 * 1024 * 1024),
         aad: aad,
       );
-      expect(payload, hasLength(16 * 1024 * 1024 + 29));
+      expect(payload, hasLength(16 * 1024 * 1024 + 28));
       await expectLater(
         aes.encrypt(
           key: key,
@@ -135,10 +159,9 @@ void main() {
     });
 
     for (final entry in {
-      'version': 0,
       'nonce': 5,
-      'cipher text': 14,
-      'tag': 28,
+      'cipher text': 13,
+      'tag': 27,
     }.entries) {
       test('changed ${entry.key} fails the integrity check', () async {
         payload[entry.value] ^= 1;
@@ -168,7 +191,7 @@ void main() {
     });
 
     test('short and empty payloads fail the integrity check', () async {
-      for (final length in [0, 1, 28]) {
+      for (final length in [0, 1, 27]) {
         await expectLater(
           aes.decrypt(key: key, payload: Uint8List(length), aad: aad),
           integrityFailure(),
@@ -200,14 +223,28 @@ void main() {
       }
     });
 
-    test('rejects an empty aad', () async {
+    test('a payload longer than one message can hold fails the same way',
+        () async {
       await expectLater(
-        aes.encrypt(key: key, plainText: plainText, aad: Uint8List(0)),
-        throwsCode(CryptoVaultErrorCode.invalidArgument),
+        aes.decrypt(
+          key: key,
+          payload: Uint8List(16 * 1024 * 1024 + 29),
+          aad: aad,
+        ),
+        integrityFailure(),
+      );
+    });
+
+    test('an aad that was empty at encryption does not open with another',
+        () async {
+      final bare = await aes.encrypt(
+        key: key,
+        plainText: plainText,
+        aad: Uint8List(0),
       );
       await expectLater(
-        aes.decrypt(key: key, payload: payload, aad: Uint8List(0)),
-        throwsCode(CryptoVaultErrorCode.invalidArgument),
+        aes.decrypt(key: key, payload: bare, aad: aad),
+        integrityFailure(),
       );
     });
   });

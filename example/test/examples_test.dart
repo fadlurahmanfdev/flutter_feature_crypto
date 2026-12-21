@@ -1,5 +1,5 @@
 import 'package:example/data/dto/model/example_log.dart';
-import 'package:example/examples/aes_example.dart';
+import 'package:example/domain/runner/aes_runner.dart';
 import 'package:example/examples/ec_example.dart';
 import 'package:example/examples/ed25519_example.dart';
 import 'package:example/examples/hpke_example.dart';
@@ -16,8 +16,15 @@ Future<ExampleLog> run(Future<void> Function(ExampleLog) example) async {
 /// The software key examples are pure Dart, so they run without a device.
 void main() {
   test('AES', () async {
-    final out = await run(aesSoftwareExample);
-    expect(out.valueOf('Decrypted'), 'Passw0rd!');
+    final out = await run(aesSoftwareRunner);
+    expect(out.valueOf('Flow: decrypted'), 'Passw0rd!');
+    expect(out.valueOf('Best practice: decrypted'), 'Passw0rd!');
+    expect(out.valueOf('Best practice: opens under another record ID'), 'false');
+    expect(out.valueOf('Best practice: new payload key ID'), '2');
+    expect(
+      out.valueOf('Best practice: old payload opens after rotation'),
+      'Passw0rd!',
+    );
   });
 
   test('RSA', () async {

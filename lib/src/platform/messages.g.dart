@@ -97,6 +97,17 @@ int _deepHash(Object? value) {
 }
 
 
+enum IosUserAuthenticationMessage {
+  none,
+  userPresence,
+  biometryCurrentSet,
+}
+
+enum IosDataAccessibilityMessage {
+  whenUnlockedThisDeviceOnly,
+  afterFirstUnlockThisDeviceOnly,
+}
+
 enum RsaEncryptionPaddingMessage {
   oaepSha256,
   pkcs1,
@@ -107,20 +118,25 @@ enum RsaSignaturePaddingMessage {
   pkcs1,
 }
 
+/// Every field is optional because Kotlin has a default for each of them.
 class AndroidAesKeyOptionsMessage {
   AndroidAesKeyOptionsMessage({
-    required this.strongBoxBacked,
-    required this.unlockedDeviceRequired,
+    this.strongBoxBacked,
+    this.unlockedDeviceRequired,
+    this.userAuthenticationValiditySeconds,
   });
 
-  bool strongBoxBacked;
+  bool? strongBoxBacked;
 
-  bool unlockedDeviceRequired;
+  bool? unlockedDeviceRequired;
+
+  int? userAuthenticationValiditySeconds;
 
   List<Object?> _toList() {
     return <Object?>[
       strongBoxBacked,
       unlockedDeviceRequired,
+      userAuthenticationValiditySeconds,
     ];
   }
 
@@ -130,8 +146,9 @@ class AndroidAesKeyOptionsMessage {
   static AndroidAesKeyOptionsMessage decode(Object result) {
     result as List<Object?>;
     return AndroidAesKeyOptionsMessage(
-      strongBoxBacked: result[0]! as bool,
-      unlockedDeviceRequired: result[1]! as bool,
+      strongBoxBacked: result[0] as bool?,
+      unlockedDeviceRequired: result[1] as bool?,
+      userAuthenticationValiditySeconds: result[2] as int?,
     );
   }
 
@@ -144,7 +161,7 @@ class AndroidAesKeyOptionsMessage {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(strongBoxBacked, other.strongBoxBacked) && _deepEquals(unlockedDeviceRequired, other.unlockedDeviceRequired);
+    return _deepEquals(strongBoxBacked, other.strongBoxBacked) && _deepEquals(unlockedDeviceRequired, other.unlockedDeviceRequired) && _deepEquals(userAuthenticationValiditySeconds, other.userAuthenticationValiditySeconds);
   }
 
   @override
@@ -153,20 +170,26 @@ class AndroidAesKeyOptionsMessage {
 
   @override
   String toString() {
-    return 'AndroidAesKeyOptionsMessage(strongBoxBacked: $strongBoxBacked, unlockedDeviceRequired: $unlockedDeviceRequired)';
+    return 'AndroidAesKeyOptionsMessage(strongBoxBacked: $strongBoxBacked, unlockedDeviceRequired: $unlockedDeviceRequired, userAuthenticationValiditySeconds: $userAuthenticationValiditySeconds)';
   }
 }
 
+/// Swift has no default for any of these, so each one is required. The hardware
+/// key class fixes `requireHardware` to true, so it is not a field.
 class IosAesKeyOptionsMessage {
   IosAesKeyOptionsMessage({
-    required this.invalidateOnBiometryChange,
+    required this.userAuthentication,
+    required this.dataAccessibility,
   });
 
-  bool invalidateOnBiometryChange;
+  IosUserAuthenticationMessage userAuthentication;
+
+  IosDataAccessibilityMessage dataAccessibility;
 
   List<Object?> _toList() {
     return <Object?>[
-      invalidateOnBiometryChange,
+      userAuthentication,
+      dataAccessibility,
     ];
   }
 
@@ -176,7 +199,8 @@ class IosAesKeyOptionsMessage {
   static IosAesKeyOptionsMessage decode(Object result) {
     result as List<Object?>;
     return IosAesKeyOptionsMessage(
-      invalidateOnBiometryChange: result[0]! as bool,
+      userAuthentication: result[0]! as IosUserAuthenticationMessage,
+      dataAccessibility: result[1]! as IosDataAccessibilityMessage,
     );
   }
 
@@ -189,7 +213,7 @@ class IosAesKeyOptionsMessage {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(invalidateOnBiometryChange, other.invalidateOnBiometryChange);
+    return _deepEquals(userAuthentication, other.userAuthentication) && _deepEquals(dataAccessibility, other.dataAccessibility);
   }
 
   @override
@@ -198,18 +222,15 @@ class IosAesKeyOptionsMessage {
 
   @override
   String toString() {
-    return 'IosAesKeyOptionsMessage(invalidateOnBiometryChange: $invalidateOnBiometryChange)';
+    return 'IosAesKeyOptionsMessage(userAuthentication: $userAuthentication, dataAccessibility: $dataAccessibility)';
   }
 }
 
 class AesKeyOptionsMessage {
   AesKeyOptionsMessage({
-    this.userAuthenticationValiditySeconds,
     required this.android,
     required this.ios,
   });
-
-  int? userAuthenticationValiditySeconds;
 
   AndroidAesKeyOptionsMessage android;
 
@@ -217,7 +238,6 @@ class AesKeyOptionsMessage {
 
   List<Object?> _toList() {
     return <Object?>[
-      userAuthenticationValiditySeconds,
       android,
       ios,
     ];
@@ -229,9 +249,8 @@ class AesKeyOptionsMessage {
   static AesKeyOptionsMessage decode(Object result) {
     result as List<Object?>;
     return AesKeyOptionsMessage(
-      userAuthenticationValiditySeconds: result[0] as int?,
-      android: result[1]! as AndroidAesKeyOptionsMessage,
-      ios: result[2]! as IosAesKeyOptionsMessage,
+      android: result[0]! as AndroidAesKeyOptionsMessage,
+      ios: result[1]! as IosAesKeyOptionsMessage,
     );
   }
 
@@ -244,7 +263,7 @@ class AesKeyOptionsMessage {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(userAuthenticationValiditySeconds, other.userAuthenticationValiditySeconds) && _deepEquals(android, other.android) && _deepEquals(ios, other.ios);
+    return _deepEquals(android, other.android) && _deepEquals(ios, other.ios);
   }
 
   @override
@@ -253,7 +272,7 @@ class AesKeyOptionsMessage {
 
   @override
   String toString() {
-    return 'AesKeyOptionsMessage(userAuthenticationValiditySeconds: $userAuthenticationValiditySeconds, android: $android, ios: $ios)';
+    return 'AesKeyOptionsMessage(android: $android, ios: $ios)';
   }
 }
 
@@ -380,26 +399,32 @@ class _PigeonCodec extends StandardMessageCodec {
     if (value is int) {
       buffer.putUint8(4);
       buffer.putInt64(value);
-    }    else if (value is RsaEncryptionPaddingMessage) {
+    }    else if (value is IosUserAuthenticationMessage) {
       buffer.putUint8(129);
       writeValue(buffer, value.index);
-    }    else if (value is RsaSignaturePaddingMessage) {
+    }    else if (value is IosDataAccessibilityMessage) {
       buffer.putUint8(130);
       writeValue(buffer, value.index);
-    }    else if (value is AndroidAesKeyOptionsMessage) {
+    }    else if (value is RsaEncryptionPaddingMessage) {
       buffer.putUint8(131);
-      writeValue(buffer, value.encode());
-    }    else if (value is IosAesKeyOptionsMessage) {
+      writeValue(buffer, value.index);
+    }    else if (value is RsaSignaturePaddingMessage) {
       buffer.putUint8(132);
-      writeValue(buffer, value.encode());
-    }    else if (value is AesKeyOptionsMessage) {
+      writeValue(buffer, value.index);
+    }    else if (value is AndroidAesKeyOptionsMessage) {
       buffer.putUint8(133);
       writeValue(buffer, value.encode());
-    }    else if (value is RsaKeyOptionsMessage) {
+    }    else if (value is IosAesKeyOptionsMessage) {
       buffer.putUint8(134);
       writeValue(buffer, value.encode());
-    }    else if (value is HpkeKeyPairMessage) {
+    }    else if (value is AesKeyOptionsMessage) {
       buffer.putUint8(135);
+      writeValue(buffer, value.encode());
+    }    else if (value is RsaKeyOptionsMessage) {
+      buffer.putUint8(136);
+      writeValue(buffer, value.encode());
+    }    else if (value is HpkeKeyPairMessage) {
+      buffer.putUint8(137);
       writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
@@ -411,19 +436,25 @@ class _PigeonCodec extends StandardMessageCodec {
     switch (type) {
       case 129:
         final value = readValue(buffer) as int?;
-        return value == null ? null : RsaEncryptionPaddingMessage.values[value];
+        return value == null ? null : IosUserAuthenticationMessage.values[value];
       case 130:
         final value = readValue(buffer) as int?;
-        return value == null ? null : RsaSignaturePaddingMessage.values[value];
+        return value == null ? null : IosDataAccessibilityMessage.values[value];
       case 131:
-        return AndroidAesKeyOptionsMessage.decode(readValue(buffer)!);
+        final value = readValue(buffer) as int?;
+        return value == null ? null : RsaEncryptionPaddingMessage.values[value];
       case 132:
-        return IosAesKeyOptionsMessage.decode(readValue(buffer)!);
+        final value = readValue(buffer) as int?;
+        return value == null ? null : RsaSignaturePaddingMessage.values[value];
       case 133:
-        return AesKeyOptionsMessage.decode(readValue(buffer)!);
+        return AndroidAesKeyOptionsMessage.decode(readValue(buffer)!);
       case 134:
-        return RsaKeyOptionsMessage.decode(readValue(buffer)!);
+        return IosAesKeyOptionsMessage.decode(readValue(buffer)!);
       case 135:
+        return AesKeyOptionsMessage.decode(readValue(buffer)!);
+      case 136:
+        return RsaKeyOptionsMessage.decode(readValue(buffer)!);
+      case 137:
         return HpkeKeyPairMessage.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
@@ -431,11 +462,11 @@ class _PigeonCodec extends StandardMessageCodec {
   }
 }
 
-class AesKeyStoreHostApi {
-  /// Constructor for [AesKeyStoreHostApi]. The [binaryMessenger] named argument is
+class AesHardwareKeyHostApi {
+  /// Constructor for [AesHardwareKeyHostApi]. The [binaryMessenger] named argument is
   /// available for dependency injection. If it is left null, the default
   /// BinaryMessenger will be used which routes to the host platform.
-  AesKeyStoreHostApi({BinaryMessenger? binaryMessenger, String messageChannelSuffix = ''})
+  AesHardwareKeyHostApi({BinaryMessenger? binaryMessenger, String messageChannelSuffix = ''})
       : pigeonVar_binaryMessenger = binaryMessenger,
         pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
   final BinaryMessenger? pigeonVar_binaryMessenger;
@@ -445,7 +476,7 @@ class AesKeyStoreHostApi {
   final String pigeonVar_messageChannelSuffix;
 
   Future<void> generateKey(String alias, AesKeyOptionsMessage options) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.AesKeyStoreHostApi.generateKey$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.AesHardwareKeyHostApi.generateKey$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -463,7 +494,7 @@ class AesKeyStoreHostApi {
   }
 
   Future<Uint8List> encrypt(String alias, Uint8List plainText, Uint8List aad) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.AesKeyStoreHostApi.encrypt$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.AesHardwareKeyHostApi.encrypt$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -482,7 +513,7 @@ class AesKeyStoreHostApi {
   }
 
   Future<Uint8List> decrypt(String alias, Uint8List payload, Uint8List aad) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.AesKeyStoreHostApi.decrypt$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.AesHardwareKeyHostApi.decrypt$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -501,7 +532,7 @@ class AesKeyStoreHostApi {
   }
 
   Future<bool> isKeyExist(String alias) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.AesKeyStoreHostApi.isKeyExist$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.AesHardwareKeyHostApi.isKeyExist$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -520,7 +551,7 @@ class AesKeyStoreHostApi {
   }
 
   Future<void> deleteKey(String alias) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.AesKeyStoreHostApi.deleteKey$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.AesHardwareKeyHostApi.deleteKey$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,

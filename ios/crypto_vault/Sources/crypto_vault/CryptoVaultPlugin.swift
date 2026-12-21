@@ -3,7 +3,7 @@ import Flutter
 public class CryptoVaultPlugin: NSObject, FlutterPlugin {
   public static func register(with registrar: FlutterPluginRegistrar) {
     let messenger = registrar.messenger()
-    AesKeyStoreHostApiSetup.setUp(binaryMessenger: messenger, api: AesKeyStoreHostApiImpl())
+    AesHardwareKeyHostApiSetup.setUp(binaryMessenger: messenger, api: AesHardwareKeyHostApiImpl())
     RsaKeyStoreHostApiSetup.setUp(binaryMessenger: messenger, api: RsaKeyStoreHostApiImpl())
     Ed25519KeyStoreHostApiSetup.setUp(
       binaryMessenger: messenger, api: Ed25519KeyStoreHostApiImpl())

@@ -1,5 +1,5 @@
 import 'package:example/data/dto/model/feature_model.dart';
-import 'package:example/examples/aes_example.dart';
+import 'package:example/domain/runner/aes_runner.dart';
 import 'package:example/examples/ec_example.dart';
 import 'package:example/examples/ed25519_example.dart';
 import 'package:example/examples/hpke_example.dart';
@@ -14,13 +14,13 @@ const featureCatalog = [
     features: [
       FeatureModel(
         title: 'Software key',
-        desc: 'AES-256-GCM with a key held by the app',
-        run: aesSoftwareExample,
+        desc: 'AES-256-GCM with a key held by the app, as Flow and Best practice',
+        run: aesSoftwareRunner,
       ),
       FeatureModel(
-        title: 'Keystore key',
-        desc: 'AES-256-GCM with a key kept in Android Keystore',
-        run: aesKeyStoreExample,
+        title: 'Key store key',
+        desc: 'AES-256-GCM with a key kept by the platform, as Flow and Best practice',
+        run: aesHardwareKeyRunner,
       ),
     ],
   ),
