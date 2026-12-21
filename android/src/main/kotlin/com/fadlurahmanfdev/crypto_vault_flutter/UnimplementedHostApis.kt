@@ -30,17 +30,6 @@ internal class RsaKeyStoreHostApiImpl : RsaKeyStoreHostApi {
     override fun deleteKey(alias: String) = unimplemented("deleteKey")
 }
 
-internal class Ed25519KeyStoreHostApiImpl : Ed25519KeyStoreHostApi {
-    override fun generateKey(alias: String, userAuthenticationValiditySeconds: Long?): ByteArray =
-        unimplemented("generateKey")
-
-    override fun getPublicKey(alias: String): ByteArray = unimplemented("getPublicKey")
-    override fun sign(alias: String, data: ByteArray): ByteArray = unimplemented("sign")
-    override fun verify(alias: String, data: ByteArray, signature: ByteArray): Boolean = unimplemented("verify")
-    override fun isKeyExist(alias: String): Boolean = unimplemented("isKeyExist")
-    override fun deleteKey(alias: String) = unimplemented("deleteKey")
-}
-
 internal class X25519KeyStoreHostApiImpl : X25519KeyStoreHostApi {
     override fun generateKey(alias: String, userAuthenticationValiditySeconds: Long?): ByteArray =
         unimplemented("generateKey")

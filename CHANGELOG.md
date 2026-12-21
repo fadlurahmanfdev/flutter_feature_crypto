@@ -8,6 +8,8 @@ Major release for AES. No compatibility with 1.x AES. Based on `com.fadlurahmanf
 - `CryptoVaultAesAndroidKeyOptions` and `CryptoVaultAesIosKeyOptions` for settings that one platform has. The iOS fields (`userAuthentication`, `dataAccessibility`) are required, because the Swift library has no defaults, and `CryptoVaultAesKeyOptions.ios` is required for the same reason. The Secure Enclave is always required on iOS, so there is no `requireHardware` field
 - `CryptoVaultIosUserAuthentication` and `CryptoVaultIosDataAccessibility`
 - `CryptoVaultErrorCode.keyAlreadyExists`
+- Ed25519 `CryptoVaultEd25519HardwareKey` on Android 13+ and on iOS. The iOS key is a seed that a Secure Enclave P-256 key wraps, and only the wrapped bytes are kept in the Keychain
+- `CryptoVaultEd25519KeyOptions` and `CryptoVaultEd25519AndroidKeyOptions`. Android fields are nullable so the Android library defaults apply. iOS has no setting that the app can set
 
 ### Changed
 - AES is AES-256-GCM only; `encrypt` returns the payload and `decrypt` takes it
@@ -17,9 +19,12 @@ Major release for AES. No compatibility with 1.x AES. Based on `com.fadlurahmanf
 - `CryptoVaultAesKeyStore` is renamed `CryptoVaultAesHardwareKey`, and `generateKey` on an existing alias throws instead of replacing the key
 - the Android AES hardware key uses `crypto_vault:4.0.0`; the other Android key store algorithms throw `UnimplementedError` until they move to the 4.0.0 API
 - the iOS minimum is 16.0, and the iOS code needs Swift Package Manager
+- `CryptoVaultEd25519KeyStore` is renamed `CryptoVaultEd25519HardwareKey`. `generateKey` takes `options` instead of `userAuthenticationValiditySeconds`, and it throws `keyAlreadyExists` instead of replacing a key
+- `CryptoVaultEd25519` refuses data over 16 MiB (`invalidArgument`). `verify` throws `invalidKey` for a public key that is not a canonical point or has small order, and returns `false` for a signature whose `R` half has small order
 
 ### Removed
 - `CryptoVaultAesMode` (CBC), `CryptoVaultEncryptedData`, 128-bit keys and the separate IV
+- `CryptoVaultEd25519KeyStore.verify`. Pass the public key to `CryptoVaultEd25519.verify`
 - the version byte of the AES payload, and `invalidateOnBiometryChange` (use `CryptoVaultIosUserAuthentication.biometryCurrentSet`)
 
 ## 1.0.0
@@ -27,7 +32,7 @@ Major release for AES. No compatibility with 1.x AES. Based on `com.fadlurahmanf
 Breaking release. See "Upgrading to 1.0.0" in the README.
 
 ### Add
-- AES keys kept in Android Keystore with `CryptoVaultAesHardwareKey` (StrongBox and user authentication options), backed by `com.fadlurahmanfdev:crypto_vault:3.1.0`
+- AES keys kept in Android Keystore with `CryptoVaultAesKeyStore` (StrongBox and user authentication options), backed by `com.fadlurahmanfdev:crypto_vault:3.1.0`
 - `CryptoVaultKeyManager.isStrongBoxSupported`
 - RSA keys kept in Android Keystore with `CryptoVaultRsaKeyStore`
 - `CryptoVaultKeyPair`

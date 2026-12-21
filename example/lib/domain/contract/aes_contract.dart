@@ -41,7 +41,8 @@ class AesContract {
   /// high-value key sets `userAuthentication` to `userPresence`.
   static const iosOptions = CryptoVaultAesIosKeyOptions(
     userAuthentication: CryptoVaultIosUserAuthentication.none,
-    dataAccessibility: CryptoVaultIosDataAccessibility.whenUnlockedThisDeviceOnly,
+    dataAccessibility:
+        CryptoVaultIosDataAccessibility.whenUnlockedThisDeviceOnly,
   );
 
   /// The `aad` of one message. Every variable-length field has a length prefix,

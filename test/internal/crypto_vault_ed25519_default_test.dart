@@ -144,4 +144,68 @@ void main() {
       throwsCode(CryptoVaultErrorCode.invalidKey),
     );
   });
+
+  test('two instances swap roles on one key', () async {
+    final a = CryptoVaultEd25519();
+    final b = CryptoVaultEd25519();
+    final keyPair = await a.generateKey();
+
+    final fromB = await b.sign(privateKey: keyPair.privateKeyBytes, data: data);
+    expect(
+      await a.verify(
+        publicKey: keyPair.publicKeyBytes,
+        data: data,
+        signature: fromB,
+      ),
+      true,
+    );
+  });
+
+  test('a signature of 63 or 65 bytes is false', () async {
+    final keyPair = await ed25519.generateKey();
+    final signature = await ed25519.sign(
+      privateKey: keyPair.privateKeyBytes,
+      data: data,
+    );
+
+    for (final bad in [signature.sublist(0, 63), Uint8List(65)]) {
+      expect(
+        await ed25519.verify(
+          publicKey: keyPair.publicKeyBytes,
+          data: data,
+          signature: bad,
+        ),
+        false,
+      );
+    }
+  });
+
+  test('data over 16 MiB is refused when signing and verifying', () async {
+    final big = Uint8List(16 * 1024 * 1024 + 1);
+    final keyPair = await ed25519.generateKey();
+
+    await expectLater(
+      ed25519.sign(privateKey: keyPair.privateKeyBytes, data: big),
+      throwsCode(CryptoVaultErrorCode.invalidArgument),
+    );
+    await expectLater(
+      ed25519.verify(
+        publicKey: keyPair.publicKeyBytes,
+        data: big,
+        signature: Uint8List(64),
+      ),
+      throwsCode(CryptoVaultErrorCode.invalidArgument),
+    );
+  });
+
+  test('data of exactly 16 MiB is signed', () async {
+    final limit = Uint8List(16 * 1024 * 1024);
+    final keyPair = await ed25519.generateKey();
+
+    final signature = await ed25519.sign(
+      privateKey: keyPair.privateKeyBytes,
+      data: limit,
+    );
+    expect(signature, hasLength(64));
+  });
 }

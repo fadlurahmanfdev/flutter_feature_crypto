@@ -6,7 +6,7 @@ class CryptoVaultPlugin : FlutterPlugin {
     override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         AesHardwareKeyHostApi.setUp(binding.binaryMessenger, AesHardwareKeyHostApiImpl())
         RsaKeyStoreHostApi.setUp(binding.binaryMessenger, RsaKeyStoreHostApiImpl())
-        Ed25519KeyStoreHostApi.setUp(binding.binaryMessenger, Ed25519KeyStoreHostApiImpl())
+        Ed25519HardwareKeyHostApi.setUp(binding.binaryMessenger, Ed25519HardwareKeyHostApiImpl())
         X25519KeyStoreHostApi.setUp(binding.binaryMessenger, X25519KeyStoreHostApiImpl())
         HpkeXWingHostApi.setUp(binding.binaryMessenger, HpkeXWingHostApiImpl())
         EcKeyStoreHostApi.setUp(binding.binaryMessenger, EcKeyStoreHostApiImpl())
@@ -16,7 +16,7 @@ class CryptoVaultPlugin : FlutterPlugin {
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         AesHardwareKeyHostApi.setUp(binding.binaryMessenger, null)
         RsaKeyStoreHostApi.setUp(binding.binaryMessenger, null)
-        Ed25519KeyStoreHostApi.setUp(binding.binaryMessenger, null)
+        Ed25519HardwareKeyHostApi.setUp(binding.binaryMessenger, null)
         X25519KeyStoreHostApi.setUp(binding.binaryMessenger, null)
         HpkeXWingHostApi.setUp(binding.binaryMessenger, null)
         EcKeyStoreHostApi.setUp(binding.binaryMessenger, null)

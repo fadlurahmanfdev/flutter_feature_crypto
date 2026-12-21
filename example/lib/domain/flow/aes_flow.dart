@@ -20,7 +20,8 @@ class AesSoftwareFlow {
   /// the map so that old payloads still open. Re-encrypt them, then drop the
   /// old key.
   int rotate() {
-    _activeKeyId = _activeKeyId == 0 ? AesContract.firstKeyId : _activeKeyId + 1;
+    _activeKeyId =
+        _activeKeyId == 0 ? AesContract.firstKeyId : _activeKeyId + 1;
     _keys[_activeKeyId] = _aes.generateKey();
     return _activeKeyId;
   }
@@ -76,8 +77,7 @@ class AesHardwareKeyFlow {
 
   /// Generates the next key. The old key stays, so old payloads still open.
   Future<int> rotate() async {
-    final next =
-        _activeKeyId == 0 ? AesContract.firstKeyId : _activeKeyId + 1;
+    final next = _activeKeyId == 0 ? AesContract.firstKeyId : _activeKeyId + 1;
     await _keyStore.generateKey(
       _alias(next),
       options: const CryptoVaultAesKeyOptions(ios: AesContract.iosOptions),

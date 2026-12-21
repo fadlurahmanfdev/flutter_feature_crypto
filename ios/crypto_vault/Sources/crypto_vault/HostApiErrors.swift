@@ -1,0 +1,51 @@
+import CryptoVault
+import Foundation
+
+// The alias check and the error mapping that every adapter shares. One place
+// keeps the mapping table of section 5 in `doc/grand_design.md` the same for
+// every scheme.
+
+func pigeonFail(_ code: String, _ message: String) -> CryptoVaultPigeonError {
+  CryptoVaultPigeonError(code: code, message: message, details: nil)
+}
+
+func checkAlias(_ alias: String) throws {
+  if alias.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+    throw pigeonFail("INVALID_KEY_ALIAS", "The key alias is blank")
+  }
+}
+
+/// Sends the library's error to Dart under the plugin code of the table in
+/// section 5 of `doc/grand_design.md`. `subject` names the scheme in the message
+/// ("AES", "Ed25519"). Failures on untrusted input carry no detail, as in the
+/// library. An adapter that tells "no key" from "key lost" handles
+/// `keyUnavailable` before it calls this.
+func pigeonError(_ error: Error, subject: String) -> CryptoVaultPigeonError {
+  if let known = error as? CryptoVaultPigeonError { return known }
+  guard let error = error as? CryptoVaultError else {
+    return pigeonFail("UNKNOWN", "Unexpected failure: \(error)")
+  }
+  switch error {
+  case .invalidKey:
+    return pigeonFail("INVALID_KEY", "The \(subject) key is not valid")
+  case .decryptionFailed:
+    return pigeonFail("INTEGRITY_CHECK_FAILED", "Failed to decrypt with \(subject)")
+  case .invalidConfiguration:
+    return pigeonFail("INVALID_ARGUMENT", "The alias is empty or longer than 128 bytes")
+  case .messageTooLarge:
+    return pigeonFail("INVALID_ARGUMENT", "The message is too large")
+  case .keyAlreadyExists:
+    return pigeonFail(
+      "KEY_ALREADY_EXISTS", "A key already exists for this alias. Delete it first to replace it.")
+  case .keyUnavailable:
+    return pigeonFail("KEY_NOT_FOUND", "No key is available for this alias")
+  case .userAuthenticationFailed:
+    return pigeonFail("USER_NOT_AUTHENTICATED", "The user did not authenticate")
+  case .hardwareUnavailable:
+    return pigeonFail(
+      "ALGORITHM_NOT_SUPPORTED",
+      "The Secure Enclave is not available on this device or in the Simulator")
+  default:
+    return pigeonFail("UNKNOWN", "The \(subject) operation failed: \(error)")
+  }
+}

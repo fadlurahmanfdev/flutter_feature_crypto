@@ -1,7 +1,7 @@
 import 'package:example/data/dto/model/example_log.dart';
 import 'package:example/domain/runner/aes_runner.dart';
+import 'package:example/domain/runner/ed25519_runner.dart';
 import 'package:example/examples/ec_example.dart';
-import 'package:example/examples/ed25519_example.dart';
 import 'package:example/examples/hpke_example.dart';
 import 'package:example/examples/rsa_example.dart';
 import 'package:example/examples/x25519_example.dart';
@@ -19,7 +19,8 @@ void main() {
     final out = await run(aesSoftwareRunner);
     expect(out.valueOf('Flow: decrypted'), 'Passw0rd!');
     expect(out.valueOf('Best practice: decrypted'), 'Passw0rd!');
-    expect(out.valueOf('Best practice: opens under another record ID'), 'false');
+    expect(
+        out.valueOf('Best practice: opens under another record ID'), 'false');
     expect(out.valueOf('Best practice: new payload key ID'), '2');
     expect(
       out.valueOf('Best practice: old payload opens after rotation'),
@@ -34,8 +35,26 @@ void main() {
   });
 
   test('Ed25519', () async {
-    final out = await run(ed25519SoftwareExample);
-    expect(out.valueOf('Signature verified'), 'true');
+    final out = await run(ed25519SoftwareRunner);
+    expect(out.valueOf('Flow: signature verified'), 'true');
+    expect(out.valueOf('Best practice: accepted'), 'true');
+    expect(out.valueOf('Best practice: accepted again (replay)'), 'false');
+    expect(
+      out.valueOf('Best practice: accepted under another flow label'),
+      'false',
+    );
+    expect(
+      out.valueOf('Best practice: accepted with an unknown key ID'),
+      'false',
+    );
+    expect(
+      out.valueOf('Best practice: old key accepted after rotation'),
+      'false',
+    );
+    expect(
+      out.valueOf('Best practice: new key accepted after rotation'),
+      'true',
+    );
   });
 
   test('X25519', () async {
