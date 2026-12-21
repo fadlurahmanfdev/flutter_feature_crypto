@@ -2,7 +2,7 @@ import 'package:example/data/dto/model/feature_model.dart';
 import 'package:example/domain/runner/aes_runner.dart';
 import 'package:example/examples/ec_example.dart';
 import 'package:example/domain/runner/ed25519_runner.dart';
-import 'package:example/examples/hpke_example.dart';
+import 'package:example/domain/runner/hpke_runner.dart';
 import 'package:example/examples/rsa_example.dart';
 import 'package:example/domain/runner/ecdh_runner.dart';
 
@@ -114,19 +114,14 @@ const featureCatalog = [
     desc: 'Encrypt to a public key',
     features: [
       FeatureModel(
-        title: 'Full flow, step by step',
-        desc: 'Shared secret, AES key, encryption',
-        run: hpkeFullFlowExample,
-      ),
-      FeatureModel(
         title: 'X25519',
-        desc: 'One call, on every platform',
-        run: hpkeX25519Example,
+        desc: 'Flow and Best practice, native on both platforms',
+        run: hpkeX25519Runner,
       ),
       FeatureModel(
         title: 'X-Wing',
         desc: 'Post-quantum, on recent Android versions',
-        run: hpkeXWingExample,
+        run: hpkeXWingRunner,
       ),
     ],
   ),

@@ -118,6 +118,11 @@ enum RsaSignaturePaddingMessage {
   pkcs1,
 }
 
+enum HpkeSuiteMessage {
+  x25519,
+  xWing,
+}
+
 /// Every field is optional because Kotlin has a default for each of them.
 class AndroidAesKeyOptionsMessage {
   AndroidAesKeyOptionsMessage({
@@ -594,44 +599,58 @@ class P256KeyOptionsMessage {
   }
 }
 
-class HpkeKeyPairMessage {
-  HpkeKeyPairMessage({
+/// A key pair as the adapters see it. Kotlin has the private key as bytes, so
+/// Android sends `privateKey` and no `handle`. Swift keeps the private key inside
+/// an object that cannot be exported, so iOS sends a `handle` and no
+/// `privateKey`. Each adapter reads its own field.
+class HpkeKeyMessage {
+  HpkeKeyMessage({
+    required this.suite,
     required this.publicKey,
-    required this.privateKey,
+    this.privateKey,
+    this.handle,
   });
+
+  HpkeSuiteMessage suite;
 
   Uint8List publicKey;
 
-  Uint8List privateKey;
+  Uint8List? privateKey;
+
+  String? handle;
 
   List<Object?> _toList() {
     return <Object?>[
+      suite,
       publicKey,
       privateKey,
+      handle,
     ];
   }
 
   Object encode() {
     return _toList();  }
 
-  static HpkeKeyPairMessage decode(Object result) {
+  static HpkeKeyMessage decode(Object result) {
     result as List<Object?>;
-    return HpkeKeyPairMessage(
-      publicKey: result[0]! as Uint8List,
-      privateKey: result[1]! as Uint8List,
+    return HpkeKeyMessage(
+      suite: result[0]! as HpkeSuiteMessage,
+      publicKey: result[1]! as Uint8List,
+      privateKey: result[2] as Uint8List?,
+      handle: result[3] as String?,
     );
   }
 
   @override
   // ignore: avoid_equals_and_hash_code_on_mutable_classes
   bool operator ==(Object other) {
-    if (other is! HpkeKeyPairMessage || other.runtimeType != runtimeType) {
+    if (other is! HpkeKeyMessage || other.runtimeType != runtimeType) {
       return false;
     }
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(publicKey, other.publicKey) && _deepEquals(privateKey, other.privateKey);
+    return _deepEquals(suite, other.suite) && _deepEquals(publicKey, other.publicKey) && _deepEquals(privateKey, other.privateKey) && _deepEquals(handle, other.handle);
   }
 
   @override
@@ -640,7 +659,7 @@ class HpkeKeyPairMessage {
 
   @override
   String toString() {
-    return 'HpkeKeyPairMessage(publicKey: $publicKey, privateKey: $privateKey)';
+    return 'HpkeKeyMessage(suite: $suite, publicKey: $publicKey, privateKey: $privateKey, handle: $handle)';
   }
 }
 
@@ -664,35 +683,38 @@ class _PigeonCodec extends StandardMessageCodec {
     }    else if (value is RsaSignaturePaddingMessage) {
       buffer.putUint8(132);
       writeValue(buffer, value.index);
-    }    else if (value is AndroidAesKeyOptionsMessage) {
+    }    else if (value is HpkeSuiteMessage) {
       buffer.putUint8(133);
-      writeValue(buffer, value.encode());
-    }    else if (value is IosAesKeyOptionsMessage) {
+      writeValue(buffer, value.index);
+    }    else if (value is AndroidAesKeyOptionsMessage) {
       buffer.putUint8(134);
       writeValue(buffer, value.encode());
-    }    else if (value is AesKeyOptionsMessage) {
+    }    else if (value is IosAesKeyOptionsMessage) {
       buffer.putUint8(135);
       writeValue(buffer, value.encode());
-    }    else if (value is RsaKeyOptionsMessage) {
+    }    else if (value is AesKeyOptionsMessage) {
       buffer.putUint8(136);
       writeValue(buffer, value.encode());
-    }    else if (value is AndroidEd25519KeyOptionsMessage) {
+    }    else if (value is RsaKeyOptionsMessage) {
       buffer.putUint8(137);
       writeValue(buffer, value.encode());
-    }    else if (value is Ed25519KeyOptionsMessage) {
+    }    else if (value is AndroidEd25519KeyOptionsMessage) {
       buffer.putUint8(138);
       writeValue(buffer, value.encode());
-    }    else if (value is AndroidX25519KeyOptionsMessage) {
+    }    else if (value is Ed25519KeyOptionsMessage) {
       buffer.putUint8(139);
       writeValue(buffer, value.encode());
-    }    else if (value is AndroidP256KeyOptionsMessage) {
+    }    else if (value is AndroidX25519KeyOptionsMessage) {
       buffer.putUint8(140);
       writeValue(buffer, value.encode());
-    }    else if (value is P256KeyOptionsMessage) {
+    }    else if (value is AndroidP256KeyOptionsMessage) {
       buffer.putUint8(141);
       writeValue(buffer, value.encode());
-    }    else if (value is HpkeKeyPairMessage) {
+    }    else if (value is P256KeyOptionsMessage) {
       buffer.putUint8(142);
+      writeValue(buffer, value.encode());
+    }    else if (value is HpkeKeyMessage) {
+      buffer.putUint8(143);
       writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
@@ -715,25 +737,28 @@ class _PigeonCodec extends StandardMessageCodec {
         final value = readValue(buffer) as int?;
         return value == null ? null : RsaSignaturePaddingMessage.values[value];
       case 133:
-        return AndroidAesKeyOptionsMessage.decode(readValue(buffer)!);
+        final value = readValue(buffer) as int?;
+        return value == null ? null : HpkeSuiteMessage.values[value];
       case 134:
-        return IosAesKeyOptionsMessage.decode(readValue(buffer)!);
+        return AndroidAesKeyOptionsMessage.decode(readValue(buffer)!);
       case 135:
-        return AesKeyOptionsMessage.decode(readValue(buffer)!);
+        return IosAesKeyOptionsMessage.decode(readValue(buffer)!);
       case 136:
-        return RsaKeyOptionsMessage.decode(readValue(buffer)!);
+        return AesKeyOptionsMessage.decode(readValue(buffer)!);
       case 137:
-        return AndroidEd25519KeyOptionsMessage.decode(readValue(buffer)!);
+        return RsaKeyOptionsMessage.decode(readValue(buffer)!);
       case 138:
-        return Ed25519KeyOptionsMessage.decode(readValue(buffer)!);
+        return AndroidEd25519KeyOptionsMessage.decode(readValue(buffer)!);
       case 139:
-        return AndroidX25519KeyOptionsMessage.decode(readValue(buffer)!);
+        return Ed25519KeyOptionsMessage.decode(readValue(buffer)!);
       case 140:
-        return AndroidP256KeyOptionsMessage.decode(readValue(buffer)!);
+        return AndroidX25519KeyOptionsMessage.decode(readValue(buffer)!);
       case 141:
-        return P256KeyOptionsMessage.decode(readValue(buffer)!);
+        return AndroidP256KeyOptionsMessage.decode(readValue(buffer)!);
       case 142:
-        return HpkeKeyPairMessage.decode(readValue(buffer)!);
+        return P256KeyOptionsMessage.decode(readValue(buffer)!);
+      case 143:
+        return HpkeKeyMessage.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
     }
@@ -1369,12 +1394,13 @@ class P256HardwareKeyHostApi {
   }
 }
 
-/// HPKE with X-Wing. The X25519 suite is implemented in Dart.
-class HpkeXWingHostApi {
-  /// Constructor for [HpkeXWingHostApi]. The [binaryMessenger] named argument is
+/// HPKE (RFC 9180, base mode) for both suites. `aad` is not part of the channel:
+/// Kotlin has none, and the Swift adapter leaves it empty.
+class HpkeHostApi {
+  /// Constructor for [HpkeHostApi]. The [binaryMessenger] named argument is
   /// available for dependency injection. If it is left null, the default
   /// BinaryMessenger will be used which routes to the host platform.
-  HpkeXWingHostApi({BinaryMessenger? binaryMessenger, String messageChannelSuffix = ''})
+  HpkeHostApi({BinaryMessenger? binaryMessenger, String messageChannelSuffix = ''})
       : pigeonVar_binaryMessenger = binaryMessenger,
         pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
   final BinaryMessenger? pigeonVar_binaryMessenger;
@@ -1383,14 +1409,14 @@ class HpkeXWingHostApi {
 
   final String pigeonVar_messageChannelSuffix;
 
-  Future<bool> isSupported() async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.HpkeXWingHostApi.isSupported$pigeonVar_messageChannelSuffix';
+  Future<bool> isSupported(HpkeSuiteMessage suite) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.HpkeHostApi.isSupported$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[suite]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
@@ -1402,14 +1428,14 @@ class HpkeXWingHostApi {
     return pigeonVar_replyValue! as bool;
   }
 
-  Future<HpkeKeyPairMessage> generateKey() async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.HpkeXWingHostApi.generateKey$pigeonVar_messageChannelSuffix';
+  Future<HpkeKeyMessage> generateKey(HpkeSuiteMessage suite) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.HpkeHostApi.generateKey$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[suite]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
@@ -1418,17 +1444,17 @@ class HpkeXWingHostApi {
         isNullValid: false,
     )
     ;
-    return pigeonVar_replyValue! as HpkeKeyPairMessage;
+    return pigeonVar_replyValue! as HpkeKeyMessage;
   }
 
-  Future<Uint8List> encrypt(Uint8List recipientPublicKey, Uint8List plainText, Uint8List info) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.HpkeXWingHostApi.encrypt$pigeonVar_messageChannelSuffix';
+  Future<Uint8List> encrypt(Uint8List recipientPublicKey, Uint8List plainText, Uint8List info, HpkeSuiteMessage suite) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.HpkeHostApi.encrypt$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[recipientPublicKey, plainText, info]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[recipientPublicKey, plainText, info, suite]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
@@ -1440,14 +1466,14 @@ class HpkeXWingHostApi {
     return pigeonVar_replyValue! as Uint8List;
   }
 
-  Future<Uint8List> decrypt(Uint8List privateKey, Uint8List publicKey, Uint8List encrypted, Uint8List info) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.HpkeXWingHostApi.decrypt$pigeonVar_messageChannelSuffix';
+  Future<Uint8List> decrypt(HpkeKeyMessage key, Uint8List encrypted, Uint8List info) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.HpkeHostApi.decrypt$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[privateKey, publicKey, encrypted, info]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[key, encrypted, info]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
@@ -1457,6 +1483,26 @@ class HpkeXWingHostApi {
     )
     ;
     return pigeonVar_replyValue! as Uint8List;
+  }
+
+  /// Lets the native side forget a key pair that will not be used again. Android
+  /// has nothing to forget.
+  Future<void> releaseKey(HpkeKeyMessage key) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.HpkeHostApi.releaseKey$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[key]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
   }
 }
 

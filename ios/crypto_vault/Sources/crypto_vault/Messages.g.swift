@@ -205,6 +205,11 @@ enum RsaSignaturePaddingMessage: Int, CaseIterable {
   case pkcs1 = 1
 }
 
+enum HpkeSuiteMessage: Int, CaseIterable {
+  case x25519 = 0
+  case xWing = 1
+}
+
 /// Every field is optional because Kotlin has a default for each of them.
 ///
 /// Generated class from Pigeon that represents data sent in messages.
@@ -597,43 +602,58 @@ struct P256KeyOptionsMessage: Hashable, CustomStringConvertible {
   }
 }
 
+/// A key pair as the adapters see it. Kotlin has the private key as bytes, so
+/// Android sends `privateKey` and no `handle`. Swift keeps the private key inside
+/// an object that cannot be exported, so iOS sends a `handle` and no
+/// `privateKey`. Each adapter reads its own field.
+///
 /// Generated class from Pigeon that represents data sent in messages.
-struct HpkeKeyPairMessage: Hashable, CustomStringConvertible {
+struct HpkeKeyMessage: Hashable, CustomStringConvertible {
+  var suite: HpkeSuiteMessage
   var publicKey: FlutterStandardTypedData
-  var privateKey: FlutterStandardTypedData
+  var privateKey: FlutterStandardTypedData? = nil
+  var handle: String? = nil
 
 
   // swift-format-ignore: AlwaysUseLowerCamelCase
-  static func fromList(_ pigeonVar_list: [Any?]) -> HpkeKeyPairMessage? {
-    let publicKey = pigeonVar_list[0] as! FlutterStandardTypedData
-    let privateKey = pigeonVar_list[1] as! FlutterStandardTypedData
+  static func fromList(_ pigeonVar_list: [Any?]) -> HpkeKeyMessage? {
+    let suite = pigeonVar_list[0] as! HpkeSuiteMessage
+    let publicKey = pigeonVar_list[1] as! FlutterStandardTypedData
+    let privateKey: FlutterStandardTypedData? = nilOrValue(pigeonVar_list[2])
+    let handle: String? = nilOrValue(pigeonVar_list[3])
 
-    return HpkeKeyPairMessage(
+    return HpkeKeyMessage(
+      suite: suite,
       publicKey: publicKey,
-      privateKey: privateKey
+      privateKey: privateKey,
+      handle: handle
     )
   }
   func toList() -> [Any?] {
     return [
+      suite,
       publicKey,
       privateKey,
+      handle,
     ]
   }
-  static func == (lhs: HpkeKeyPairMessage, rhs: HpkeKeyPairMessage) -> Bool {
+  static func == (lhs: HpkeKeyMessage, rhs: HpkeKeyMessage) -> Bool {
     if Swift.type(of: lhs) != Swift.type(of: rhs) {
       return false
     }
-    return MessagesPigeonInternal.deepEquals(lhs.publicKey, rhs.publicKey) && MessagesPigeonInternal.deepEquals(lhs.privateKey, rhs.privateKey)
+    return MessagesPigeonInternal.deepEquals(lhs.suite, rhs.suite) && MessagesPigeonInternal.deepEquals(lhs.publicKey, rhs.publicKey) && MessagesPigeonInternal.deepEquals(lhs.privateKey, rhs.privateKey) && MessagesPigeonInternal.deepEquals(lhs.handle, rhs.handle)
   }
 
   func hash(into hasher: inout Hasher) {
-    hasher.combine("HpkeKeyPairMessage")
+    hasher.combine("HpkeKeyMessage")
+    MessagesPigeonInternal.deepHash(value: suite, hasher: &hasher)
     MessagesPigeonInternal.deepHash(value: publicKey, hasher: &hasher)
     MessagesPigeonInternal.deepHash(value: privateKey, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: handle, hasher: &hasher)
   }
 
   public var description: String {
-    return "HpkeKeyPairMessage(publicKey: \(String(describing: publicKey)), privateKey: \(String(describing: privateKey)))"
+    return "HpkeKeyMessage(suite: \(String(describing: suite)), publicKey: \(String(describing: publicKey)), privateKey: \(String(describing: privateKey)), handle: \(String(describing: handle)))"
   }
 }
 
@@ -665,25 +685,31 @@ private class MessagesPigeonCodecReader: FlutterStandardReader {
       }
       return nil
     case 133:
-      return AndroidAesKeyOptionsMessage.fromList(self.readValue() as! [Any?])
+      let enumResultAsInt: Int? = nilOrValue(self.readValue() as! Int?)
+      if let enumResultAsInt = enumResultAsInt {
+        return HpkeSuiteMessage(rawValue: enumResultAsInt)
+      }
+      return nil
     case 134:
-      return IosAesKeyOptionsMessage.fromList(self.readValue() as! [Any?])
+      return AndroidAesKeyOptionsMessage.fromList(self.readValue() as! [Any?])
     case 135:
-      return AesKeyOptionsMessage.fromList(self.readValue() as! [Any?])
+      return IosAesKeyOptionsMessage.fromList(self.readValue() as! [Any?])
     case 136:
-      return RsaKeyOptionsMessage.fromList(self.readValue() as! [Any?])
+      return AesKeyOptionsMessage.fromList(self.readValue() as! [Any?])
     case 137:
-      return AndroidEd25519KeyOptionsMessage.fromList(self.readValue() as! [Any?])
+      return RsaKeyOptionsMessage.fromList(self.readValue() as! [Any?])
     case 138:
-      return Ed25519KeyOptionsMessage.fromList(self.readValue() as! [Any?])
+      return AndroidEd25519KeyOptionsMessage.fromList(self.readValue() as! [Any?])
     case 139:
-      return AndroidX25519KeyOptionsMessage.fromList(self.readValue() as! [Any?])
+      return Ed25519KeyOptionsMessage.fromList(self.readValue() as! [Any?])
     case 140:
-      return AndroidP256KeyOptionsMessage.fromList(self.readValue() as! [Any?])
+      return AndroidX25519KeyOptionsMessage.fromList(self.readValue() as! [Any?])
     case 141:
-      return P256KeyOptionsMessage.fromList(self.readValue() as! [Any?])
+      return AndroidP256KeyOptionsMessage.fromList(self.readValue() as! [Any?])
     case 142:
-      return HpkeKeyPairMessage.fromList(self.readValue() as! [Any?])
+      return P256KeyOptionsMessage.fromList(self.readValue() as! [Any?])
+    case 143:
+      return HpkeKeyMessage.fromList(self.readValue() as! [Any?])
     default:
       return super.readValue(ofType: type)
     }
@@ -704,35 +730,38 @@ private class MessagesPigeonCodecWriter: FlutterStandardWriter {
     } else if let value = value as? RsaSignaturePaddingMessage {
       super.writeByte(132)
       super.writeValue(value.rawValue)
-    } else if let value = value as? AndroidAesKeyOptionsMessage {
+    } else if let value = value as? HpkeSuiteMessage {
       super.writeByte(133)
-      super.writeValue(value.toList())
-    } else if let value = value as? IosAesKeyOptionsMessage {
+      super.writeValue(value.rawValue)
+    } else if let value = value as? AndroidAesKeyOptionsMessage {
       super.writeByte(134)
       super.writeValue(value.toList())
-    } else if let value = value as? AesKeyOptionsMessage {
+    } else if let value = value as? IosAesKeyOptionsMessage {
       super.writeByte(135)
       super.writeValue(value.toList())
-    } else if let value = value as? RsaKeyOptionsMessage {
+    } else if let value = value as? AesKeyOptionsMessage {
       super.writeByte(136)
       super.writeValue(value.toList())
-    } else if let value = value as? AndroidEd25519KeyOptionsMessage {
+    } else if let value = value as? RsaKeyOptionsMessage {
       super.writeByte(137)
       super.writeValue(value.toList())
-    } else if let value = value as? Ed25519KeyOptionsMessage {
+    } else if let value = value as? AndroidEd25519KeyOptionsMessage {
       super.writeByte(138)
       super.writeValue(value.toList())
-    } else if let value = value as? AndroidX25519KeyOptionsMessage {
+    } else if let value = value as? Ed25519KeyOptionsMessage {
       super.writeByte(139)
       super.writeValue(value.toList())
-    } else if let value = value as? AndroidP256KeyOptionsMessage {
+    } else if let value = value as? AndroidX25519KeyOptionsMessage {
       super.writeByte(140)
       super.writeValue(value.toList())
-    } else if let value = value as? P256KeyOptionsMessage {
+    } else if let value = value as? AndroidP256KeyOptionsMessage {
       super.writeByte(141)
       super.writeValue(value.toList())
-    } else if let value = value as? HpkeKeyPairMessage {
+    } else if let value = value as? P256KeyOptionsMessage {
       super.writeByte(142)
+      super.writeValue(value.toList())
+    } else if let value = value as? HpkeKeyMessage {
+      super.writeByte(143)
       super.writeValue(value.toList())
     } else {
       super.writeValue(value)
@@ -1401,21 +1430,25 @@ class P256HardwareKeyHostApiSetup {
     }
   }
 }
-/// HPKE with X-Wing. The X25519 suite is implemented in Dart.
+/// HPKE (RFC 9180, base mode) for both suites. `aad` is not part of the channel:
+/// Kotlin has none, and the Swift adapter leaves it empty.
 ///
 /// Generated protocol from Pigeon that represents a handler of messages from Flutter.
-protocol HpkeXWingHostApi {
-  func isSupported() throws -> Bool
-  func generateKey() throws -> HpkeKeyPairMessage
-  func encrypt(recipientPublicKey: FlutterStandardTypedData, plainText: FlutterStandardTypedData, info: FlutterStandardTypedData) throws -> FlutterStandardTypedData
-  func decrypt(privateKey: FlutterStandardTypedData, publicKey: FlutterStandardTypedData, encrypted: FlutterStandardTypedData, info: FlutterStandardTypedData) throws -> FlutterStandardTypedData
+protocol HpkeHostApi {
+  func isSupported(suite: HpkeSuiteMessage) throws -> Bool
+  func generateKey(suite: HpkeSuiteMessage) throws -> HpkeKeyMessage
+  func encrypt(recipientPublicKey: FlutterStandardTypedData, plainText: FlutterStandardTypedData, info: FlutterStandardTypedData, suite: HpkeSuiteMessage) throws -> FlutterStandardTypedData
+  func decrypt(key: HpkeKeyMessage, encrypted: FlutterStandardTypedData, info: FlutterStandardTypedData) throws -> FlutterStandardTypedData
+  /// Lets the native side forget a key pair that will not be used again. Android
+  /// has nothing to forget.
+  func releaseKey(key: HpkeKeyMessage) throws
 }
 
 /// Generated setup class from Pigeon to handle messages through the `binaryMessenger`.
-class HpkeXWingHostApiSetup {
+class HpkeHostApiSetup {
   static var codec: FlutterStandardMessageCodec { MessagesPigeonCodec.shared }
-  /// Sets up an instance of `HpkeXWingHostApi` to handle messages through the `binaryMessenger`.
-  static func setUp(binaryMessenger: FlutterBinaryMessenger, api: HpkeXWingHostApi?, messageChannelSuffix: String = "") {
+  /// Sets up an instance of `HpkeHostApi` to handle messages through the `binaryMessenger`.
+  static func setUp(binaryMessenger: FlutterBinaryMessenger, api: HpkeHostApi?, messageChannelSuffix: String = "") {
     let channelSuffix = messageChannelSuffix.count > 0 ? ".\(messageChannelSuffix)" : ""
     #if os(iOS)
       let taskQueue = binaryMessenger.makeBackgroundTaskQueue?()
@@ -1423,12 +1456,14 @@ class HpkeXWingHostApiSetup {
       let taskQueue: FlutterTaskQueue? = nil
     #endif
     let isSupportedChannel = taskQueue == nil
-      ? FlutterBasicMessageChannel(name: "dev.flutter.pigeon.crypto_vault.HpkeXWingHostApi.isSupported\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
-      : FlutterBasicMessageChannel(name: "dev.flutter.pigeon.crypto_vault.HpkeXWingHostApi.isSupported\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec, taskQueue: taskQueue)
+      ? FlutterBasicMessageChannel(name: "dev.flutter.pigeon.crypto_vault.HpkeHostApi.isSupported\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+      : FlutterBasicMessageChannel(name: "dev.flutter.pigeon.crypto_vault.HpkeHostApi.isSupported\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec, taskQueue: taskQueue)
     if let api = api {
-      isSupportedChannel.setMessageHandler { _, reply in
+      isSupportedChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let suiteArg = args[0] as! HpkeSuiteMessage
         do {
-          let result = try api.isSupported()
+          let result = try api.isSupported(suite: suiteArg)
           reply(wrapResult(result))
         } catch {
           reply(wrapError(error))
@@ -1438,12 +1473,14 @@ class HpkeXWingHostApiSetup {
       isSupportedChannel.setMessageHandler(nil)
     }
     let generateKeyChannel = taskQueue == nil
-      ? FlutterBasicMessageChannel(name: "dev.flutter.pigeon.crypto_vault.HpkeXWingHostApi.generateKey\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
-      : FlutterBasicMessageChannel(name: "dev.flutter.pigeon.crypto_vault.HpkeXWingHostApi.generateKey\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec, taskQueue: taskQueue)
+      ? FlutterBasicMessageChannel(name: "dev.flutter.pigeon.crypto_vault.HpkeHostApi.generateKey\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+      : FlutterBasicMessageChannel(name: "dev.flutter.pigeon.crypto_vault.HpkeHostApi.generateKey\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec, taskQueue: taskQueue)
     if let api = api {
-      generateKeyChannel.setMessageHandler { _, reply in
+      generateKeyChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let suiteArg = args[0] as! HpkeSuiteMessage
         do {
-          let result = try api.generateKey()
+          let result = try api.generateKey(suite: suiteArg)
           reply(wrapResult(result))
         } catch {
           reply(wrapError(error))
@@ -1453,16 +1490,17 @@ class HpkeXWingHostApiSetup {
       generateKeyChannel.setMessageHandler(nil)
     }
     let encryptChannel = taskQueue == nil
-      ? FlutterBasicMessageChannel(name: "dev.flutter.pigeon.crypto_vault.HpkeXWingHostApi.encrypt\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
-      : FlutterBasicMessageChannel(name: "dev.flutter.pigeon.crypto_vault.HpkeXWingHostApi.encrypt\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec, taskQueue: taskQueue)
+      ? FlutterBasicMessageChannel(name: "dev.flutter.pigeon.crypto_vault.HpkeHostApi.encrypt\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+      : FlutterBasicMessageChannel(name: "dev.flutter.pigeon.crypto_vault.HpkeHostApi.encrypt\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec, taskQueue: taskQueue)
     if let api = api {
       encryptChannel.setMessageHandler { message, reply in
         let args = message as! [Any?]
         let recipientPublicKeyArg = args[0] as! FlutterStandardTypedData
         let plainTextArg = args[1] as! FlutterStandardTypedData
         let infoArg = args[2] as! FlutterStandardTypedData
+        let suiteArg = args[3] as! HpkeSuiteMessage
         do {
-          let result = try api.encrypt(recipientPublicKey: recipientPublicKeyArg, plainText: plainTextArg, info: infoArg)
+          let result = try api.encrypt(recipientPublicKey: recipientPublicKeyArg, plainText: plainTextArg, info: infoArg, suite: suiteArg)
           reply(wrapResult(result))
         } catch {
           reply(wrapError(error))
@@ -1472,17 +1510,16 @@ class HpkeXWingHostApiSetup {
       encryptChannel.setMessageHandler(nil)
     }
     let decryptChannel = taskQueue == nil
-      ? FlutterBasicMessageChannel(name: "dev.flutter.pigeon.crypto_vault.HpkeXWingHostApi.decrypt\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
-      : FlutterBasicMessageChannel(name: "dev.flutter.pigeon.crypto_vault.HpkeXWingHostApi.decrypt\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec, taskQueue: taskQueue)
+      ? FlutterBasicMessageChannel(name: "dev.flutter.pigeon.crypto_vault.HpkeHostApi.decrypt\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+      : FlutterBasicMessageChannel(name: "dev.flutter.pigeon.crypto_vault.HpkeHostApi.decrypt\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec, taskQueue: taskQueue)
     if let api = api {
       decryptChannel.setMessageHandler { message, reply in
         let args = message as! [Any?]
-        let privateKeyArg = args[0] as! FlutterStandardTypedData
-        let publicKeyArg = args[1] as! FlutterStandardTypedData
-        let encryptedArg = args[2] as! FlutterStandardTypedData
-        let infoArg = args[3] as! FlutterStandardTypedData
+        let keyArg = args[0] as! HpkeKeyMessage
+        let encryptedArg = args[1] as! FlutterStandardTypedData
+        let infoArg = args[2] as! FlutterStandardTypedData
         do {
-          let result = try api.decrypt(privateKey: privateKeyArg, publicKey: publicKeyArg, encrypted: encryptedArg, info: infoArg)
+          let result = try api.decrypt(key: keyArg, encrypted: encryptedArg, info: infoArg)
           reply(wrapResult(result))
         } catch {
           reply(wrapError(error))
@@ -1490,6 +1527,25 @@ class HpkeXWingHostApiSetup {
       }
     } else {
       decryptChannel.setMessageHandler(nil)
+    }
+    /// Lets the native side forget a key pair that will not be used again. Android
+    /// has nothing to forget.
+    let releaseKeyChannel = taskQueue == nil
+      ? FlutterBasicMessageChannel(name: "dev.flutter.pigeon.crypto_vault.HpkeHostApi.releaseKey\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+      : FlutterBasicMessageChannel(name: "dev.flutter.pigeon.crypto_vault.HpkeHostApi.releaseKey\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec, taskQueue: taskQueue)
+    if let api = api {
+      releaseKeyChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let keyArg = args[0] as! HpkeKeyMessage
+        do {
+          try api.releaseKey(key: keyArg)
+          reply(wrapResult(nil))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      releaseKeyChannel.setMessageHandler(nil)
     }
   }
 }

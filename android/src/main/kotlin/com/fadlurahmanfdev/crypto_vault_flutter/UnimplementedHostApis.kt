@@ -30,16 +30,6 @@ internal class RsaKeyStoreHostApiImpl : RsaKeyStoreHostApi {
     override fun deleteKey(alias: String) = unimplemented("deleteKey")
 }
 
-internal class HpkeXWingHostApiImpl : HpkeXWingHostApi {
-    override fun isSupported(): Boolean = false
-    override fun generateKey(): HpkeKeyPairMessage = unimplemented("generateKey")
-    override fun encrypt(recipientPublicKey: ByteArray, plainText: ByteArray, info: ByteArray): ByteArray =
-        unimplemented("encrypt")
-
-    override fun decrypt(privateKey: ByteArray, publicKey: ByteArray, encrypted: ByteArray, info: ByteArray): ByteArray =
-        unimplemented("decrypt")
-}
-
 internal class EcKeyStoreHostApiImpl : EcKeyStoreHostApi {
     override fun generateKey(alias: String, strongBoxBacked: Boolean, userAuthenticationValiditySeconds: Long?): ByteArray =
         unimplemented("generateKey")

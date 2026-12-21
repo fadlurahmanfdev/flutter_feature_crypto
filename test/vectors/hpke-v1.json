@@ -1,0 +1,45 @@
+{
+ "format": "CryptoVault HPKE vectors, version 1. All values are hex.",
+ "description": {
+  "rejectedPublicKeys": "Every entry MUST end in an error when it is used as the recipient public key of `encrypt`. The list is the one in ecdh-hkdf-v1.json.",
+  "open": "Not here. The plugin has no way to import a private key, so it cannot open a known answer. The native libraries run the known answers of the CFRG test-vector file in their own repositories (Vectors/hpke-v1.json in swift_feature_crypto)."
+ },
+ "rejectedPublicKeys": [
+  {
+   "name": "empty",
+   "publicKey": ""
+  },
+  {
+   "name": "31 bytes",
+   "publicKey": "de9edb7d7b7dc1b4d35b61c2ece435373f8343c85b78674dadfc7e146f882b"
+  },
+  {
+   "name": "33 bytes",
+   "publicKey": "de9edb7d7b7dc1b4d35b61c2ece435373f8343c85b78674dadfc7e146f882b4f00"
+  },
+  {
+   "name": "all zero",
+   "publicKey": "0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  {
+   "name": "order 1 (u = 1)",
+   "publicKey": "0100000000000000000000000000000000000000000000000000000000000000"
+  },
+  {
+   "name": "order 2 (u = p - 1)",
+   "publicKey": "ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f"
+  },
+  {
+   "name": "order 8, first",
+   "publicKey": "e0eb7a7c3b41b8ae1656e3faf19fc46ada098deb9c32b1fd866205165f49b800"
+  },
+  {
+   "name": "order 8, second",
+   "publicKey": "5f9c95bca3508c24b1d0b1559c83ef5b04445cc4581c8e86d8224eddd09f1157"
+  },
+  {
+   "name": "non-canonical zero (u = p)",
+   "publicKey": "edffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f"
+  }
+ ]
+}

@@ -258,36 +258,51 @@ abstract class P256HardwareKeyHostApi {
   void deleteKey(String alias);
 }
 
-class HpkeKeyPairMessage {
-  HpkeKeyPairMessage({required this.publicKey, required this.privateKey});
+enum HpkeSuiteMessage { x25519, xWing }
 
+/// A key pair as the adapters see it. Kotlin has the private key as bytes, so
+/// Android sends `privateKey` and no `handle`. Swift keeps the private key inside
+/// an object that cannot be exported, so iOS sends a `handle` and no
+/// `privateKey`. Each adapter reads its own field.
+class HpkeKeyMessage {
+  HpkeKeyMessage({
+    required this.suite,
+    required this.publicKey,
+    this.privateKey,
+    this.handle,
+  });
+
+  HpkeSuiteMessage suite;
   Uint8List publicKey;
-  Uint8List privateKey;
+  Uint8List? privateKey;
+  String? handle;
 }
 
-/// HPKE with X-Wing. The X25519 suite is implemented in Dart.
+/// HPKE (RFC 9180, base mode) for both suites. `aad` is not part of the channel:
+/// Kotlin has none, and the Swift adapter leaves it empty.
 @HostApi()
-abstract class HpkeXWingHostApi {
+abstract class HpkeHostApi {
   @TaskQueue(type: TaskQueueType.serialBackgroundThread)
-  bool isSupported();
+  bool isSupported(HpkeSuiteMessage suite);
 
   @TaskQueue(type: TaskQueueType.serialBackgroundThread)
-  HpkeKeyPairMessage generateKey();
+  HpkeKeyMessage generateKey(HpkeSuiteMessage suite);
 
   @TaskQueue(type: TaskQueueType.serialBackgroundThread)
   Uint8List encrypt(
     Uint8List recipientPublicKey,
     Uint8List plainText,
     Uint8List info,
+    HpkeSuiteMessage suite,
   );
 
   @TaskQueue(type: TaskQueueType.serialBackgroundThread)
-  Uint8List decrypt(
-    Uint8List privateKey,
-    Uint8List publicKey,
-    Uint8List encrypted,
-    Uint8List info,
-  );
+  Uint8List decrypt(HpkeKeyMessage key, Uint8List encrypted, Uint8List info);
+
+  /// Lets the native side forget a key pair that will not be used again. Android
+  /// has nothing to forget.
+  @TaskQueue(type: TaskQueueType.serialBackgroundThread)
+  void releaseKey(HpkeKeyMessage key);
 }
 
 @HostApi()

@@ -26,8 +26,9 @@ export 'src/config/crypto_vault_ed25519_android_key_options.dart'
     show CryptoVaultEd25519AndroidKeyOptions;
 export 'src/config/crypto_vault_ed25519_key_options.dart'
     show CryptoVaultEd25519KeyOptions;
-export 'src/hpke/crypto_vault_hpke.dart';
-export 'src/hpke/crypto_vault_hpke_suite.dart';
+export 'src/api/crypto_vault_hpke.dart' show CryptoVaultHpke;
+export 'src/config/crypto_vault_hpke_suite.dart' show CryptoVaultHpkeSuite;
+export 'src/model/crypto_vault_hpke_key_pair.dart' show CryptoVaultHpkeKeyPair;
 export 'src/key_manager/crypto_vault_key_manager.dart';
 export 'src/rsa/crypto_vault_rsa.dart';
 export 'src/rsa/crypto_vault_rsa_encryption_padding.dart';
