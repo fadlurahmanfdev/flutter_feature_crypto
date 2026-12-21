@@ -51,7 +51,9 @@ import 'package:crypto_vault/crypto_vault.dart';
 lib/
   crypto_vault.dart          # public exports only
   src/
-    aes/                     # AES, software and hardware keys
+    api/                     # classes you call (AES so far)
+    config/                  # options you pass in (AES so far)
+    internal/                # implementations, never exported (AES so far)
     rsa/                     # RSA encryption and signing
     ed25519/                 # Ed25519 signing
     ec/                      # EC P-256 signing, encryption and key agreement

@@ -2,10 +2,10 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:crypto_vault/crypto_vault.dart';
-import 'package:crypto_vault/src/aes/crypto_vault_aes_default.dart';
+import 'package:crypto_vault/src/internal/crypto_vault_aes_default.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'crypto_vault_test_helpers.dart';
+import '../crypto_vault_test_helpers.dart';
 
 void main() {
   final aes = CryptoVaultAesDefault();

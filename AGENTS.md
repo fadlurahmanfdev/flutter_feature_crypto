@@ -159,7 +159,7 @@ Any hit in adapter code needs a reason in the PR, or a fix.
 - Every public API throws `CryptoVaultException` with a `CryptoVaultErrorCode`. Wrap every native call with `platformCall` in `lib/src/platform`.
 - Put tunable settings in option classes with defaults for platform settings only (StrongBox, biometry), so a parameter can be added without breaking callers. Never default a contract value.
 - Prefer `final` fields, immutable models and `const` constructors. Keep files small and focused.
-- Layout follows the `flutter-plugin` skill: `lib/src/{api,model,exception,config,internal}`, generated Dart under `internal`, `test/` mirrors `lib/src`. The current tree predates it, see D8.
+- Layout follows the `flutter-plugin` skill: `lib/src/{api,model,exception,config,internal}`, generated Dart under `internal`, `test/` mirrors `lib/src`. AES follows it already (`api`, `config`, `internal`). The other schemes still use `lib/src/<scheme>/` until Phase 0, see D8.
 - Every public function has `///` documentation, split into "What this does (flow)" and "What your app decides (contract)".
 
 ## Both halves, any party

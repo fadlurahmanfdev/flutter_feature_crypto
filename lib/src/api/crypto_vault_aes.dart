@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-import 'package:crypto_vault/src/aes/crypto_vault_aes_default.dart';
+import 'package:crypto_vault/src/internal/crypto_vault_aes_default.dart';
 
 /// AES-256-GCM with a key held by your code. Works on every platform.
 ///
