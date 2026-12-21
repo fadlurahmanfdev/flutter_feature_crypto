@@ -21,10 +21,12 @@ Flutter cryptography library for AES, RSA, EC P-256, Ed25519, X25519 and HPKE. K
 | RSA, key store key (`CryptoVaultRsaKeyStore`) | ✅ Android 7.0+ (API 24) | ❌ throws `UnimplementedError` | ❌ |
 | Ed25519, software key (`CryptoVaultEd25519`) | ✅ | ✅ | ✅ pure Dart |
 | Ed25519, hardware key (`CryptoVaultEd25519HardwareKey`) | ✅ Android 13+ (API 33) | ✅ iOS 16+, on a device with a Secure Enclave | ❌ |
-| EC P-256, software key (`CryptoVaultEc`) | ✅ | ✅ | ✅ pure Dart |
-| EC P-256, key store key (`CryptoVaultEcKeyStore`) | ✅ Android 7.0+; key agreement 12+ | ❌ throws `UnimplementedError` | ❌ |
+| EC P-256 signing, software key (`CryptoVaultEc`) | ✅ | ✅ | ✅ pure Dart |
+| EC P-256 signing, key store key (`CryptoVaultEcKeyStore`) | ✅ Android 7.0+ | ❌ throws `UnimplementedError` | ❌ |
+| P-256 key agreement, software key (`CryptoVaultP256`) | ✅ | ✅ | ✅ pure Dart |
+| P-256 key agreement, hardware key (`CryptoVaultP256HardwareKey`) | ✅ Android 12+ (API 31), StrongBox only | ✅ iOS 16+, on a device with a Secure Enclave | ❌ |
 | X25519, software key (`CryptoVaultX25519`) | ✅ | ✅ | ✅ pure Dart |
-| X25519, key store key (`CryptoVaultX25519KeyStore`) | ✅ Android 13+ (API 33) | ❌ throws `UnimplementedError` | ❌ |
+| X25519, Android key store key (`CryptoVaultX25519AndroidKeyStore`) | ✅ Android 13+ (API 33) | ❌ throws `algorithmNotSupported` | ❌ |
 | HPKE X25519 (`CryptoVaultHpke`) | ✅ | ✅ | ✅ pure Dart |
 | HPKE X-Wing (`CryptoVaultHpke`) | ✅ Android 17, or 12+ with SDK extension 22 | ❌ not supported | ❌ |
 
@@ -56,7 +58,6 @@ lib/
     internal/                # implementations, never exported (AES so far)
     rsa/                     # RSA encryption and signing
     ec/                      # EC P-256 signing, encryption and key agreement
-    x25519/                  # X25519 key agreement
     hpke/                    # hybrid public key encryption
     key_manager/             # key store operations for any algorithm
     common/                  # shared public types
@@ -80,7 +81,9 @@ final ed25519HardwareKey = CryptoVaultEd25519HardwareKey();
 final ec = CryptoVaultEc();
 final ecKeyStore = CryptoVaultEcKeyStore();
 final x25519 = CryptoVaultX25519();
-final x25519KeyStore = CryptoVaultX25519KeyStore();
+final x25519KeyStore = CryptoVaultX25519AndroidKeyStore();
+final p256 = CryptoVaultP256();
+final p256HardwareKey = CryptoVaultP256HardwareKey();
 final hpke = CryptoVaultHpke();
 ```
 
@@ -91,9 +94,9 @@ final hpke = CryptoVaultHpke();
 | Encrypt your own data | AES |
 | Encrypt to someone's public key | HPKE |
 | Prove who sent something | Ed25519, or EC P-256 / RSA for systems that need them |
-| Agree on a session key with a peer | X25519, or EC P-256 |
+| Agree on a session key with a peer | X25519, or P-256 |
 
-Use a key store key for anything long-lived on Android. The EC code in pure Dart is not constant time, so prefer `CryptoVaultEcKeyStore` for long-lived EC keys.
+Use a key store key for anything long-lived on Android. The EC code in pure Dart is not constant time, so prefer `CryptoVaultEcKeyStore` for long-lived EC signing keys and `CryptoVaultP256HardwareKey` for long-lived P-256 agreement keys.
 
 ## AES
 
@@ -427,40 +430,110 @@ X-Wing combines X25519 with ML-KEM-768 and is still an IETF draft. Check `await 
 
 The example app has a "full flow" that writes HPKE out step by step: [hpke_example.dart](example/lib/examples/hpke_example.dart).
 
-## X25519
+## Key agreement (X25519 and P-256)
 
-Two parties agree on the same key. Private and public keys are 32 bytes. X25519 does not prove who a public key belongs to, so get it from a source you trust or verify a signature on it.
+Two parties agree on the same AES key. Each side passes its own private key and the other side's public key. The result is a 32-byte AES-256 key made with HKDF-SHA256. The raw shared secret never leaves the library.
 
-### Software key
+Agreement does not prove who a public key belongs to. Get the peer key from a source you trust, or check a signature on it. The plugin adds nothing to `salt` and `info`. Your app decides both, and both sides must pass the same bytes. A good `info` names the protocol and its version, the purpose of the key, both public keys in a fixed order and the identifiers of both parties. Use one purpose per key, so a key is never used for two jobs. `salt` is required and may be empty, which HKDF treats as 32 zero bytes. `info` may be empty. The example app shows a full layout: [ecdh_contract.dart](example/lib/domain/contract/ecdh_contract.dart).
+
+A derived key is plain bytes in Dart memory, and Dart cannot erase it. The same holds for software private keys.
+
+### X25519, software key
+
+Keys are raw 32-byte values.
 
 ```dart
 final x25519 = CryptoVaultX25519();
-final info = utf8.encode('com.example.chat/v1/session-key');
 
 final mine = await x25519.generateKey(); // send mine.publicKeyBytes to the peer
 final key = await x25519.deriveAesKey(
   privateKey: mine.privateKeyBytes,
   peerPublicKey: peerPublicKey,
   info: info,
+  salt: salt,
 );
 ```
 
-`deriveAesKey` runs HKDF-SHA256 over the shared secret and returns a 32-byte AES key. `info` is required, and both sides pass the same `info` and optional `salt`. `generateSharedSecret` returns the raw secret if a protocol needs it; do not use it as a key.
+A peer key that is not 32 bytes, and a peer key that gives an all-zero secret, throw `invalidKey`.
 
-### Key store key (Android 13+)
+### X25519, Android key store key (Android 13+)
+
+The key lives in Android Keystore and never leaves it. StrongBox cannot hold X25519 keys. The Swift library has no X25519 key that stays between launches, so on iOS every call throws `algorithmNotSupported`. Use `CryptoVaultX25519` there.
 
 ```dart
-final keyStore = CryptoVaultX25519KeyStore();
+final keyStore = CryptoVaultX25519AndroidKeyStore();
 
+// keyAlreadyExists if the alias is taken. Returns the 32-byte public key.
 final publicKey = await keyStore.generateKey('session');
 final key = await keyStore.deriveAesKey(
   alias: 'session',
   peerPublicKey: peerPublicKey,
   info: info,
+  salt: salt,
+);
+
+await keyStore.getPublicKey('session');
+await keyStore.isKeyExist('session');
+await keyStore.deleteKey('session');
+```
+
+`generateKey` never replaces a key. Call `deleteKey` first. The options are `unlockedDeviceRequired` and `userAuthenticationValiditySeconds`, and a field you leave out uses the default of the Android library.
+
+### P-256, software key
+
+Public keys are X.509 DER (91 bytes). Private keys are PKCS#8 DER.
+
+```dart
+final p256 = CryptoVaultP256();
+
+final mine = await p256.generateKey();
+final key = await p256.deriveAesKey(
+  privateKey: mine.privateKeyBytes,
+  peerPublicKey: peerPublicKey,
+  info: info,
+  salt: salt,
 );
 ```
 
-## EC P-256
+The class accepts only the exact 91-byte form. A key with trailing bytes, another curve, a compressed or hybrid point, or a point off the curve throws `invalidKey`.
+
+### P-256, hardware key (Android 12+ and iOS)
+
+`CryptoVaultP256HardwareKey` keeps the private key in secure hardware. You refer to it by an alias. It has no software fallback.
+
+- Android: the app chooses `hardwareLevel` in `CryptoVaultP256AndroidKeyOptions`, and the field is required. `strongBox` asks for StrongBox, and a device without it throws `strongBoxNotSupported`. `trustedEnvironment` throws `algorithmNotSupported` until the Android library can enforce it. Key agreement in StrongBox is not tested on a device yet, so a StrongBox that cannot do it may report `unknown`.
+- iOS: the key is in the Secure Enclave. A device without one throws `algorithmNotSupported`.
+
+```dart
+final hardwareKey = CryptoVaultP256HardwareKey();
+
+// keyAlreadyExists if the alias is taken. Returns the 91-byte public key.
+final publicKey = await hardwareKey.generateKey(
+  'session',
+  options: const CryptoVaultP256KeyOptions(
+    android: CryptoVaultP256AndroidKeyOptions(
+      hardwareLevel: CryptoVaultAndroidHardwareLevel.strongBox,
+    ),
+  ),
+);
+
+final key = await hardwareKey.deriveAesKey(
+  alias: 'session',
+  peerPublicKey: peerPublicKey,
+  info: info,
+  salt: salt,
+);
+
+await hardwareKey.getPublicKey('session');
+await hardwareKey.isKeyExist('session');
+await hardwareKey.deleteKey('session');
+```
+
+`generateKey` never replaces a key. Keys do not survive an app reinstall or a device restore, and then `deriveAesKey` throws `keyPermanentlyInvalidated`. A peer key that is not valid throws `invalidKey`.
+
+Peer key forms differ a little. The Android library accepts only the 91-byte X.509 form. The Swift library also accepts the 65-byte point, and the plugin adds no check. Always send the 91-byte form, so a key that works on iOS works on Android. Inside `info`, put the public keys in one form on both sides. The example app uses the raw 32 bytes for X25519 and the 65-byte point for P-256.
+
+## EC P-256 signing
 
 Public keys are X.509 DER, private keys PKCS#8 DER, signatures DER-encoded ECDSA with SHA-256.
 
@@ -476,26 +549,7 @@ final verified = await ec.verify(
   data: data,
   signature: signature,
 );
-
-// Encrypt to a public key (ECIES).
-final encrypted = await ec.encrypt(
-  publicKey: keyPair.publicKeyBytes,
-  plainText: data,
-);
-final decrypted = await ec.decrypt(
-  privateKey: keyPair.privateKeyBytes,
-  encrypted: encrypted,
-);
-
-// Agree on a key with a peer.
-final key = await ec.deriveAesKey(
-  privateKey: keyPair.privateKeyBytes,
-  peerPublicKey: peerPublicKey,
-  info: utf8.encode('com.example.chat/v1/session-key'),
-);
 ```
-
-The ECIES payload is `[4-byte big-endian length][ephemeral public key][12-byte IV][ciphertext and tag]`, the same as in kotlin_feature_crypto.
 
 ### Key store key (Android)
 
@@ -507,13 +561,6 @@ final publicKey = await keyStore.generateKey(
   options: const CryptoVaultEcKeyOptions(strongBoxBacked: false),
 );
 final signature = await keyStore.sign(alias: 'identity', data: data);
-
-// Android 12+ (API 31).
-final key = await keyStore.deriveAesKey(
-  alias: 'identity',
-  peerPublicKey: peerPublicKey,
-  info: info,
-);
 ```
 
 ## Errors
@@ -529,7 +576,7 @@ final key = await keyStore.deriveAesKey(
 | `invalidArgument` | Another argument is out of range, or the input is malformed |
 | `keyPermanentlyInvalidated` | The key is lost, for example the iOS wrapping key is gone. Generate the key again |
 | `userNotAuthenticated` | Authenticate the user first |
-| `integrityCheckFailed` | Encrypted data was changed, or the key or `info` is wrong |
+| `integrityCheckFailed` | Encrypted data was changed, or the key, `aad` or `info` is wrong |
 | `keyAlreadyExists` | The alias already holds a key. Delete it first |
 | `keyTypeMismatch` | The alias holds another type of key |
 | `keyNotFound` | Nothing is stored under the alias |
@@ -554,11 +601,17 @@ final key = await keyStore.deriveAesKey(
 | `CryptoVaultEd25519` | Ed25519 with a software key |
 | `CryptoVaultEd25519HardwareKey` | Ed25519 with a hardware key |
 | `CryptoVaultEd25519KeyOptions` | Hardware key options |
-| `CryptoVaultEc` | EC P-256 with a software key |
-| `CryptoVaultEcKeyStore` | EC P-256 with a key store key |
+| `CryptoVaultEc` | EC P-256 signing with a software key |
+| `CryptoVaultEcKeyStore` | EC P-256 signing with a key store key |
 | `CryptoVaultEcKeyOptions` | Key store key options |
-| `CryptoVaultX25519` | X25519 with a software key |
-| `CryptoVaultX25519KeyStore` | X25519 with a key store key |
+| `CryptoVaultX25519` | X25519 key agreement with a software key |
+| `CryptoVaultX25519AndroidKeyStore` | X25519 key agreement with an Android key store key |
+| `CryptoVaultX25519AndroidKeyOptions` | Android key store key options |
+| `CryptoVaultP256` | P-256 key agreement with a software key |
+| `CryptoVaultP256HardwareKey` | P-256 key agreement with a hardware key |
+| `CryptoVaultP256KeyOptions` | Hardware key options |
+| `CryptoVaultP256AndroidKeyOptions` | Android hardware key options |
+| `CryptoVaultAndroidHardwareLevel` | `strongBox` or `trustedEnvironment` |
 | `CryptoVaultHpke` | Encrypt to a public key |
 | `CryptoVaultHpkeSuite` | X25519 or X-Wing |
 | `CryptoVaultException` | Domain errors |
@@ -610,9 +663,11 @@ final privateKey = base64.decode(oldPrivateKey).sublist(0, 32);
 - `CryptoVaultEc` was X25519 and is now `CryptoVaultX25519`; `CryptoVaultEc` now means EC P-256. `CryptoKey` is removed. 0.x X25519 keys still work after decoding them:
 
 ```dart
-final secret = await CryptoVaultX25519().generateSharedSecret(
+final key = await CryptoVaultX25519().deriveAesKey(
   privateKey: base64.decode(oldPrivateKey),
   peerPublicKey: base64.decode(oldPeerPublicKey),
+  info: info,
+  salt: salt,
 );
 ```
 

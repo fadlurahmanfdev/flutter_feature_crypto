@@ -38,18 +38,6 @@ class FakeEcApi extends Fake implements EcKeyStoreHostApi {
       _answer(['getPublicKey', alias], Uint8List.fromList([2]));
 
   @override
-  Future<Uint8List> deriveAesKey(
-    String alias,
-    Uint8List peerPublicKey,
-    Uint8List info,
-    Uint8List salt,
-  ) =>
-      _answer(
-        ['deriveAesKey', alias, peerPublicKey, info, salt],
-        Uint8List.fromList([3]),
-      );
-
-  @override
   Future<Uint8List> sign(String alias, Uint8List data) =>
       _answer(['sign', alias, data], Uint8List.fromList([4]));
 
@@ -91,11 +79,6 @@ void main() {
       true,
     );
     expect(await keyStore.getPublicKey('a'), [2]);
-    expect(
-      await keyStore.deriveAesKey(alias: 'a', peerPublicKey: data, info: data),
-      [3],
-    );
-    expect(api.lastCall, ['deriveAesKey', 'a', data, data, <int>[]]);
     expect(await keyStore.isKeyExist('a'), true);
     await keyStore.deleteKey('a');
     expect(api.lastCall, ['deleteKey', 'a']);

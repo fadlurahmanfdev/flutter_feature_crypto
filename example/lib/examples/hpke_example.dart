@@ -9,6 +9,18 @@ import 'package:flutter/foundation.dart' show listEquals;
 const _message = 'Passw0rd!';
 const _info = 'com.fadlurahmanfdev.example/v1/message';
 
+/// The raw X25519 secret. The plugin never returns it, because it is not a key.
+/// HPKE needs it for its key schedule, so this example takes it from the
+/// `cryptography` package.
+Future<Uint8List> _sharedSecret(Uint8List privateKey, Uint8List peer) async {
+  final algorithm = X25519();
+  final secret = await algorithm.sharedSecretKey(
+    keyPair: await algorithm.newKeyPairFromSeed(privateKey),
+    remotePublicKey: SimplePublicKey(peer, type: KeyPairType.x25519),
+  );
+  return Uint8List.fromList(await secret.extractBytes());
+}
+
 /// HPKE (RFC 9180) written out step by step, with X25519, HKDF-SHA256 and
 /// AES-256-GCM. In a real app, call `CryptoVaultHpke` as in [hpkeX25519Example]: it
 /// does all of this for you.
@@ -30,13 +42,13 @@ Future<void> hpkeFullFlowExample(ExampleLog out) async {
 
   // 2. Shared secret. Each side uses its own private key and the other's
   //    public key, and both get the same 32 bytes.
-  final senderSecret = await x25519.generateSharedSecret(
-    privateKey: ephemeral.privateKeyBytes,
-    peerPublicKey: recipient.publicKeyBytes,
+  final senderSecret = await _sharedSecret(
+    ephemeral.privateKeyBytes,
+    recipient.publicKeyBytes,
   );
-  final recipientSecret = await x25519.generateSharedSecret(
-    privateKey: recipient.privateKeyBytes,
-    peerPublicKey: ephemeral.publicKeyBytes,
+  final recipientSecret = await _sharedSecret(
+    recipient.privateKeyBytes,
+    ephemeral.publicKeyBytes,
   );
   out.bytes('2. Sender shared secret', senderSecret);
   out.bytes('2. Recipient shared secret', recipientSecret);

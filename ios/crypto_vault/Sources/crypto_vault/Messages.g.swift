@@ -470,6 +470,133 @@ struct Ed25519KeyOptionsMessage: Hashable, CustomStringConvertible {
   }
 }
 
+/// Kotlin refuses StrongBox for X25519, so it is not a field. X25519 by alias
+/// exists on Android only.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct AndroidX25519KeyOptionsMessage: Hashable, CustomStringConvertible {
+  var unlockedDeviceRequired: Bool? = nil
+  var userAuthenticationValiditySeconds: Int64? = nil
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> AndroidX25519KeyOptionsMessage? {
+    let unlockedDeviceRequired: Bool? = nilOrValue(pigeonVar_list[0])
+    let userAuthenticationValiditySeconds: Int64? = nilOrValue(pigeonVar_list[1])
+
+    return AndroidX25519KeyOptionsMessage(
+      unlockedDeviceRequired: unlockedDeviceRequired,
+      userAuthenticationValiditySeconds: userAuthenticationValiditySeconds
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      unlockedDeviceRequired,
+      userAuthenticationValiditySeconds,
+    ]
+  }
+  static func == (lhs: AndroidX25519KeyOptionsMessage, rhs: AndroidX25519KeyOptionsMessage) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.unlockedDeviceRequired, rhs.unlockedDeviceRequired) && MessagesPigeonInternal.deepEquals(lhs.userAuthenticationValiditySeconds, rhs.userAuthenticationValiditySeconds)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("AndroidX25519KeyOptionsMessage")
+    MessagesPigeonInternal.deepHash(value: unlockedDeviceRequired, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: userAuthenticationValiditySeconds, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "AndroidX25519KeyOptionsMessage(unlockedDeviceRequired: \(String(describing: unlockedDeviceRequired)), userAuthenticationValiditySeconds: \(String(describing: userAuthenticationValiditySeconds)))"
+  }
+}
+
+/// The Dart class maps `hardwareLevel` to `strongBoxBacked`. `trustedEnvironment`
+/// never reaches native code, because Kotlin cannot enforce it yet (D12). iOS
+/// has no setting that the app can set, so there is no iOS message.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct AndroidP256KeyOptionsMessage: Hashable, CustomStringConvertible {
+  var strongBoxBacked: Bool
+  var unlockedDeviceRequired: Bool? = nil
+  var userAuthenticationValiditySeconds: Int64? = nil
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> AndroidP256KeyOptionsMessage? {
+    let strongBoxBacked = pigeonVar_list[0] as! Bool
+    let unlockedDeviceRequired: Bool? = nilOrValue(pigeonVar_list[1])
+    let userAuthenticationValiditySeconds: Int64? = nilOrValue(pigeonVar_list[2])
+
+    return AndroidP256KeyOptionsMessage(
+      strongBoxBacked: strongBoxBacked,
+      unlockedDeviceRequired: unlockedDeviceRequired,
+      userAuthenticationValiditySeconds: userAuthenticationValiditySeconds
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      strongBoxBacked,
+      unlockedDeviceRequired,
+      userAuthenticationValiditySeconds,
+    ]
+  }
+  static func == (lhs: AndroidP256KeyOptionsMessage, rhs: AndroidP256KeyOptionsMessage) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.strongBoxBacked, rhs.strongBoxBacked) && MessagesPigeonInternal.deepEquals(lhs.unlockedDeviceRequired, rhs.unlockedDeviceRequired) && MessagesPigeonInternal.deepEquals(lhs.userAuthenticationValiditySeconds, rhs.userAuthenticationValiditySeconds)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("AndroidP256KeyOptionsMessage")
+    MessagesPigeonInternal.deepHash(value: strongBoxBacked, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: unlockedDeviceRequired, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: userAuthenticationValiditySeconds, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "AndroidP256KeyOptionsMessage(strongBoxBacked: \(String(describing: strongBoxBacked)), unlockedDeviceRequired: \(String(describing: unlockedDeviceRequired)), userAuthenticationValiditySeconds: \(String(describing: userAuthenticationValiditySeconds)))"
+  }
+}
+
+/// Generated class from Pigeon that represents data sent in messages.
+struct P256KeyOptionsMessage: Hashable, CustomStringConvertible {
+  var android: AndroidP256KeyOptionsMessage
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> P256KeyOptionsMessage? {
+    let android = pigeonVar_list[0] as! AndroidP256KeyOptionsMessage
+
+    return P256KeyOptionsMessage(
+      android: android
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      android
+    ]
+  }
+  static func == (lhs: P256KeyOptionsMessage, rhs: P256KeyOptionsMessage) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.android, rhs.android)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("P256KeyOptionsMessage")
+    MessagesPigeonInternal.deepHash(value: android, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "P256KeyOptionsMessage(android: \(String(describing: android)))"
+  }
+}
+
 /// Generated class from Pigeon that represents data sent in messages.
 struct HpkeKeyPairMessage: Hashable, CustomStringConvertible {
   var publicKey: FlutterStandardTypedData
@@ -550,6 +677,12 @@ private class MessagesPigeonCodecReader: FlutterStandardReader {
     case 138:
       return Ed25519KeyOptionsMessage.fromList(self.readValue() as! [Any?])
     case 139:
+      return AndroidX25519KeyOptionsMessage.fromList(self.readValue() as! [Any?])
+    case 140:
+      return AndroidP256KeyOptionsMessage.fromList(self.readValue() as! [Any?])
+    case 141:
+      return P256KeyOptionsMessage.fromList(self.readValue() as! [Any?])
+    case 142:
       return HpkeKeyPairMessage.fromList(self.readValue() as! [Any?])
     default:
       return super.readValue(ofType: type)
@@ -589,8 +722,17 @@ private class MessagesPigeonCodecWriter: FlutterStandardWriter {
     } else if let value = value as? Ed25519KeyOptionsMessage {
       super.writeByte(138)
       super.writeValue(value.toList())
-    } else if let value = value as? HpkeKeyPairMessage {
+    } else if let value = value as? AndroidX25519KeyOptionsMessage {
       super.writeByte(139)
+      super.writeValue(value.toList())
+    } else if let value = value as? AndroidP256KeyOptionsMessage {
+      super.writeByte(140)
+      super.writeValue(value.toList())
+    } else if let value = value as? P256KeyOptionsMessage {
+      super.writeByte(141)
+      super.writeValue(value.toList())
+    } else if let value = value as? HpkeKeyPairMessage {
+      super.writeByte(142)
       super.writeValue(value.toList())
     } else {
       super.writeValue(value)
@@ -1038,8 +1180,8 @@ class Ed25519HardwareKeyHostApiSetup {
   }
 }
 /// Generated protocol from Pigeon that represents a handler of messages from Flutter.
-protocol X25519KeyStoreHostApi {
-  func generateKey(alias: String, userAuthenticationValiditySeconds: Int64?) throws -> FlutterStandardTypedData
+protocol X25519AndroidKeyStoreHostApi {
+  func generateKey(alias: String, options: AndroidX25519KeyOptionsMessage) throws -> FlutterStandardTypedData
   func getPublicKey(alias: String) throws -> FlutterStandardTypedData
   func deriveAesKey(alias: String, peerPublicKey: FlutterStandardTypedData, info: FlutterStandardTypedData, salt: FlutterStandardTypedData) throws -> FlutterStandardTypedData
   func isKeyExist(alias: String) throws -> Bool
@@ -1047,10 +1189,10 @@ protocol X25519KeyStoreHostApi {
 }
 
 /// Generated setup class from Pigeon to handle messages through the `binaryMessenger`.
-class X25519KeyStoreHostApiSetup {
+class X25519AndroidKeyStoreHostApiSetup {
   static var codec: FlutterStandardMessageCodec { MessagesPigeonCodec.shared }
-  /// Sets up an instance of `X25519KeyStoreHostApi` to handle messages through the `binaryMessenger`.
-  static func setUp(binaryMessenger: FlutterBinaryMessenger, api: X25519KeyStoreHostApi?, messageChannelSuffix: String = "") {
+  /// Sets up an instance of `X25519AndroidKeyStoreHostApi` to handle messages through the `binaryMessenger`.
+  static func setUp(binaryMessenger: FlutterBinaryMessenger, api: X25519AndroidKeyStoreHostApi?, messageChannelSuffix: String = "") {
     let channelSuffix = messageChannelSuffix.count > 0 ? ".\(messageChannelSuffix)" : ""
     #if os(iOS)
       let taskQueue = binaryMessenger.makeBackgroundTaskQueue?()
@@ -1058,15 +1200,15 @@ class X25519KeyStoreHostApiSetup {
       let taskQueue: FlutterTaskQueue? = nil
     #endif
     let generateKeyChannel = taskQueue == nil
-      ? FlutterBasicMessageChannel(name: "dev.flutter.pigeon.crypto_vault.X25519KeyStoreHostApi.generateKey\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
-      : FlutterBasicMessageChannel(name: "dev.flutter.pigeon.crypto_vault.X25519KeyStoreHostApi.generateKey\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec, taskQueue: taskQueue)
+      ? FlutterBasicMessageChannel(name: "dev.flutter.pigeon.crypto_vault.X25519AndroidKeyStoreHostApi.generateKey\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+      : FlutterBasicMessageChannel(name: "dev.flutter.pigeon.crypto_vault.X25519AndroidKeyStoreHostApi.generateKey\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec, taskQueue: taskQueue)
     if let api = api {
       generateKeyChannel.setMessageHandler { message, reply in
         let args = message as! [Any?]
         let aliasArg = args[0] as! String
-        let userAuthenticationValiditySecondsArg: Int64? = nilOrValue(args[1])
+        let optionsArg = args[1] as! AndroidX25519KeyOptionsMessage
         do {
-          let result = try api.generateKey(alias: aliasArg, userAuthenticationValiditySeconds: userAuthenticationValiditySecondsArg)
+          let result = try api.generateKey(alias: aliasArg, options: optionsArg)
           reply(wrapResult(result))
         } catch {
           reply(wrapError(error))
@@ -1076,8 +1218,8 @@ class X25519KeyStoreHostApiSetup {
       generateKeyChannel.setMessageHandler(nil)
     }
     let getPublicKeyChannel = taskQueue == nil
-      ? FlutterBasicMessageChannel(name: "dev.flutter.pigeon.crypto_vault.X25519KeyStoreHostApi.getPublicKey\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
-      : FlutterBasicMessageChannel(name: "dev.flutter.pigeon.crypto_vault.X25519KeyStoreHostApi.getPublicKey\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec, taskQueue: taskQueue)
+      ? FlutterBasicMessageChannel(name: "dev.flutter.pigeon.crypto_vault.X25519AndroidKeyStoreHostApi.getPublicKey\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+      : FlutterBasicMessageChannel(name: "dev.flutter.pigeon.crypto_vault.X25519AndroidKeyStoreHostApi.getPublicKey\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec, taskQueue: taskQueue)
     if let api = api {
       getPublicKeyChannel.setMessageHandler { message, reply in
         let args = message as! [Any?]
@@ -1093,8 +1235,8 @@ class X25519KeyStoreHostApiSetup {
       getPublicKeyChannel.setMessageHandler(nil)
     }
     let deriveAesKeyChannel = taskQueue == nil
-      ? FlutterBasicMessageChannel(name: "dev.flutter.pigeon.crypto_vault.X25519KeyStoreHostApi.deriveAesKey\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
-      : FlutterBasicMessageChannel(name: "dev.flutter.pigeon.crypto_vault.X25519KeyStoreHostApi.deriveAesKey\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec, taskQueue: taskQueue)
+      ? FlutterBasicMessageChannel(name: "dev.flutter.pigeon.crypto_vault.X25519AndroidKeyStoreHostApi.deriveAesKey\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+      : FlutterBasicMessageChannel(name: "dev.flutter.pigeon.crypto_vault.X25519AndroidKeyStoreHostApi.deriveAesKey\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec, taskQueue: taskQueue)
     if let api = api {
       deriveAesKeyChannel.setMessageHandler { message, reply in
         let args = message as! [Any?]
@@ -1113,8 +1255,8 @@ class X25519KeyStoreHostApiSetup {
       deriveAesKeyChannel.setMessageHandler(nil)
     }
     let isKeyExistChannel = taskQueue == nil
-      ? FlutterBasicMessageChannel(name: "dev.flutter.pigeon.crypto_vault.X25519KeyStoreHostApi.isKeyExist\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
-      : FlutterBasicMessageChannel(name: "dev.flutter.pigeon.crypto_vault.X25519KeyStoreHostApi.isKeyExist\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec, taskQueue: taskQueue)
+      ? FlutterBasicMessageChannel(name: "dev.flutter.pigeon.crypto_vault.X25519AndroidKeyStoreHostApi.isKeyExist\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+      : FlutterBasicMessageChannel(name: "dev.flutter.pigeon.crypto_vault.X25519AndroidKeyStoreHostApi.isKeyExist\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec, taskQueue: taskQueue)
     if let api = api {
       isKeyExistChannel.setMessageHandler { message, reply in
         let args = message as! [Any?]
@@ -1130,8 +1272,119 @@ class X25519KeyStoreHostApiSetup {
       isKeyExistChannel.setMessageHandler(nil)
     }
     let deleteKeyChannel = taskQueue == nil
-      ? FlutterBasicMessageChannel(name: "dev.flutter.pigeon.crypto_vault.X25519KeyStoreHostApi.deleteKey\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
-      : FlutterBasicMessageChannel(name: "dev.flutter.pigeon.crypto_vault.X25519KeyStoreHostApi.deleteKey\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec, taskQueue: taskQueue)
+      ? FlutterBasicMessageChannel(name: "dev.flutter.pigeon.crypto_vault.X25519AndroidKeyStoreHostApi.deleteKey\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+      : FlutterBasicMessageChannel(name: "dev.flutter.pigeon.crypto_vault.X25519AndroidKeyStoreHostApi.deleteKey\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec, taskQueue: taskQueue)
+    if let api = api {
+      deleteKeyChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let aliasArg = args[0] as! String
+        do {
+          try api.deleteKey(alias: aliasArg)
+          reply(wrapResult(nil))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      deleteKeyChannel.setMessageHandler(nil)
+    }
+  }
+}
+/// Generated protocol from Pigeon that represents a handler of messages from Flutter.
+protocol P256HardwareKeyHostApi {
+  func generateKey(alias: String, options: P256KeyOptionsMessage) throws -> FlutterStandardTypedData
+  func getPublicKey(alias: String) throws -> FlutterStandardTypedData
+  func deriveAesKey(alias: String, peerPublicKey: FlutterStandardTypedData, info: FlutterStandardTypedData, salt: FlutterStandardTypedData) throws -> FlutterStandardTypedData
+  func isKeyExist(alias: String) throws -> Bool
+  func deleteKey(alias: String) throws
+}
+
+/// Generated setup class from Pigeon to handle messages through the `binaryMessenger`.
+class P256HardwareKeyHostApiSetup {
+  static var codec: FlutterStandardMessageCodec { MessagesPigeonCodec.shared }
+  /// Sets up an instance of `P256HardwareKeyHostApi` to handle messages through the `binaryMessenger`.
+  static func setUp(binaryMessenger: FlutterBinaryMessenger, api: P256HardwareKeyHostApi?, messageChannelSuffix: String = "") {
+    let channelSuffix = messageChannelSuffix.count > 0 ? ".\(messageChannelSuffix)" : ""
+    #if os(iOS)
+      let taskQueue = binaryMessenger.makeBackgroundTaskQueue?()
+    #else
+      let taskQueue: FlutterTaskQueue? = nil
+    #endif
+    let generateKeyChannel = taskQueue == nil
+      ? FlutterBasicMessageChannel(name: "dev.flutter.pigeon.crypto_vault.P256HardwareKeyHostApi.generateKey\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+      : FlutterBasicMessageChannel(name: "dev.flutter.pigeon.crypto_vault.P256HardwareKeyHostApi.generateKey\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec, taskQueue: taskQueue)
+    if let api = api {
+      generateKeyChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let aliasArg = args[0] as! String
+        let optionsArg = args[1] as! P256KeyOptionsMessage
+        do {
+          let result = try api.generateKey(alias: aliasArg, options: optionsArg)
+          reply(wrapResult(result))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      generateKeyChannel.setMessageHandler(nil)
+    }
+    let getPublicKeyChannel = taskQueue == nil
+      ? FlutterBasicMessageChannel(name: "dev.flutter.pigeon.crypto_vault.P256HardwareKeyHostApi.getPublicKey\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+      : FlutterBasicMessageChannel(name: "dev.flutter.pigeon.crypto_vault.P256HardwareKeyHostApi.getPublicKey\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec, taskQueue: taskQueue)
+    if let api = api {
+      getPublicKeyChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let aliasArg = args[0] as! String
+        do {
+          let result = try api.getPublicKey(alias: aliasArg)
+          reply(wrapResult(result))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      getPublicKeyChannel.setMessageHandler(nil)
+    }
+    let deriveAesKeyChannel = taskQueue == nil
+      ? FlutterBasicMessageChannel(name: "dev.flutter.pigeon.crypto_vault.P256HardwareKeyHostApi.deriveAesKey\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+      : FlutterBasicMessageChannel(name: "dev.flutter.pigeon.crypto_vault.P256HardwareKeyHostApi.deriveAesKey\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec, taskQueue: taskQueue)
+    if let api = api {
+      deriveAesKeyChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let aliasArg = args[0] as! String
+        let peerPublicKeyArg = args[1] as! FlutterStandardTypedData
+        let infoArg = args[2] as! FlutterStandardTypedData
+        let saltArg = args[3] as! FlutterStandardTypedData
+        do {
+          let result = try api.deriveAesKey(alias: aliasArg, peerPublicKey: peerPublicKeyArg, info: infoArg, salt: saltArg)
+          reply(wrapResult(result))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      deriveAesKeyChannel.setMessageHandler(nil)
+    }
+    let isKeyExistChannel = taskQueue == nil
+      ? FlutterBasicMessageChannel(name: "dev.flutter.pigeon.crypto_vault.P256HardwareKeyHostApi.isKeyExist\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+      : FlutterBasicMessageChannel(name: "dev.flutter.pigeon.crypto_vault.P256HardwareKeyHostApi.isKeyExist\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec, taskQueue: taskQueue)
+    if let api = api {
+      isKeyExistChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let aliasArg = args[0] as! String
+        do {
+          let result = try api.isKeyExist(alias: aliasArg)
+          reply(wrapResult(result))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      isKeyExistChannel.setMessageHandler(nil)
+    }
+    let deleteKeyChannel = taskQueue == nil
+      ? FlutterBasicMessageChannel(name: "dev.flutter.pigeon.crypto_vault.P256HardwareKeyHostApi.deleteKey\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+      : FlutterBasicMessageChannel(name: "dev.flutter.pigeon.crypto_vault.P256HardwareKeyHostApi.deleteKey\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec, taskQueue: taskQueue)
     if let api = api {
       deleteKeyChannel.setMessageHandler { message, reply in
         let args = message as! [Any?]
@@ -1246,7 +1499,6 @@ protocol EcKeyStoreHostApi {
   func getPublicKey(alias: String) throws -> FlutterStandardTypedData
   func sign(alias: String, data: FlutterStandardTypedData) throws -> FlutterStandardTypedData
   func verify(alias: String, data: FlutterStandardTypedData, signature: FlutterStandardTypedData) throws -> Bool
-  func deriveAesKey(alias: String, peerPublicKey: FlutterStandardTypedData, info: FlutterStandardTypedData, salt: FlutterStandardTypedData) throws -> FlutterStandardTypedData
   func isKeyExist(alias: String) throws -> Bool
   func deleteKey(alias: String) throws
 }
@@ -1334,26 +1586,6 @@ class EcKeyStoreHostApiSetup {
       }
     } else {
       verifyChannel.setMessageHandler(nil)
-    }
-    let deriveAesKeyChannel = taskQueue == nil
-      ? FlutterBasicMessageChannel(name: "dev.flutter.pigeon.crypto_vault.EcKeyStoreHostApi.deriveAesKey\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
-      : FlutterBasicMessageChannel(name: "dev.flutter.pigeon.crypto_vault.EcKeyStoreHostApi.deriveAesKey\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec, taskQueue: taskQueue)
-    if let api = api {
-      deriveAesKeyChannel.setMessageHandler { message, reply in
-        let args = message as! [Any?]
-        let aliasArg = args[0] as! String
-        let peerPublicKeyArg = args[1] as! FlutterStandardTypedData
-        let infoArg = args[2] as! FlutterStandardTypedData
-        let saltArg = args[3] as! FlutterStandardTypedData
-        do {
-          let result = try api.deriveAesKey(alias: aliasArg, peerPublicKey: peerPublicKeyArg, info: infoArg, salt: saltArg)
-          reply(wrapResult(result))
-        } catch {
-          reply(wrapError(error))
-        }
-      }
-    } else {
-      deriveAesKeyChannel.setMessageHandler(nil)
     }
     let isKeyExistChannel = taskQueue == nil
       ? FlutterBasicMessageChannel(name: "dev.flutter.pigeon.crypto_vault.EcKeyStoreHostApi.isKeyExist\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)

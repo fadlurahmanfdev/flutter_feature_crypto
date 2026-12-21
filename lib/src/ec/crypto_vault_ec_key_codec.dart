@@ -42,11 +42,31 @@ class CryptoVaultEcKeyCodec {
     ]).encode();
   }
 
+  /// The fixed 26-byte start of an X.509 P-256 public key: the sequence, the
+  /// algorithm and curve identifiers, and the bit string that holds the point
+  /// (RFC 5480). The key is exactly this header and a 65-byte point.
+  static final _spkiHeader = Uint8List.fromList([
+    0x30, 0x59, 0x30, 0x13, 0x06, 0x07, 0x2a, 0x86, 0x48, 0xce, 0x3d, //
+    0x02, 0x01, 0x06, 0x08, 0x2a, 0x86, 0x48, 0xce, 0x3d, 0x03, 0x01, //
+    0x07, 0x03, 0x42, 0x00,
+  ]);
+  static const _pointLength = 1 + 2 * coordinateLength;
+
+  /// Reads an X.509 P-256 public key. Another curve, another length, trailing
+  /// bytes, a compressed or hybrid point, a coordinate not below the field
+  /// prime and a point off the curve all throw, as in the Kotlin library.
   static ECPublicKey decodePublicKey(Uint8List der) {
-    final info = _sequence(der);
-    _requireP256(info[0]);
-    final bytes = (info[1] as ASN1BitString).stringValues!;
-    if (bytes.length != 1 + 2 * coordinateLength || bytes[0] != 4) {
+    final headerLength = _spkiHeader.length;
+    if (der.length != headerLength + _pointLength) {
+      throw const FormatException('Not a P-256 public key');
+    }
+    for (var i = 0; i < headerLength; i++) {
+      if (der[i] != _spkiHeader[i]) {
+        throw const FormatException('Not a P-256 public key');
+      }
+    }
+    final bytes = der.sublist(headerLength);
+    if (bytes[0] != 4) {
       throw const FormatException('Not an uncompressed P-256 point');
     }
     final x = toBigInt(bytes.sublist(1, 1 + coordinateLength));

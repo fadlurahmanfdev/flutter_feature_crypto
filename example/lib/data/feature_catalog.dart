@@ -4,7 +4,7 @@ import 'package:example/examples/ec_example.dart';
 import 'package:example/domain/runner/ed25519_runner.dart';
 import 'package:example/examples/hpke_example.dart';
 import 'package:example/examples/rsa_example.dart';
-import 'package:example/examples/x25519_example.dart';
+import 'package:example/domain/runner/ecdh_runner.dart';
 
 /// Everything the app shows. A new demo is one entry here.
 const featureCatalog = [
@@ -65,19 +65,37 @@ const featureCatalog = [
     features: [
       FeatureModel(
         title: 'Software key',
-        desc: 'Key agreement with keys held by the app',
-        run: x25519SoftwareExample,
+        desc:
+            'Key agreement with keys held by the app, as Flow and Best practice',
+        run: ecdhX25519SoftwareRunner,
       ),
       FeatureModel(
-        title: 'Keystore key',
-        desc: 'Key agreement in Android Keystore (Android 13+)',
-        run: x25519KeyStoreExample,
+        title: 'Android Keystore key',
+        desc: 'Key agreement in Android Keystore (Android 13+, not on iOS)',
+        run: ecdhX25519AndroidKeyStoreRunner,
       ),
     ],
   ),
   CategoryModel(
-    title: 'EC P-256',
-    desc: 'Sign, encrypt and agree on a key',
+    title: 'P-256 key agreement',
+    desc: 'Agree on a shared key with a P-256 key',
+    features: [
+      FeatureModel(
+        title: 'Software key',
+        desc:
+            'Key agreement with keys held by the app, as Flow and Best practice',
+        run: ecdhP256SoftwareRunner,
+      ),
+      FeatureModel(
+        title: 'Hardware key',
+        desc: 'Key agreement with a key kept by secure hardware',
+        run: ecdhP256HardwareKeyRunner,
+      ),
+    ],
+  ),
+  CategoryModel(
+    title: 'EC P-256 signing',
+    desc: 'Sign and verify',
     features: [
       FeatureModel(
         title: 'Software key',
@@ -86,7 +104,7 @@ const featureCatalog = [
       ),
       FeatureModel(
         title: 'Keystore key',
-        desc: 'Sign and agree in Android Keystore',
+        desc: 'Sign in Android Keystore',
         run: ecKeyStoreExample,
       ),
     ],

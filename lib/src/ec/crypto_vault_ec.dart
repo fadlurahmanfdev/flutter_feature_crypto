@@ -25,27 +25,4 @@ abstract class CryptoVaultEc {
     required Uint8List data,
     required Uint8List signature,
   });
-
-  /// Encrypts to a public key (ECIES): ephemeral ECDH, HKDF-SHA256 and
-  /// AES-256-GCM. Returns `[4-byte big-endian length][ephemeral public key]
-  /// [12-byte IV][cipher text and tag]`.
-  Future<Uint8List> encrypt({
-    required Uint8List publicKey,
-    required Uint8List plainText,
-  });
-
-  Future<Uint8List> decrypt({
-    required Uint8List privateKey,
-    required Uint8List encrypted,
-  });
-
-  /// ECDH followed by HKDF-SHA256, giving a 32-byte AES key. [info] is your
-  /// app's label for what the key is for; both sides pass the same [info] and
-  /// [salt].
-  Future<Uint8List> deriveAesKey({
-    required Uint8List privateKey,
-    required Uint8List peerPublicKey,
-    required Uint8List info,
-    Uint8List? salt,
-  });
 }

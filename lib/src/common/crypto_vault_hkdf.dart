@@ -6,16 +6,8 @@ import 'package:pointycastle/export.dart';
 
 const _hashLength = 32;
 
-/// HKDF-SHA256 (RFC 5869), internal to the package.
-Uint8List hkdfSha256({
-  required Uint8List inputKey,
-  required Uint8List info,
-  Uint8List? salt,
-  int length = _hashLength,
-}) {
-  return hkdfExpand(hkdfExtract(salt ?? Uint8List(0), inputKey), info, length);
-}
-
+/// The pieces of HKDF-SHA256 (RFC 5869) that the hand-built HPKE key schedule
+/// uses. They go with it in Phase 6.
 Uint8List hkdfExtract(Uint8List salt, Uint8List inputKey) {
   // An absent salt is a string of zeros of the hash length.
   return _hmac(salt.isEmpty ? Uint8List(_hashLength) : salt, inputKey);
@@ -34,7 +26,7 @@ Uint8List hkdfExpand(Uint8List pseudoRandomKey, Uint8List info, int length) {
   return output.toBytes().sublist(0, length);
 }
 
-/// `info` says what a derived key is for, so it is never optional.
+/// `info` says what an HPKE key is for, so it is never optional there.
 void requireInfo(Uint8List info) {
   if (info.isEmpty) {
     throw const CryptoVaultException(
