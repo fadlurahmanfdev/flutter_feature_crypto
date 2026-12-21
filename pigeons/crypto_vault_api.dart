@@ -142,19 +142,35 @@ abstract class RsaKeyStoreHostApi {
   void deleteKey(String alias);
 }
 
+/// Every field is optional because Kotlin has a default for each of them.
+/// StrongBox is not a field, because Kotlin refuses it for Ed25519.
+class AndroidEd25519KeyOptionsMessage {
+  AndroidEd25519KeyOptionsMessage({
+    this.unlockedDeviceRequired,
+    this.userAuthenticationValiditySeconds,
+  });
+
+  bool? unlockedDeviceRequired;
+  int? userAuthenticationValiditySeconds;
+}
+
+/// Swift has no setting that iOS needs from the app, so there is no iOS message.
+class Ed25519KeyOptionsMessage {
+  Ed25519KeyOptionsMessage({required this.android});
+
+  AndroidEd25519KeyOptionsMessage android;
+}
+
 @HostApi()
-abstract class Ed25519KeyStoreHostApi {
+abstract class Ed25519HardwareKeyHostApi {
   @TaskQueue(type: TaskQueueType.serialBackgroundThread)
-  Uint8List generateKey(String alias, int? userAuthenticationValiditySeconds);
+  Uint8List generateKey(String alias, Ed25519KeyOptionsMessage options);
 
   @TaskQueue(type: TaskQueueType.serialBackgroundThread)
   Uint8List getPublicKey(String alias);
 
   @TaskQueue(type: TaskQueueType.serialBackgroundThread)
   Uint8List sign(String alias, Uint8List data);
-
-  @TaskQueue(type: TaskQueueType.serialBackgroundThread)
-  bool verify(String alias, Uint8List data, Uint8List signature);
 
   @TaskQueue(type: TaskQueueType.serialBackgroundThread)
   bool isKeyExist(String alias);

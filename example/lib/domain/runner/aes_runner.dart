@@ -19,7 +19,8 @@ Future<void> aesSoftwareRunner(ExampleLog out) async {
 
   // Flow: the plugin call alone. The app still chooses the aad bytes.
   final key = aes.generateKey();
-  final aad = Uint8List.fromList(utf8.encode('crypto_vault.example/v1/aes/raw'));
+  final aad =
+      Uint8List.fromList(utf8.encode('crypto_vault.example/v1/aes/raw'));
   final sealed = await aes.encrypt(key: key, plainText: _plainText, aad: aad);
   out.bytes('Flow: sealed (nonce, cipher text, tag)', sealed);
   final opened = await aes.decrypt(key: key, payload: sealed, aad: aad);
@@ -41,7 +42,8 @@ Future<void> aesHardwareKeyRunner(ExampleLog out) async {
   out.text('Plain text', _message);
 
   const alias = 'example.aes.raw';
-  final aad = Uint8List.fromList(utf8.encode('crypto_vault.example/v1/aes/raw'));
+  final aad =
+      Uint8List.fromList(utf8.encode('crypto_vault.example/v1/aes/raw'));
   if (await keyStore.isKeyExist(alias)) await keyStore.deleteKey(alias);
   await keyStore.generateKey(
     alias,

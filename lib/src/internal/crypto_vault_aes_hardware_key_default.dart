@@ -28,8 +28,8 @@ class CryptoVaultAesHardwareKeyDefault implements CryptoVaultAesHardwareKey {
                 options.android.userAuthenticationValiditySeconds,
           ),
           ios: IosAesKeyOptionsMessage(
-            userAuthentication:
-                IosUserAuthenticationMessage.values[ios.userAuthentication.index],
+            userAuthentication: IosUserAuthenticationMessage
+                .values[ios.userAuthentication.index],
             dataAccessibility:
                 IosDataAccessibilityMessage.values[ios.dataAccessibility.index],
           ),

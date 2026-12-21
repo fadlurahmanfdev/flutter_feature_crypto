@@ -1,7 +1,7 @@
 import 'package:example/data/dto/model/feature_model.dart';
 import 'package:example/domain/runner/aes_runner.dart';
 import 'package:example/examples/ec_example.dart';
-import 'package:example/examples/ed25519_example.dart';
+import 'package:example/domain/runner/ed25519_runner.dart';
 import 'package:example/examples/hpke_example.dart';
 import 'package:example/examples/rsa_example.dart';
 import 'package:example/examples/x25519_example.dart';
@@ -14,12 +14,14 @@ const featureCatalog = [
     features: [
       FeatureModel(
         title: 'Software key',
-        desc: 'AES-256-GCM with a key held by the app, as Flow and Best practice',
+        desc:
+            'AES-256-GCM with a key held by the app, as Flow and Best practice',
         run: aesSoftwareRunner,
       ),
       FeatureModel(
         title: 'Key store key',
-        desc: 'AES-256-GCM with a key kept by the platform, as Flow and Best practice',
+        desc:
+            'AES-256-GCM with a key kept by the platform, as Flow and Best practice',
         run: aesHardwareKeyRunner,
       ),
     ],
@@ -46,13 +48,14 @@ const featureCatalog = [
     features: [
       FeatureModel(
         title: 'Software key',
-        desc: 'Signing with a key held by the app',
-        run: ed25519SoftwareExample,
+        desc: 'Signing with a key held by the app, as Flow and Best practice',
+        run: ed25519SoftwareRunner,
       ),
       FeatureModel(
-        title: 'Keystore key',
-        desc: 'Signing in Android Keystore (Android 13+)',
-        run: ed25519KeyStoreExample,
+        title: 'Hardware key',
+        desc:
+            'Signing with a key kept by the platform, as Flow and Best practice',
+        run: ed25519HardwareKeyRunner,
       ),
     ],
   ),

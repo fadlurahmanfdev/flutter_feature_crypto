@@ -5,8 +5,8 @@ public class CryptoVaultPlugin: NSObject, FlutterPlugin {
     let messenger = registrar.messenger()
     AesHardwareKeyHostApiSetup.setUp(binaryMessenger: messenger, api: AesHardwareKeyHostApiImpl())
     RsaKeyStoreHostApiSetup.setUp(binaryMessenger: messenger, api: RsaKeyStoreHostApiImpl())
-    Ed25519KeyStoreHostApiSetup.setUp(
-      binaryMessenger: messenger, api: Ed25519KeyStoreHostApiImpl())
+    Ed25519HardwareKeyHostApiSetup.setUp(
+      binaryMessenger: messenger, api: Ed25519HardwareKeyHostApiImpl())
     X25519KeyStoreHostApiSetup.setUp(
       binaryMessenger: messenger, api: X25519KeyStoreHostApiImpl())
     HpkeXWingHostApiSetup.setUp(
@@ -57,36 +57,6 @@ private class RsaKeyStoreHostApiImpl: RsaKeyStoreHostApi {
     alias: String, data: FlutterStandardTypedData, signature: FlutterStandardTypedData,
     padding: RsaSignaturePaddingMessage
   ) throws -> Bool {
-    throw unimplemented("verify")
-  }
-
-  func isKeyExist(alias: String) throws -> Bool {
-    throw unimplemented("isKeyExist")
-  }
-
-  func deleteKey(alias: String) throws {
-    throw unimplemented("deleteKey")
-  }
-}
-
-private class Ed25519KeyStoreHostApiImpl: Ed25519KeyStoreHostApi {
-  func generateKey(alias: String, userAuthenticationValiditySeconds: Int64?) throws
-    -> FlutterStandardTypedData
-  {
-    throw unimplemented("generateKey")
-  }
-
-  func getPublicKey(alias: String) throws -> FlutterStandardTypedData {
-    throw unimplemented("getPublicKey")
-  }
-
-  func sign(alias: String, data: FlutterStandardTypedData) throws -> FlutterStandardTypedData {
-    throw unimplemented("sign")
-  }
-
-  func verify(alias: String, data: FlutterStandardTypedData, signature: FlutterStandardTypedData)
-    throws -> Bool
-  {
     throw unimplemented("verify")
   }
 

@@ -341,6 +341,104 @@ class RsaKeyOptionsMessage {
   }
 }
 
+/// Every field is optional because Kotlin has a default for each of them.
+/// StrongBox is not a field, because Kotlin refuses it for Ed25519.
+class AndroidEd25519KeyOptionsMessage {
+  AndroidEd25519KeyOptionsMessage({
+    this.unlockedDeviceRequired,
+    this.userAuthenticationValiditySeconds,
+  });
+
+  bool? unlockedDeviceRequired;
+
+  int? userAuthenticationValiditySeconds;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      unlockedDeviceRequired,
+      userAuthenticationValiditySeconds,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static AndroidEd25519KeyOptionsMessage decode(Object result) {
+    result as List<Object?>;
+    return AndroidEd25519KeyOptionsMessage(
+      unlockedDeviceRequired: result[0] as bool?,
+      userAuthenticationValiditySeconds: result[1] as int?,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! AndroidEd25519KeyOptionsMessage || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(unlockedDeviceRequired, other.unlockedDeviceRequired) && _deepEquals(userAuthenticationValiditySeconds, other.userAuthenticationValiditySeconds);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'AndroidEd25519KeyOptionsMessage(unlockedDeviceRequired: $unlockedDeviceRequired, userAuthenticationValiditySeconds: $userAuthenticationValiditySeconds)';
+  }
+}
+
+/// Swift has no setting that iOS needs from the app, so there is no iOS message.
+class Ed25519KeyOptionsMessage {
+  Ed25519KeyOptionsMessage({
+    required this.android,
+  });
+
+  AndroidEd25519KeyOptionsMessage android;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      android,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static Ed25519KeyOptionsMessage decode(Object result) {
+    result as List<Object?>;
+    return Ed25519KeyOptionsMessage(
+      android: result[0]! as AndroidEd25519KeyOptionsMessage,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! Ed25519KeyOptionsMessage || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(android, other.android);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'Ed25519KeyOptionsMessage(android: $android)';
+  }
+}
+
 class HpkeKeyPairMessage {
   HpkeKeyPairMessage({
     required this.publicKey,
@@ -423,8 +521,14 @@ class _PigeonCodec extends StandardMessageCodec {
     }    else if (value is RsaKeyOptionsMessage) {
       buffer.putUint8(136);
       writeValue(buffer, value.encode());
-    }    else if (value is HpkeKeyPairMessage) {
+    }    else if (value is AndroidEd25519KeyOptionsMessage) {
       buffer.putUint8(137);
+      writeValue(buffer, value.encode());
+    }    else if (value is Ed25519KeyOptionsMessage) {
+      buffer.putUint8(138);
+      writeValue(buffer, value.encode());
+    }    else if (value is HpkeKeyPairMessage) {
+      buffer.putUint8(139);
       writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
@@ -455,6 +559,10 @@ class _PigeonCodec extends StandardMessageCodec {
       case 136:
         return RsaKeyOptionsMessage.decode(readValue(buffer)!);
       case 137:
+        return AndroidEd25519KeyOptionsMessage.decode(readValue(buffer)!);
+      case 138:
+        return Ed25519KeyOptionsMessage.decode(readValue(buffer)!);
+      case 139:
         return HpkeKeyPairMessage.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
@@ -767,11 +875,11 @@ class RsaKeyStoreHostApi {
   }
 }
 
-class Ed25519KeyStoreHostApi {
-  /// Constructor for [Ed25519KeyStoreHostApi]. The [binaryMessenger] named argument is
+class Ed25519HardwareKeyHostApi {
+  /// Constructor for [Ed25519HardwareKeyHostApi]. The [binaryMessenger] named argument is
   /// available for dependency injection. If it is left null, the default
   /// BinaryMessenger will be used which routes to the host platform.
-  Ed25519KeyStoreHostApi({BinaryMessenger? binaryMessenger, String messageChannelSuffix = ''})
+  Ed25519HardwareKeyHostApi({BinaryMessenger? binaryMessenger, String messageChannelSuffix = ''})
       : pigeonVar_binaryMessenger = binaryMessenger,
         pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
   final BinaryMessenger? pigeonVar_binaryMessenger;
@@ -780,14 +888,14 @@ class Ed25519KeyStoreHostApi {
 
   final String pigeonVar_messageChannelSuffix;
 
-  Future<Uint8List> generateKey(String alias, int? userAuthenticationValiditySeconds) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.Ed25519KeyStoreHostApi.generateKey$pigeonVar_messageChannelSuffix';
+  Future<Uint8List> generateKey(String alias, Ed25519KeyOptionsMessage options) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.Ed25519HardwareKeyHostApi.generateKey$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[alias, userAuthenticationValiditySeconds]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[alias, options]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
@@ -800,7 +908,7 @@ class Ed25519KeyStoreHostApi {
   }
 
   Future<Uint8List> getPublicKey(String alias) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.Ed25519KeyStoreHostApi.getPublicKey$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.Ed25519HardwareKeyHostApi.getPublicKey$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -819,7 +927,7 @@ class Ed25519KeyStoreHostApi {
   }
 
   Future<Uint8List> sign(String alias, Uint8List data) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.Ed25519KeyStoreHostApi.sign$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.Ed25519HardwareKeyHostApi.sign$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -837,27 +945,8 @@ class Ed25519KeyStoreHostApi {
     return pigeonVar_replyValue! as Uint8List;
   }
 
-  Future<bool> verify(String alias, Uint8List data, Uint8List signature) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.Ed25519KeyStoreHostApi.verify$pigeonVar_messageChannelSuffix';
-    final pigeonVar_channel = BasicMessageChannel<Object?>(
-      pigeonVar_channelName,
-      pigeonChannelCodec,
-      binaryMessenger: pigeonVar_binaryMessenger,
-    );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[alias, data, signature]);
-    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
-
-    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: false,
-    )
-    ;
-    return pigeonVar_replyValue! as bool;
-  }
-
   Future<bool> isKeyExist(String alias) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.Ed25519KeyStoreHostApi.isKeyExist$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.Ed25519HardwareKeyHostApi.isKeyExist$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -876,7 +965,7 @@ class Ed25519KeyStoreHostApi {
   }
 
   Future<void> deleteKey(String alias) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.Ed25519KeyStoreHostApi.deleteKey$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.Ed25519HardwareKeyHostApi.deleteKey$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,

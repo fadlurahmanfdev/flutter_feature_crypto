@@ -47,7 +47,7 @@ final class AesHardwareKeyHostApiImpl: AesHardwareKeyHostApi {
         throw error
       }
     } catch {
-      throw pigeonError(error)
+      throw pigeonError(error, subject: "AES")
     }
   }
 
@@ -60,7 +60,7 @@ final class AesHardwareKeyHostApiImpl: AesHardwareKeyHostApi {
       let sealed = try AESGCMCipher.encrypt(plainText.data, using: key, authenticating: aad.data)
       return FlutterStandardTypedData(bytes: sealed)
     } catch {
-      throw pigeonError(error)
+      throw pigeonError(error, subject: "AES")
     }
   }
 
@@ -73,7 +73,7 @@ final class AesHardwareKeyHostApiImpl: AesHardwareKeyHostApi {
       let plain = try AESGCMCipher.decrypt(payload.data, using: key, authenticating: aad.data)
       return FlutterStandardTypedData(bytes: plain)
     } catch {
-      throw pigeonError(error)
+      throw pigeonError(error, subject: "AES")
     }
   }
 
@@ -82,7 +82,7 @@ final class AesHardwareKeyHostApiImpl: AesHardwareKeyHostApi {
     do {
       return try makeStore(alias).load(account: alias) != nil
     } catch {
-      throw pigeonError(error)
+      throw pigeonError(error, subject: "AES")
     }
   }
 
@@ -92,7 +92,7 @@ final class AesHardwareKeyHostApiImpl: AesHardwareKeyHostApi {
       try makeStore(alias).delete(account: alias)
       try makeWrappingKey(alias).deleteKey()
     } catch {
-      throw pigeonError(error)
+      throw pigeonError(error, subject: "AES")
     }
   }
 
@@ -106,12 +106,12 @@ final class AesHardwareKeyHostApiImpl: AesHardwareKeyHostApi {
   /// from a message.
   private func unwrapKey(_ alias: String) throws -> SymmetricKey {
     guard let wrapped = try makeStore(alias).load(account: alias) else {
-      throw fail("KEY_NOT_FOUND", "Nothing is stored under alias \"\(alias)\"")
+      throw pigeonFail("KEY_NOT_FOUND", "Nothing is stored under alias \"\(alias)\"")
     }
     do {
       return try makeWrappingKey(alias).unwrapSymmetricKey(wrapped)
     } catch CryptoVaultError.keyUnavailable {
-      throw fail(
+      throw pigeonFail(
         "KEY_PERMANENTLY_INVALIDATED",
         "The wrapping key of alias \"\(alias)\" is gone or cannot open the saved key. Generate the key again.")
     }
@@ -146,48 +146,6 @@ final class AesHardwareKeyHostApiImpl: AesHardwareKeyHostApi {
     switch message {
     case .whenUnlockedThisDeviceOnly: return .whenUnlockedThisDeviceOnly
     case .afterFirstUnlockThisDeviceOnly: return .afterFirstUnlockThisDeviceOnly
-    }
-  }
-
-  // MARK: - Errors
-
-  private func checkAlias(_ alias: String) throws {
-    if alias.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-      throw fail("INVALID_KEY_ALIAS", "The key alias is blank")
-    }
-  }
-
-  private func fail(_ code: String, _ message: String) -> CryptoVaultPigeonError {
-    CryptoVaultPigeonError(code: code, message: message, details: nil)
-  }
-
-  /// Sends the library's error to Dart under the plugin code of the table in
-  /// section 5 of `doc/grand_design.md`. Untrusted input failures carry no
-  /// detail, as in the library.
-  private func pigeonError(_ error: Error) -> CryptoVaultPigeonError {
-    if let known = error as? CryptoVaultPigeonError { return known }
-    guard let error = error as? CryptoVaultError else {
-      return fail("UNKNOWN", "Unexpected failure: \(error)")
-    }
-    switch error {
-    case .invalidKey:
-      return fail("INVALID_KEY", "AES key must be 32 bytes")
-    case .decryptionFailed:
-      return fail("INTEGRITY_CHECK_FAILED", "Failed to decrypt with AES")
-    case .invalidConfiguration:
-      return fail("INVALID_ARGUMENT", "The alias is empty or longer than 128 bytes")
-    case .messageTooLarge:
-      return fail("INVALID_ARGUMENT", "The message is too large")
-    case .keyAlreadyExists:
-      return fail("KEY_ALREADY_EXISTS", "A key already exists for this alias. Delete it first to replace it.")
-    case .keyUnavailable:
-      return fail("KEY_NOT_FOUND", "No key is available for this alias")
-    case .userAuthenticationFailed:
-      return fail("USER_NOT_AUTHENTICATED", "The user did not authenticate")
-    case .hardwareUnavailable:
-      return fail("ALGORITHM_NOT_SUPPORTED", "The Secure Enclave is not available on this device or in the Simulator")
-    default:
-      return fail("UNKNOWN", "The AES key store failed: \(error)")
     }
   }
 }

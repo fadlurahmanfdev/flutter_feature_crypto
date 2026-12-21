@@ -9,7 +9,7 @@ If you find my apps, libraries, or plugins helpful and would like to support the
 
 ---
 
-Flutter cryptography library for AES, RSA, EC P-256, Ed25519, X25519 and HPKE. Keys can be held by your code or kept by the platform: Android Keystore (TEE, or StrongBox for AES, RSA and EC), and for AES also the iOS Secure Enclave. HPKE uses keys held by your code.
+Flutter cryptography library for AES, RSA, EC P-256, Ed25519, X25519 and HPKE. Keys can be held by your code or kept by the platform: Android Keystore (TEE, or StrongBox for AES, RSA and EC), and for AES and Ed25519 also the iOS Secure Enclave. HPKE uses keys held by your code.
 
 ## Platform support
 
@@ -20,7 +20,7 @@ Flutter cryptography library for AES, RSA, EC P-256, Ed25519, X25519 and HPKE. K
 | RSA, software key (`CryptoVaultRsa`) | ✅ | ✅ | ✅ pure Dart |
 | RSA, key store key (`CryptoVaultRsaKeyStore`) | ✅ Android 7.0+ (API 24) | ❌ throws `UnimplementedError` | ❌ |
 | Ed25519, software key (`CryptoVaultEd25519`) | ✅ | ✅ | ✅ pure Dart |
-| Ed25519, key store key (`CryptoVaultEd25519KeyStore`) | ✅ Android 13+ (API 33) | ❌ throws `UnimplementedError` | ❌ |
+| Ed25519, hardware key (`CryptoVaultEd25519HardwareKey`) | ✅ Android 13+ (API 33) | ✅ iOS 16+, on a device with a Secure Enclave | ❌ |
 | EC P-256, software key (`CryptoVaultEc`) | ✅ | ✅ | ✅ pure Dart |
 | EC P-256, key store key (`CryptoVaultEcKeyStore`) | ✅ Android 7.0+; key agreement 12+ | ❌ throws `UnimplementedError` | ❌ |
 | X25519, software key (`CryptoVaultX25519`) | ✅ | ✅ | ✅ pure Dart |
@@ -55,7 +55,6 @@ lib/
     config/                  # options you pass in (AES so far)
     internal/                # implementations, never exported (AES so far)
     rsa/                     # RSA encryption and signing
-    ed25519/                 # Ed25519 signing
     ec/                      # EC P-256 signing, encryption and key agreement
     x25519/                  # X25519 key agreement
     hpke/                    # hybrid public key encryption
@@ -67,7 +66,7 @@ pigeons/                     # Dart/Kotlin/Swift bridge definition
 android/  ios/               # native plugin code
 ```
 
-Public APIs use `CryptoVault{Algorithm}` classes with factory constructors that resolve to default implementations in `src/`, grouped by algorithm (`aes/`, `rsa/`, `ec/`, `ed25519/`, `x25519/`, `hpke/`).
+Public APIs use `CryptoVault{Algorithm}` classes with factory constructors that resolve to default implementations in `src/`, grouped by algorithm (`rsa/`, `ec/`, `x25519/`, `hpke/`). AES and Ed25519 already use the `api/`, `config/` and `internal/` folders.
 
 ## Quick start
 
@@ -77,7 +76,7 @@ final aesHardwareKey = CryptoVaultAesHardwareKey();
 final rsa = CryptoVaultRsa();
 final rsaKeyStore = CryptoVaultRsaKeyStore();
 final ed25519 = CryptoVaultEd25519();
-final ed25519KeyStore = CryptoVaultEd25519KeyStore();
+final ed25519HardwareKey = CryptoVaultEd25519HardwareKey();
 final ec = CryptoVaultEc();
 final ecKeyStore = CryptoVaultEcKeyStore();
 final x25519 = CryptoVaultX25519();
@@ -211,6 +210,12 @@ AES changed to the `crypto_vault` 4.0.0 contract, with no compatibility layer:
 - `CryptoVaultAesKeyOptions` has no shared fields any more. `strongBoxBacked`, `unlockedDeviceRequired` and `userAuthenticationValiditySeconds` are on `CryptoVaultAesAndroidKeyOptions`. iOS settings are on `CryptoVaultAesIosKeyOptions` and are all required.
 - The iOS hardware key is implemented and needs iOS 16+ and Swift Package Manager (see below).
 
+Ed25519 changed in the same way:
+
+- `CryptoVaultEd25519KeyStore` is renamed `CryptoVaultEd25519HardwareKey`, and it works on iOS. `generateKey` takes `options` instead of `userAuthenticationValiditySeconds` (now `CryptoVaultEd25519AndroidKeyOptions.userAuthenticationValiditySeconds`), and it throws `keyAlreadyExists` instead of replacing a key.
+- The hardware key class has no `verify`. Pass the public key to `CryptoVaultEd25519().verify`.
+- `CryptoVaultEd25519` refuses data over 16 MiB, and refuses small-order and non-canonical public keys with `invalidKey`.
+
 ### Swift Package Manager (iOS)
 
 The iOS code depends on a Swift package, which CocoaPods cannot fetch. Enable Swift Package Manager in the app:
@@ -332,31 +337,55 @@ final verified = await ed25519.verify(
 );
 ```
 
-`verify` returns `false` for a signature that does not match.
+`verify` returns `true` only for a valid signature. It returns `false`, without saying why, for a signature that is not 64 bytes, does not match, or whose `R` half is a small-order point. It throws `invalidKey` for a public key that is not 32 bytes, is not a canonical point or has small order, and `invalidArgument` for data over 16 MiB. The Android and iOS libraries apply the same rules, and all three pass the same test vectors.
 
-### Key store key (Android 13+)
+### Hardware key (Android 13+ and iOS)
 
-The private key is created inside Android Keystore and never leaves it. StrongBox cannot hold Ed25519 keys.
+`CryptoVaultEd25519HardwareKey` keeps the private key out of your code. You refer to it by an alias.
+
+- Android: the key is created in Android Keystore and never leaves it. StrongBox cannot hold Ed25519 keys, and many devices keep the key in software, so Android cannot promise secure hardware for this key.
+- iOS: the Secure Enclave holds P-256 keys only. The plugin keeps the Ed25519 seed wrapped by a P-256 key in the enclave, and only the wrapped bytes are in the Keychain. The seed is plain bytes in memory during each `sign` call. A device without a Secure Enclave fails with `algorithmNotSupported`.
 
 ```dart
-final keyStore = CryptoVaultEd25519KeyStore();
+final hardwareKey = CryptoVaultEd25519HardwareKey();
 
-// Replaces any key under this alias and returns the public key.
-final publicKey = await keyStore.generateKey('signing');
+// keyAlreadyExists if the alias is taken. Returns the 32-byte public key.
+final publicKey = await hardwareKey.generateKey('signing');
 
-final signature = await keyStore.sign(alias: 'signing', data: data);
+final signature = await hardwareKey.sign(alias: 'signing', data: data);
+
+// This class has no verify. The public key goes to the software class.
 final verified = await CryptoVaultEd25519().verify(
   publicKey: publicKey,
   data: data,
   signature: signature,
 );
 
-await keyStore.getPublicKey('signing');
-await keyStore.isKeyExist('signing');
-await keyStore.deleteKey('signing');
+await hardwareKey.getPublicKey('signing');
+await hardwareKey.isKeyExist('signing');
+await hardwareKey.deleteKey('signing');
 ```
 
-`sign` accepts at most 16 KiB. `generateKey` takes `userAuthenticationValiditySeconds`, which works as described for AES. Before Android 13 the calls fail with `algorithmNotSupported`; on iOS every method throws `UnimplementedError`.
+`generateKey` never replaces a key. Call `deleteKey` first, and register the new public key with whoever verifies your signatures. Keys do not survive an app reinstall or a device restore. When the key is lost, `sign` throws `keyPermanentlyInvalidated`.
+
+Android has its own options. iOS has none that your app can set.
+
+```dart
+await hardwareKey.generateKey(
+  'signing',
+  options: const CryptoVaultEd25519KeyOptions(
+    android: CryptoVaultEd25519AndroidKeyOptions(
+      unlockedDeviceRequired: true,
+      userAuthenticationValiditySeconds: 30,
+    ),
+  ),
+);
+```
+
+- A field you leave out uses the default of the Android library. `userAuthenticationValiditySeconds` works as described for AES.
+- `sign` accepts at most 16 KiB on Android (`invalidArgument` above that) and 1 MiB on iOS. Sign a hash of bigger data. `CryptoVaultEd25519` accepts up to 16 MiB.
+- Before Android 13 every call fails with `algorithmNotSupported`.
+- A signature made on iOS may differ byte for byte from one made on Android or in Dart, and every verifier accepts all of them. Never use signature bytes as an ID.
 
 ## HPKE
 
@@ -523,7 +552,8 @@ final key = await keyStore.deriveAesKey(
 | `CryptoVaultRsaKeyOptions` | Key store key options |
 | `CryptoVaultKeyPair` | Public and private key bytes |
 | `CryptoVaultEd25519` | Ed25519 with a software key |
-| `CryptoVaultEd25519KeyStore` | Ed25519 with a key store key |
+| `CryptoVaultEd25519HardwareKey` | Ed25519 with a hardware key |
+| `CryptoVaultEd25519KeyOptions` | Hardware key options |
 | `CryptoVaultEc` | EC P-256 with a software key |
 | `CryptoVaultEcKeyStore` | EC P-256 with a key store key |
 | `CryptoVaultEcKeyOptions` | Key store key options |
