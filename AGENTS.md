@@ -93,7 +93,7 @@ The plugin provides functions. The example app shows the best practice and owns 
 - Layout: `example/lib/domain/{contract,flow,recipient,runner}` and `presentation`. Section 2 of `doc/grand_design.md` says what goes in each.
 - A label, version byte, key ID, `aad` layout, account name or rotation rule lives in `domain/contract`, never in `lib/`.
 - Each scheme screen shows "Flow:" (the raw plugin call) and "Best practice:" (the call wrapped in the contract).
-- The order of steps (generate, wrap, store, load, unwrap, rotate) lives in `domain/flow`. The plugin never chains them.
+- The order of steps (generate, wrap, store, load, unwrap, rotate) lives in `domain/flow`. The plugin chains steps in one place only: the iOS AES key store (see Native adapters).
 
 ## Platform config
 
@@ -109,7 +109,7 @@ The plugin provides functions. The example app shows the best practice and owns 
 
 - Do not put `KeyStore`, `Keychain`, `SecureEnclave` or `StrongBox` in the name of a class or function that serves both platforms. They are one platform's words.
 - `HardwareKey` means the private key is created in secure hardware and stays there. The class throws `algorithmNotSupported` when hardware is missing. It has no software fallback and no option to allow one. On iOS the class passes `requireHardware: true`, fixed. On Android the app chooses `hardwareLevel` (`strongBox` or `trustedEnvironment`) in the Android options, and the field is required. Each native library throws on its own, and the plugin adds no check (D12). `trustedEnvironment` needs a Kotlin change first and throws `algorithmNotSupported` until then. Use it only where the key can live in hardware (today ECDSA P-256 and P-256 agreement). Never use it for AES, RSA or Ed25519, which the iOS Secure Enclave cannot hold.
-- A key kept by the platform (`CryptoVaultAesKeyStore`, `...RsaKeyStore`, `...Ed25519KeyStore`) may be wrapped by a software key and must report its protection level. D13 may rename these.
+- A key kept by the platform (`CryptoVaultAesHardwareKey`, `...RsaKeyStore`, `...Ed25519KeyStore`) may be wrapped by a software key and must report its protection level. D13 may rename these.
 - Every scheme has a software class (`CryptoVaultAes`, `CryptoVaultRsa`, ...) that runs in Dart, takes key bytes and holds every public-key-only operation. The second class takes an alias, never returns a private key, and is the default that the README and the example lead with.
 - Both classes use the same operation names and byte forms. A platform that cannot offer the second class throws `algorithmNotSupported`.
 - One key serves one purpose, so signing and agreement are separate classes (`CryptoVaultEcdsa`, `CryptoVaultP256`).
@@ -141,7 +141,7 @@ An adapter must not:
 - retry, cache keys, or keep state between calls
 - turn a thrown error into `null`, `false` or an empty value
 
-The adapter never chains the Swift key custody parts (`WrappingKey`, `KeychainDataStore`, `AESGCMCipher`). That order belongs to the app, so the adapter exposes one part per method (D3) and uses the library types, never raw Security calls.
+One adapter chains Swift library parts: `AesHardwareKeyHostApiImpl.swift` runs `AESGCMCipher.generateKey`, `WrappingKey.wrap`, `KeychainDataStore.save` and the matching unwrap in one file (D3). It uses library types only, never raw Security calls, and saves the wrapped bytes with no version or header. No other adapter chains library parts.
 
 Check before you finish:
 

@@ -3,26 +3,31 @@
 Major release for AES. No compatibility with 1.x AES. Based on `com.fadlurahmanfdev:crypto_vault:4.0.0` (Android) and `swift_feature_crypto` (iOS).
 
 ### Add
-- iOS `CryptoVaultAesKeyStore`: the AES key is wrapped by a Secure Enclave P-256 key, and only the wrapped bytes are kept in the Keychain
-- `aad` on every AES call, and one payload `version | nonce | cipher text | tag` on every platform
-- `CryptoVaultAesAndroidKeyOptions` and `CryptoVaultAesIosKeyOptions` for settings that one platform has
+- iOS `CryptoVaultAesHardwareKey`: a Secure Enclave P-256 key from `swift_feature_crypto` wraps the AES key, and only the wrapped bytes are kept in the Keychain
+- `aad` on every AES call, and one payload `nonce | cipher text | tag` on every platform, with no version byte
+- `CryptoVaultAesAndroidKeyOptions` and `CryptoVaultAesIosKeyOptions` for settings that one platform has. The iOS fields (`userAuthentication`, `dataAccessibility`) are required, because the Swift library has no defaults, and `CryptoVaultAesKeyOptions.ios` is required for the same reason. The Secure Enclave is always required on iOS, so there is no `requireHardware` field
+- `CryptoVaultIosUserAuthentication` and `CryptoVaultIosDataAccessibility`
 - `CryptoVaultErrorCode.keyAlreadyExists`
 
 ### Changed
 - AES is AES-256-GCM only; `encrypt` returns the payload and `decrypt` takes it
-- `generateKey` on an existing key store alias throws instead of replacing the key
-- the Android AES key store uses `crypto_vault:4.0.0`; the other Android key store algorithms throw `UnimplementedError` until they move to the 4.0.0 API
+- `aad` is required and may be empty
+- `CryptoVaultAesKeyOptions` has no shared fields. `userAuthenticationValiditySeconds` moved to `CryptoVaultAesAndroidKeyOptions`, and the Android fields are nullable so the Android library defaults apply
+- iOS user authentication is checked on every use. The validity window is gone
+- `CryptoVaultAesKeyStore` is renamed `CryptoVaultAesHardwareKey`, and `generateKey` on an existing alias throws instead of replacing the key
+- the Android AES hardware key uses `crypto_vault:4.0.0`; the other Android key store algorithms throw `UnimplementedError` until they move to the 4.0.0 API
 - the iOS minimum is 16.0, and the iOS code needs Swift Package Manager
 
 ### Removed
 - `CryptoVaultAesMode` (CBC), `CryptoVaultEncryptedData`, 128-bit keys and the separate IV
+- the version byte of the AES payload, and `invalidateOnBiometryChange` (use `CryptoVaultIosUserAuthentication.biometryCurrentSet`)
 
 ## 1.0.0
 
 Breaking release. See "Upgrading to 1.0.0" in the README.
 
 ### Add
-- AES keys kept in Android Keystore with `CryptoVaultAesKeyStore` (StrongBox and user authentication options), backed by `com.fadlurahmanfdev:crypto_vault:3.1.0`
+- AES keys kept in Android Keystore with `CryptoVaultAesHardwareKey` (StrongBox and user authentication options), backed by `com.fadlurahmanfdev:crypto_vault:3.1.0`
 - `CryptoVaultKeyManager.isStrongBoxSupported`
 - RSA keys kept in Android Keystore with `CryptoVaultRsaKeyStore`
 - `CryptoVaultKeyPair`

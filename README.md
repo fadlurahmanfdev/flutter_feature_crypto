@@ -16,7 +16,7 @@ Flutter cryptography library for AES, RSA, EC P-256, Ed25519, X25519 and HPKE. K
 | Feature | Android | iOS | Other |
 |---|---|---|---|
 | AES, software key (`CryptoVaultAes`) | ✅ | ✅ | ✅ pure Dart |
-| AES, key store key (`CryptoVaultAesKeyStore`) | ✅ Android 7.0+ (API 24) | ✅ iOS 16+, on a device with a Secure Enclave | ❌ |
+| AES, hardware key (`CryptoVaultAesHardwareKey`) | ✅ Android 7.0+ (API 24) | ✅ iOS 16+, on a device with a Secure Enclave | ❌ |
 | RSA, software key (`CryptoVaultRsa`) | ✅ | ✅ | ✅ pure Dart |
 | RSA, key store key (`CryptoVaultRsaKeyStore`) | ✅ Android 7.0+ (API 24) | ❌ throws `UnimplementedError` | ❌ |
 | Ed25519, software key (`CryptoVaultEd25519`) | ✅ | ✅ | ✅ pure Dart |
@@ -51,7 +51,7 @@ import 'package:crypto_vault/crypto_vault.dart';
 lib/
   crypto_vault.dart          # public exports only
   src/
-    aes/                     # AES, software and key store keys
+    aes/                     # AES, software and hardware keys
     rsa/                     # RSA encryption and signing
     ed25519/                 # Ed25519 signing
     ec/                      # EC P-256 signing, encryption and key agreement
@@ -71,7 +71,7 @@ Public APIs use `CryptoVault{Algorithm}` classes with factory constructors that 
 
 ```dart
 final aes = CryptoVaultAes();
-final aesKeyStore = CryptoVaultAesKeyStore();
+final aesHardwareKey = CryptoVaultAesHardwareKey();
 final rsa = CryptoVaultRsa();
 final rsaKeyStore = CryptoVaultRsaKeyStore();
 final ed25519 = CryptoVaultEd25519();
@@ -98,18 +98,19 @@ Use a key store key for anything long-lived on Android. The EC code in pure Dart
 
 AES-256-GCM only. Data is passed as `Uint8List`. Convert text with `utf8` and `base64` from `dart:convert`.
 
-Every `encrypt` returns one payload, the same on Android, iOS and in pure Dart:
+Every `encrypt` returns one payload, the same on Android, iOS and in pure Dart. It is the standard AES-256-GCM form and has no version or key ID. Any AES-256-GCM library can open it:
 
 ```text
-| version (1) = 0x01 | nonce (12) | cipher text (n) | tag (16) |
+| nonce (12) | cipher text (n) | tag (16) |
 ```
 
 - The nonce is made for you. You never pass one in, and it is never reused.
-- `aad` is required and not empty. It is context your app chooses, such as `com.example.notes/v1/note/42`. It is not secret and not stored in the payload, but `decrypt` needs the same bytes. A payload made for one `aad` cannot be opened with another.
-- One message holds at most 16 MiB. Split bigger data into chunks and put the chunk index and a "last chunk" flag into the `aad` of each chunk.
+- `aad` is a required argument and may be empty. It is context your app chooses, such as `com.example.notes/v1/note/42`. It is not secret and not stored in the payload, but `decrypt` needs the same bytes. A payload made for one `aad` cannot be opened with another. The plugin passes it through and never adds to it.
+- A version, a key ID and a label are your app's choice. Put them in your own header around the payload, and bind the key ID into `aad`. The example app shows one layout.
+- On Android and in `CryptoVaultAes`, one message holds at most 16 MiB (`invalidArgument`). The iOS hardware key has no limit, so a payload over 16 MiB made on iOS is refused by the other two. Split bigger data into chunks and put the chunk index and a "last chunk" flag into the `aad` of each chunk.
 - A random 96-bit nonce is safe for about 2^32 messages per key. Count your messages and change the key before that.
 - Use one key for one purpose. Never use a password as a key; derive a key from it first.
-- Every failure to open a payload (too short, unknown version, changed byte, wrong key, wrong `aad`) throws `integrityCheckFailed` with the same message, on purpose.
+- Every failure to open a payload (too short, changed byte, wrong key, wrong `aad`) throws `integrityCheckFailed` with the same message, on purpose.
 
 Every AES failure is thrown as a `CryptoVaultException`.
 
@@ -133,18 +134,26 @@ final decrypted = await aes.decrypt(key: key, payload: payload, aad: aad);
 print(utf8.decode(decrypted)); // secret
 ```
 
-### Key store key (Android and iOS)
+### Hardware key (Android and iOS)
 
-You refer to the key by an alias. The key is never given to your code.
+`CryptoVaultAesHardwareKey` keeps the key in secure hardware and never gives it to your code. You refer to it by an alias. The key is never given to your code.
 
-- **Android:** the key is created inside Android Keystore and never leaves it.
-- **iOS:** the AES key is wrapped with a P-256 key created inside the Secure Enclave (ECIES), and only the wrapped bytes are kept in the Keychain (`ThisDeviceOnly`, no sync). Each call unwraps the key in the enclave, uses it and drops it. The Simulator has no Secure Enclave and fails with `algorithmNotSupported`.
+- Android: the key is created inside Android Keystore and never leaves it.
+- iOS: the Secure Enclave holds P-256 keys only, so it cannot hold an AES key. The plugin makes a P-256 wrapping key in the enclave, wraps a new AES key with it and saves only the wrapped bytes in the Keychain. Each call unwraps the key inside the enclave, uses it and drops it, so the key is plain bytes in memory during that call. The alias names both the wrapping key and the Keychain item, so use one alias for one purpose.
 
 ```dart
-final keyStore = CryptoVaultAesKeyStore();
+final keyStore = CryptoVaultAesHardwareKey();
 final aad = utf8.encode('com.example.notes/v1/note/42');
 
-await keyStore.generateKey('notes'); // keyAlreadyExists if the alias is taken
+await keyStore.generateKey(
+  'notes', // keyAlreadyExists if the alias is taken
+  options: const CryptoVaultAesKeyOptions(
+    ios: CryptoVaultAesIosKeyOptions(
+      userAuthentication: CryptoVaultIosUserAuthentication.none,
+      dataAccessibility: CryptoVaultIosDataAccessibility.whenUnlockedThisDeviceOnly,
+    ),
+  ),
+);
 
 final payload = await keyStore.encrypt(
   alias: 'notes',
@@ -162,9 +171,9 @@ await keyStore.isKeyExist('notes'); // true
 await keyStore.deleteKey('notes');
 ```
 
-`generateKey` never replaces a key. Call `deleteKey` first; data the old key protected can then never be opened. Keys do not survive an app reinstall or a device restore, so never keep data encrypted this way as the only copy.
+`generateKey` never replaces a key. Call `deleteKey` first; data the old key protected can then never be opened. Keys do not survive an app reinstall or a device restore, so never keep data encrypted this way as the only copy. When the iOS wrapping key is lost, `encrypt` and `decrypt` throw `keyPermanentlyInvalidated`.
 
-Protect the key with options. A setting both platforms have is on `CryptoVaultAesKeyOptions`; a setting only one platform has is on `android` or `ios`, and each platform reads only its own:
+Android and iOS have no setting in common, so each has its own options object. Pass both. Each platform reads only its own:
 
 ```dart
 final strongBox = await CryptoVaultKeyManager().isStrongBoxSupported(); // Android only
@@ -172,28 +181,33 @@ final strongBox = await CryptoVaultKeyManager().isStrongBoxSupported(); // Andro
 await keyStore.generateKey(
   'notes',
   options: CryptoVaultAesKeyOptions(
-    userAuthenticationValiditySeconds: 30,
     android: CryptoVaultAesAndroidKeyOptions(
       strongBoxBacked: strongBox,
-      unlockedDeviceRequired: false,
+      userAuthenticationValiditySeconds: 30,
     ),
-    ios: CryptoVaultAesIosKeyOptions(invalidateOnBiometryChange: true),
+    ios: const CryptoVaultAesIosKeyOptions(
+      userAuthentication: CryptoVaultIosUserAuthentication.userPresence,
+      dataAccessibility: CryptoVaultIosDataAccessibility.whenUnlockedThisDeviceOnly,
+    ),
   ),
 );
 ```
 
-With `userAuthenticationValiditySeconds`, the user must have authenticated (a device unlock, or a biometric prompt) within that many seconds. Android fails with `userNotAuthenticated` and shows no prompt. On iOS the key needs the user's presence and the system shows the prompt; the window is capped by the system at 5 minutes.
+- Android fields you leave out use the defaults of the Android library. The Android object has a default value, the iOS object does not. `userAuthenticationValiditySeconds` lets the key be used for that many seconds after the user unlocks the device. Android fails with `userNotAuthenticated` and shows no prompt.
+- The Swift library has no defaults, so `ios` is required and both of its fields are required.
+- iOS always requires the Secure Enclave. There is no software fallback and no option for one. `generateKey` fails with `algorithmNotSupported` on a device without an enclave. Some Simulators have one and some do not, so test on an iPhone.
+- `userAuthentication` is checked by the system on every use: `userPresence` asks for Face ID, Touch ID or the passcode. `biometryCurrentSet` stops working when the enrolled biometrics change. Any level other than `none` needs a Secure Enclave.
 
 ### Upgrading to 2.0.0
 
 AES changed to the `crypto_vault` 4.0.0 contract, with no compatibility layer:
 
 - GCM only. `CryptoVaultAesMode`, `CryptoVaultEncryptedData`, 128-bit keys and the `keySize` and `mode` options are removed.
-- `encrypt` returns one `Uint8List` payload. `decrypt` takes the payload. There is no separate IV.
-- `aad` is required.
-- `generateKey` on a key store alias that exists throws `keyAlreadyExists` instead of replacing the key.
-- `strongBoxBacked` moved to `CryptoVaultAesAndroidKeyOptions`.
-- The iOS key store is implemented and needs iOS 16+ and Swift Package Manager (see below).
+- `encrypt` returns one `Uint8List` payload, `nonce | cipher text | tag`. `decrypt` takes it. There is no separate IV and no version byte. If you want a version or a key ID, add your own header.
+- `aad` is required, and it may be empty.
+- `CryptoVaultAesKeyStore` is renamed `CryptoVaultAesHardwareKey`. `generateKey` on an alias that exists throws `keyAlreadyExists` instead of replacing the key.
+- `CryptoVaultAesKeyOptions` has no shared fields any more. `strongBoxBacked`, `unlockedDeviceRequired` and `userAuthenticationValiditySeconds` are on `CryptoVaultAesAndroidKeyOptions`. iOS settings are on `CryptoVaultAesIosKeyOptions` and are all required.
+- The iOS hardware key is implemented and needs iOS 16+ and Swift Package Manager (see below).
 
 ### Swift Package Manager (iOS)
 
@@ -482,13 +496,13 @@ final key = await keyStore.deriveAesKey(
 | `invalidKeyAlias` | The alias is blank |
 | `invalidKey` | Key bytes have the wrong length or format |
 | `invalidArgument` | Another argument is out of range, or the input is malformed |
-| `keyPermanentlyInvalidated` | Generate the key again |
+| `keyPermanentlyInvalidated` | The key is lost, for example the iOS wrapping key is gone. Generate the key again |
 | `userNotAuthenticated` | Authenticate the user first |
 | `integrityCheckFailed` | Encrypted data was changed, or the key or `info` is wrong |
 | `keyAlreadyExists` | The alias already holds a key. Delete it first |
 | `keyTypeMismatch` | The alias holds another type of key |
 | `keyNotFound` | Nothing is stored under the alias |
-| `algorithmNotSupported` | The OS version is too old |
+| `algorithmNotSupported` | The OS version is too old, or the iOS device has no Secure Enclave |
 | `unknown` | Anything else; see `message` |
 
 ## Public types
@@ -496,7 +510,7 @@ final key = await keyStore.deriveAesKey(
 | Type | Purpose |
 |------|---------|
 | `CryptoVaultAes` | AES with a software key |
-| `CryptoVaultAesKeyStore` | AES with a key store key |
+| `CryptoVaultAesHardwareKey` | AES with a key store key |
 | `CryptoVaultKeyManager` | StrongBox support check |
 | `CryptoVaultAesKeyOptions` | Key store key options |
 | `CryptoVaultEncryptedData` | Ciphertext and IV |
