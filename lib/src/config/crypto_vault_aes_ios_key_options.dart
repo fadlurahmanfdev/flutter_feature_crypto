@@ -1,5 +1,5 @@
-import 'package:crypto_vault/src/aes/crypto_vault_ios_data_accessibility.dart';
-import 'package:crypto_vault/src/aes/crypto_vault_ios_user_authentication.dart';
+import 'package:crypto_vault/src/config/crypto_vault_ios_data_accessibility.dart';
+import 'package:crypto_vault/src/config/crypto_vault_ios_user_authentication.dart';
 
 /// AES key settings that only iOS has. The Swift library has no default for
 /// any of them, so every field is required.

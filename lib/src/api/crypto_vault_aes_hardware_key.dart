@@ -1,7 +1,7 @@
 import 'dart:typed_data';
 
-import 'package:crypto_vault/src/aes/crypto_vault_aes_key_options.dart';
-import 'package:crypto_vault/src/aes/crypto_vault_aes_hardware_key_default.dart';
+import 'package:crypto_vault/src/config/crypto_vault_aes_key_options.dart';
+import 'package:crypto_vault/src/internal/crypto_vault_aes_hardware_key_default.dart';
 
 /// AES-256-GCM with a key kept in secure hardware. This is the class to use
 /// when the key must not be exportable. Use `CryptoVaultAes` only when it must

@@ -1,6 +1,6 @@
 import 'package:crypto_vault/crypto_vault.dart';
 import 'package:crypto_vault/src/platform/messages.g.dart';
-import 'package:crypto_vault/src/aes/crypto_vault_aes_hardware_key_default.dart';
+import 'package:crypto_vault/src/internal/crypto_vault_aes_hardware_key_default.dart';
 import 'package:crypto_vault/src/key_manager/crypto_vault_key_manager_default.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';

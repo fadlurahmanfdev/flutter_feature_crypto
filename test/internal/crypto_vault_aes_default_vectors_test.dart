@@ -3,10 +3,10 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:crypto_vault/crypto_vault.dart';
-import 'package:crypto_vault/src/aes/crypto_vault_aes_default.dart';
+import 'package:crypto_vault/src/internal/crypto_vault_aes_default.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'crypto_vault_test_helpers.dart';
+import '../crypto_vault_test_helpers.dart';
 
 /// `test/vectors/aes-gcm-v1.json` is a copy of `Vectors/aes-gcm-v1.json` in
 /// swift_feature_crypto (commit 86738a7). The values come from NIST and are not

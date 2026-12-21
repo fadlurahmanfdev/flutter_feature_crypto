@@ -1,5 +1,5 @@
-import 'package:crypto_vault/src/aes/crypto_vault_aes_android_key_options.dart';
-import 'package:crypto_vault/src/aes/crypto_vault_aes_ios_key_options.dart';
+import 'package:crypto_vault/src/config/crypto_vault_aes_android_key_options.dart';
+import 'package:crypto_vault/src/config/crypto_vault_aes_ios_key_options.dart';
 
 /// Options for an AES-256-GCM key kept by the platform.
 ///
