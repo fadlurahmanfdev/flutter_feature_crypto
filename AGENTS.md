@@ -79,7 +79,7 @@ Examples of what counts as your own algorithm process: wrapping a key with a raw
 
 ## Dart first for software keys
 
-If Dart can do an operation with a key the app holds as bytes, do it in Dart with a vetted package. No Pigeon call, no native code. Native code is for keys under platform protection, for HPKE and X-Wing, and for features that exist on one platform only.
+If Dart can do an operation with a key the app holds as bytes, do it in Dart with a vetted package. No Pigeon call, no native code. Native code is for keys under platform protection, for HPKE (both suites, no vetted Dart package exists) and for features that exist on one platform only.
 
 - A vetted package is on pub.dev from a verified publisher and is used as intended. The maintainer approves each one. Today: `cryptography` and `pointycastle`.
 - Set every parameter explicitly (OAEP hash, MGF1 hash, PSS salt length, signature form, HKDF inputs). Never rely on a package default.
@@ -143,6 +143,8 @@ An adapter must not:
 
 One adapter chains Swift library parts: `AesHardwareKeyHostApiImpl.swift` runs `AESGCMCipher.generateKey`, `WrappingKey.wrap`, `KeychainDataStore.save` and the matching unwrap in one file (D3). It uses library types only, never raw Security calls, and saves the wrapped bytes with no version or header. No other adapter chains library parts.
 
+One adapter keeps state between calls: `HpkeHostApiImpl.swift` holds the live `HPKEKeyPair` objects by id (D22), because the Swift library gives no stored form for the private key. `decrypt` removes the pair before it opens. No other adapter keeps state.
+
 Check before you finish:
 
 ```bash
@@ -159,7 +161,7 @@ Any hit in adapter code needs a reason in the PR, or a fix.
 - Every public API throws `CryptoVaultException` with a `CryptoVaultErrorCode`. Wrap every native call with `platformCall` in `lib/src/platform`.
 - Put tunable settings in option classes with defaults for platform settings only (StrongBox, biometry), so a parameter can be added without breaking callers. Never default a contract value.
 - Prefer `final` fields, immutable models and `const` constructors. Keep files small and focused.
-- Layout follows the `flutter-plugin` skill: `lib/src/{api,model,exception,config,internal}`, generated Dart under `internal`, `test/` mirrors `lib/src`. AES and Ed25519 follow it already (`api`, `config`, `internal`). The other schemes still use `lib/src/<scheme>/` until Phase 0, see D8.
+- Layout follows the `flutter-plugin` skill: `lib/src/{api,model,exception,config,internal}`, generated Dart under `internal`, `test/` mirrors `lib/src`. AES, Ed25519, ECDH and HPKE follow it already (`api`, `config`, `internal`, `model`). The other schemes still use `lib/src/<scheme>/` until Phase 0, see D8.
 - Every public function has `///` documentation, split into "What this does (flow)" and "What your app decides (contract)".
 
 ## Both halves, any party

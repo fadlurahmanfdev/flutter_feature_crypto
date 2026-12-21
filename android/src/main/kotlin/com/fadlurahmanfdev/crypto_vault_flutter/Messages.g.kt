@@ -237,6 +237,17 @@ enum class RsaSignaturePaddingMessage(val raw: Int) {
   }
 }
 
+enum class HpkeSuiteMessage(val raw: Int) {
+  X25519(0),
+  X_WING(1);
+
+  companion object {
+    fun ofRaw(raw: Int): HpkeSuiteMessage? {
+      return values().firstOrNull { it.raw == raw }
+    }
+  }
+}
+
 /**
  * Every field is optional because Kotlin has a default for each of them.
  *
@@ -647,23 +658,36 @@ data class P256KeyOptionsMessage (
   }
 }
 
-/** Generated class from Pigeon that represents data sent in messages. */
-data class HpkeKeyPairMessage (
+/**
+ * A key pair as the adapters see it. Kotlin has the private key as bytes, so
+ * Android sends `privateKey` and no `handle`. Swift keeps the private key inside
+ * an object that cannot be exported, so iOS sends a `handle` and no
+ * `privateKey`. Each adapter reads its own field.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class HpkeKeyMessage (
+  val suite: HpkeSuiteMessage,
   val publicKey: ByteArray,
-  val privateKey: ByteArray
+  val privateKey: ByteArray? = null,
+  val handle: String? = null
 )
  {
   companion object {
-    fun fromList(pigeonVar_list: List<Any?>): HpkeKeyPairMessage {
-      val publicKey = pigeonVar_list[0] as ByteArray
-      val privateKey = pigeonVar_list[1] as ByteArray
-      return HpkeKeyPairMessage(publicKey, privateKey)
+    fun fromList(pigeonVar_list: List<Any?>): HpkeKeyMessage {
+      val suite = pigeonVar_list[0] as HpkeSuiteMessage
+      val publicKey = pigeonVar_list[1] as ByteArray
+      val privateKey = pigeonVar_list[2] as ByteArray?
+      val handle = pigeonVar_list[3] as String?
+      return HpkeKeyMessage(suite, publicKey, privateKey, handle)
     }
   }
   fun toList(): List<Any?> {
     return listOf(
+      suite,
       publicKey,
       privateKey,
+      handle,
     )
   }
   override fun equals(other: Any?): Boolean {
@@ -673,18 +697,20 @@ data class HpkeKeyPairMessage (
     if (this === other) {
       return true
     }
-    val other = other as HpkeKeyPairMessage
-    return MessagesPigeonUtils.deepEquals(this.publicKey, other.publicKey) && MessagesPigeonUtils.deepEquals(this.privateKey, other.privateKey)
+    val other = other as HpkeKeyMessage
+    return MessagesPigeonUtils.deepEquals(this.suite, other.suite) && MessagesPigeonUtils.deepEquals(this.publicKey, other.publicKey) && MessagesPigeonUtils.deepEquals(this.privateKey, other.privateKey) && MessagesPigeonUtils.deepEquals(this.handle, other.handle)
   }
 
   override fun hashCode(): Int {
     var result = javaClass.hashCode()
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.suite)
     result = 31 * result + MessagesPigeonUtils.deepHash(this.publicKey)
     result = 31 * result + MessagesPigeonUtils.deepHash(this.privateKey)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.handle)
     return result
   }
   override fun toString(): String {
-    return "HpkeKeyPairMessage(publicKey=${publicKey.contentToString()}, privateKey=${privateKey.contentToString()})"
+    return "HpkeKeyMessage(suite=$suite, publicKey=${publicKey.contentToString()}, privateKey=${privateKey?.contentToString()}, handle=$handle)"
   }
 }
 private open class MessagesPigeonCodec : StandardMessageCodec() {
@@ -711,53 +737,58 @@ private open class MessagesPigeonCodec : StandardMessageCodec() {
         }
       }
       133.toByte() -> {
-        return (readValue(buffer) as? List<Any?>)?.let {
-          AndroidAesKeyOptionsMessage.fromList(it)
+        return (readValue(buffer) as Long?)?.let {
+          HpkeSuiteMessage.ofRaw(it.toInt())
         }
       }
       134.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          IosAesKeyOptionsMessage.fromList(it)
+          AndroidAesKeyOptionsMessage.fromList(it)
         }
       }
       135.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          AesKeyOptionsMessage.fromList(it)
+          IosAesKeyOptionsMessage.fromList(it)
         }
       }
       136.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          RsaKeyOptionsMessage.fromList(it)
+          AesKeyOptionsMessage.fromList(it)
         }
       }
       137.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          AndroidEd25519KeyOptionsMessage.fromList(it)
+          RsaKeyOptionsMessage.fromList(it)
         }
       }
       138.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          Ed25519KeyOptionsMessage.fromList(it)
+          AndroidEd25519KeyOptionsMessage.fromList(it)
         }
       }
       139.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          AndroidX25519KeyOptionsMessage.fromList(it)
+          Ed25519KeyOptionsMessage.fromList(it)
         }
       }
       140.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          AndroidP256KeyOptionsMessage.fromList(it)
+          AndroidX25519KeyOptionsMessage.fromList(it)
         }
       }
       141.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          P256KeyOptionsMessage.fromList(it)
+          AndroidP256KeyOptionsMessage.fromList(it)
         }
       }
       142.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          HpkeKeyPairMessage.fromList(it)
+          P256KeyOptionsMessage.fromList(it)
+        }
+      }
+      143.toByte() -> {
+        return (readValue(buffer) as? List<Any?>)?.let {
+          HpkeKeyMessage.fromList(it)
         }
       }
       else -> super.readValueOfType(type, buffer)
@@ -781,44 +812,48 @@ private open class MessagesPigeonCodec : StandardMessageCodec() {
         stream.write(132)
         writeValue(stream, value.raw.toLong())
       }
-      is AndroidAesKeyOptionsMessage -> {
+      is HpkeSuiteMessage -> {
         stream.write(133)
-        writeValue(stream, value.toList())
+        writeValue(stream, value.raw.toLong())
       }
-      is IosAesKeyOptionsMessage -> {
+      is AndroidAesKeyOptionsMessage -> {
         stream.write(134)
         writeValue(stream, value.toList())
       }
-      is AesKeyOptionsMessage -> {
+      is IosAesKeyOptionsMessage -> {
         stream.write(135)
         writeValue(stream, value.toList())
       }
-      is RsaKeyOptionsMessage -> {
+      is AesKeyOptionsMessage -> {
         stream.write(136)
         writeValue(stream, value.toList())
       }
-      is AndroidEd25519KeyOptionsMessage -> {
+      is RsaKeyOptionsMessage -> {
         stream.write(137)
         writeValue(stream, value.toList())
       }
-      is Ed25519KeyOptionsMessage -> {
+      is AndroidEd25519KeyOptionsMessage -> {
         stream.write(138)
         writeValue(stream, value.toList())
       }
-      is AndroidX25519KeyOptionsMessage -> {
+      is Ed25519KeyOptionsMessage -> {
         stream.write(139)
         writeValue(stream, value.toList())
       }
-      is AndroidP256KeyOptionsMessage -> {
+      is AndroidX25519KeyOptionsMessage -> {
         stream.write(140)
         writeValue(stream, value.toList())
       }
-      is P256KeyOptionsMessage -> {
+      is AndroidP256KeyOptionsMessage -> {
         stream.write(141)
         writeValue(stream, value.toList())
       }
-      is HpkeKeyPairMessage -> {
+      is P256KeyOptionsMessage -> {
         stream.write(142)
+        writeValue(stream, value.toList())
+      }
+      is HpkeKeyMessage -> {
+        stream.write(143)
         writeValue(stream, value.toList())
       }
       else -> super.writeValue(stream, value)
@@ -1474,32 +1509,40 @@ interface P256HardwareKeyHostApi {
   }
 }
 /**
- * HPKE with X-Wing. The X25519 suite is implemented in Dart.
+ * HPKE (RFC 9180, base mode) for both suites. `aad` is not part of the channel:
+ * Kotlin has none, and the Swift adapter leaves it empty.
  *
  * Generated interface from Pigeon that represents a handler of messages from Flutter.
  */
-interface HpkeXWingHostApi {
-  fun isSupported(): Boolean
-  fun generateKey(): HpkeKeyPairMessage
-  fun encrypt(recipientPublicKey: ByteArray, plainText: ByteArray, info: ByteArray): ByteArray
-  fun decrypt(privateKey: ByteArray, publicKey: ByteArray, encrypted: ByteArray, info: ByteArray): ByteArray
+interface HpkeHostApi {
+  fun isSupported(suite: HpkeSuiteMessage): Boolean
+  fun generateKey(suite: HpkeSuiteMessage): HpkeKeyMessage
+  fun encrypt(recipientPublicKey: ByteArray, plainText: ByteArray, info: ByteArray, suite: HpkeSuiteMessage): ByteArray
+  fun decrypt(key: HpkeKeyMessage, encrypted: ByteArray, info: ByteArray): ByteArray
+  /**
+   * Lets the native side forget a key pair that will not be used again. Android
+   * has nothing to forget.
+   */
+  fun releaseKey(key: HpkeKeyMessage)
 
   companion object {
-    /** The codec used by HpkeXWingHostApi. */
+    /** The codec used by HpkeHostApi. */
     val codec: MessageCodec<Any?> by lazy {
       MessagesPigeonCodec()
     }
-    /** Sets up an instance of `HpkeXWingHostApi` to handle messages through the `binaryMessenger`. */
+    /** Sets up an instance of `HpkeHostApi` to handle messages through the `binaryMessenger`. */
     @JvmOverloads
-    fun setUp(binaryMessenger: BinaryMessenger, api: HpkeXWingHostApi?, messageChannelSuffix: String = "") {
+    fun setUp(binaryMessenger: BinaryMessenger, api: HpkeHostApi?, messageChannelSuffix: String = "") {
       val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
       val taskQueue = binaryMessenger.makeBackgroundTaskQueue()
       run {
-        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.crypto_vault.HpkeXWingHostApi.isSupported$separatedMessageChannelSuffix", codec, taskQueue)
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.crypto_vault.HpkeHostApi.isSupported$separatedMessageChannelSuffix", codec, taskQueue)
         if (api != null) {
-          channel.setMessageHandler { _, reply ->
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val suiteArg = args[0] as HpkeSuiteMessage
             val wrapped: List<Any?> = try {
-              listOf(api.isSupported())
+              listOf(api.isSupported(suiteArg))
             } catch (exception: Throwable) {
               MessagesPigeonUtils.wrapError(exception)
             }
@@ -1510,11 +1553,13 @@ interface HpkeXWingHostApi {
         }
       }
       run {
-        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.crypto_vault.HpkeXWingHostApi.generateKey$separatedMessageChannelSuffix", codec, taskQueue)
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.crypto_vault.HpkeHostApi.generateKey$separatedMessageChannelSuffix", codec, taskQueue)
         if (api != null) {
-          channel.setMessageHandler { _, reply ->
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val suiteArg = args[0] as HpkeSuiteMessage
             val wrapped: List<Any?> = try {
-              listOf(api.generateKey())
+              listOf(api.generateKey(suiteArg))
             } catch (exception: Throwable) {
               MessagesPigeonUtils.wrapError(exception)
             }
@@ -1525,15 +1570,16 @@ interface HpkeXWingHostApi {
         }
       }
       run {
-        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.crypto_vault.HpkeXWingHostApi.encrypt$separatedMessageChannelSuffix", codec, taskQueue)
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.crypto_vault.HpkeHostApi.encrypt$separatedMessageChannelSuffix", codec, taskQueue)
         if (api != null) {
           channel.setMessageHandler { message, reply ->
             val args = message as List<Any?>
             val recipientPublicKeyArg = args[0] as ByteArray
             val plainTextArg = args[1] as ByteArray
             val infoArg = args[2] as ByteArray
+            val suiteArg = args[3] as HpkeSuiteMessage
             val wrapped: List<Any?> = try {
-              listOf(api.encrypt(recipientPublicKeyArg, plainTextArg, infoArg))
+              listOf(api.encrypt(recipientPublicKeyArg, plainTextArg, infoArg, suiteArg))
             } catch (exception: Throwable) {
               MessagesPigeonUtils.wrapError(exception)
             }
@@ -1544,16 +1590,33 @@ interface HpkeXWingHostApi {
         }
       }
       run {
-        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.crypto_vault.HpkeXWingHostApi.decrypt$separatedMessageChannelSuffix", codec, taskQueue)
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.crypto_vault.HpkeHostApi.decrypt$separatedMessageChannelSuffix", codec, taskQueue)
         if (api != null) {
           channel.setMessageHandler { message, reply ->
             val args = message as List<Any?>
-            val privateKeyArg = args[0] as ByteArray
-            val publicKeyArg = args[1] as ByteArray
-            val encryptedArg = args[2] as ByteArray
-            val infoArg = args[3] as ByteArray
+            val keyArg = args[0] as HpkeKeyMessage
+            val encryptedArg = args[1] as ByteArray
+            val infoArg = args[2] as ByteArray
             val wrapped: List<Any?> = try {
-              listOf(api.decrypt(privateKeyArg, publicKeyArg, encryptedArg, infoArg))
+              listOf(api.decrypt(keyArg, encryptedArg, infoArg))
+            } catch (exception: Throwable) {
+              MessagesPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.crypto_vault.HpkeHostApi.releaseKey$separatedMessageChannelSuffix", codec, taskQueue)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val keyArg = args[0] as HpkeKeyMessage
+            val wrapped: List<Any?> = try {
+              api.releaseKey(keyArg)
+              listOf(null)
             } catch (exception: Throwable) {
               MessagesPigeonUtils.wrapError(exception)
             }

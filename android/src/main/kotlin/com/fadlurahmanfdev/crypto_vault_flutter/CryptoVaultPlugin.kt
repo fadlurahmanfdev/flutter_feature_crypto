@@ -9,7 +9,7 @@ class CryptoVaultPlugin : FlutterPlugin {
         Ed25519HardwareKeyHostApi.setUp(binding.binaryMessenger, Ed25519HardwareKeyHostApiImpl())
         X25519AndroidKeyStoreHostApi.setUp(binding.binaryMessenger, X25519AndroidKeyStoreHostApiImpl())
         P256HardwareKeyHostApi.setUp(binding.binaryMessenger, P256HardwareKeyHostApiImpl())
-        HpkeXWingHostApi.setUp(binding.binaryMessenger, HpkeXWingHostApiImpl())
+        HpkeHostApi.setUp(binding.binaryMessenger, HpkeHostApiImpl())
         EcKeyStoreHostApi.setUp(binding.binaryMessenger, EcKeyStoreHostApiImpl())
         KeyManagerHostApi.setUp(binding.binaryMessenger, KeyManagerHostApiImpl(binding.applicationContext))
     }
@@ -20,7 +20,7 @@ class CryptoVaultPlugin : FlutterPlugin {
         Ed25519HardwareKeyHostApi.setUp(binding.binaryMessenger, null)
         X25519AndroidKeyStoreHostApi.setUp(binding.binaryMessenger, null)
         P256HardwareKeyHostApi.setUp(binding.binaryMessenger, null)
-        HpkeXWingHostApi.setUp(binding.binaryMessenger, null)
+        HpkeHostApi.setUp(binding.binaryMessenger, null)
         EcKeyStoreHostApi.setUp(binding.binaryMessenger, null)
         KeyManagerHostApi.setUp(binding.binaryMessenger, null)
     }

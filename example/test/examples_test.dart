@@ -3,7 +3,6 @@ import 'package:example/domain/runner/aes_runner.dart';
 import 'package:example/domain/runner/ecdh_runner.dart';
 import 'package:example/domain/runner/ed25519_runner.dart';
 import 'package:example/examples/ec_example.dart';
-import 'package:example/examples/hpke_example.dart';
 import 'package:example/examples/rsa_example.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -91,15 +90,6 @@ void main() {
     expect(out.valueOf('Signature verified'), 'true');
   });
 
-  test('HPKE full flow is real HPKE', () async {
-    final out = await run(hpkeFullFlowExample);
-    expect(out.valueOf('2. Shared secrets match'), 'true');
-    expect(out.valueOf('5. AES keys match'), 'true');
-    expect(out.valueOf('6. CryptoVaultHpke decrypted'), 'Passw0rd!');
-  });
-
-  test('HPKE X25519', () async {
-    final out = await run(hpkeX25519Example);
-    expect(out.valueOf('Decrypted'), 'Passw0rd!');
-  });
+  // HPKE runs in the native libraries, so its runner is tested on a device in
+  // integration_test/hpke_test.dart and not here.
 }

@@ -14,6 +14,9 @@ Major release for AES, Ed25519 and key agreement. No compatibility with 1.x for 
 - `CryptoVaultP256KeyOptions`, `CryptoVaultP256AndroidKeyOptions` (`hardwareLevel` is required, and `trustedEnvironment` throws `algorithmNotSupported` until the Android library can enforce it) and `CryptoVaultAndroidHardwareLevel`
 - `CryptoVaultX25519AndroidKeyStore` and `CryptoVaultX25519AndroidKeyOptions`. On iOS every call throws `algorithmNotSupported`
 
+- HPKE through `HpkeHostApi` on Android (`CryptoVaultHPKE`) and iOS 17+ (`HPKECipher` and `HPKEKeyPair`): X25519 on both, X-Wing on Android
+- `CryptoVaultHpkeKeyPair` with `dispose()`. The private key stays inside it
+
 ### Changed
 - AES is AES-256-GCM only; `encrypt` returns the payload and `decrypt` takes it
 - `aad` is required and may be empty
@@ -26,6 +29,7 @@ Major release for AES, Ed25519 and key agreement. No compatibility with 1.x for 
 - `CryptoVaultX25519.deriveAesKey` takes a required `salt`, which may be empty, and `info` may be empty. Both sides still pass the same bytes
 - `CryptoVaultX25519KeyStore` is renamed `CryptoVaultX25519AndroidKeyStore`, and `generateKey` takes `options` and throws `keyAlreadyExists` instead of replacing a key
 - `CryptoVaultEc` and `CryptoVaultEcKeyStore` keep signing only until the ECDSA phase
+- HPKE `generateKey` returns a `CryptoVaultHpkeKeyPair`, and `decrypt` takes `keyPair` and uses its suite. `info` may be empty. `isSupported` is `false` for X-Wing on iOS, and below iOS 17 every HPKE call except `isSupported` throws `algorithmNotSupported`
 - `CryptoVaultEd25519` refuses data over 16 MiB (`invalidArgument`). `verify` throws `invalidKey` for a public key that is not a canonical point or has small order, and returns `false` for a signature whose `R` half has small order
 
 ### Removed
@@ -34,6 +38,7 @@ Major release for AES, Ed25519 and key agreement. No compatibility with 1.x for 
 - `CryptoVaultX25519.generateSharedSecret`. The raw secret is not a key, so no API returns it
 - ECIES (`CryptoVaultEc.encrypt` and `decrypt`) and `deriveAesKey` of `CryptoVaultEc` and `CryptoVaultEcKeyStore`. Use `CryptoVaultP256` and `CryptoVaultP256HardwareKey`
 - the hand-written HKDF for X25519 and EC. The `cryptography` package does it now
+- the pure Dart X25519 HPKE, its key schedule and the hand-written HKDF
 - the version byte of the AES payload, and `invalidateOnBiometryChange` (use `CryptoVaultIosUserAuthentication.biometryCurrentSet`)
 
 ## 1.0.0

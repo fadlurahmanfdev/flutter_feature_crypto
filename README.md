@@ -9,7 +9,7 @@ If you find my apps, libraries, or plugins helpful and would like to support the
 
 ---
 
-Flutter cryptography library for AES, RSA, EC P-256, Ed25519, X25519 and HPKE. Keys can be held by your code or kept by the platform: Android Keystore (TEE, or StrongBox for AES, RSA and EC), and for AES and Ed25519 also the iOS Secure Enclave. HPKE uses keys held by your code.
+Flutter cryptography library for AES, RSA, EC P-256, Ed25519, X25519 and HPKE. Keys can be held by your code or kept by the platform: Android Keystore (TEE, or StrongBox for AES, RSA and EC), and for AES and Ed25519 also the iOS Secure Enclave. HPKE runs in the native libraries, and its key pair is opaque.
 
 ## Platform support
 
@@ -27,7 +27,7 @@ Flutter cryptography library for AES, RSA, EC P-256, Ed25519, X25519 and HPKE. K
 | P-256 key agreement, hardware key (`CryptoVaultP256HardwareKey`) | ✅ Android 12+ (API 31), StrongBox only | ✅ iOS 16+, on a device with a Secure Enclave | ❌ |
 | X25519, software key (`CryptoVaultX25519`) | ✅ | ✅ | ✅ pure Dart |
 | X25519, Android key store key (`CryptoVaultX25519AndroidKeyStore`) | ✅ Android 13+ (API 33) | ❌ throws `algorithmNotSupported` | ❌ |
-| HPKE X25519 (`CryptoVaultHpke`) | ✅ | ✅ | ✅ pure Dart |
+| HPKE X25519 (`CryptoVaultHpke`) | ✅ | ✅ iOS 17+ | ❌ native |
 | HPKE X-Wing (`CryptoVaultHpke`) | ✅ Android 17, or 12+ with SDK extension 22 | ❌ not supported | ❌ |
 
 The Android side uses [kotlin_feature_crypto](https://github.com/fadlurahmanfdev/kotlin_feature_crypto) 3.1.0 from Maven Central and needs JDK 17 or newer to build.
@@ -58,7 +58,7 @@ lib/
     internal/                # implementations, never exported (AES so far)
     rsa/                     # RSA encryption and signing
     ec/                      # EC P-256 signing, encryption and key agreement
-    hpke/                    # hybrid public key encryption
+    model/                   # public models (the HPKE key pair)
     key_manager/             # key store operations for any algorithm
     common/                  # shared public types
     core/                    # errors
@@ -67,7 +67,7 @@ pigeons/                     # Dart/Kotlin/Swift bridge definition
 android/  ios/               # native plugin code
 ```
 
-Public APIs use `CryptoVault{Algorithm}` classes with factory constructors that resolve to default implementations in `src/`, grouped by algorithm (`rsa/`, `ec/`, `x25519/`, `hpke/`). AES and Ed25519 already use the `api/`, `config/` and `internal/` folders.
+Public APIs use `CryptoVault{Algorithm}` classes with factory constructors that resolve to default implementations in `src/`, grouped by algorithm (`rsa/`, `ec/`). AES and Ed25519 already use the `api/`, `config/` and `internal/` folders.
 
 ## Quick start
 
@@ -392,13 +392,13 @@ await hardwareKey.generateKey(
 
 ## HPKE
 
-Encrypt to a public key, so only the holder of the private key can read it: [RFC 9180](https://www.rfc-editor.org/rfc/rfc9180.html) in base mode, with HKDF-SHA256 and AES-256-GCM. The output matches `CryptoVaultHPKE` of kotlin_feature_crypto.
+Encrypt to a public key, so only the holder of the private key can read it: [RFC 9180](https://www.rfc-editor.org/rfc/rfc9180.html) in base mode, with HKDF-SHA256 and AES-256-GCM. The native libraries do the work: `CryptoVaultHPKE` on Android and `HPKECipher` with `HPKEKeyPair` on iOS. Any RFC 9180 library with the same suite, the same `info` and an empty `aad` can open the output.
 
 ```dart
 final hpke = CryptoVaultHpke();
 final info = utf8.encode('com.example.chat/v1/message');
 
-// Recipient: create a key pair once and share only the public key.
+// Recipient: make a key pair for this exchange and share only the public key.
 final recipient = await hpke.generateKey();
 
 // Sender: needs only the public key.
@@ -410,25 +410,39 @@ final payload = await hpke.encrypt(
 
 // Recipient.
 final plain = await hpke.decrypt(
-  recipientKeyPair: recipient,
+  keyPair: recipient,
   encrypted: payload,
   info: info,
 );
+await recipient.dispose();
 ```
 
 - A new ephemeral key is made inside every `encrypt` call.
-- `info` is required. Both sides must pass the same bytes and suite.
+- `info` is required and may be empty. Both sides must pass the same bytes. There is no `aad`: put the context in `info`, as RFC 9180 section 8.1 allows.
+- The private key cannot be read. `CryptoVaultHpkeKeyPair` holds it for one exchange. It lives in memory only, so it cannot be stored, and an app restart ends the exchange. Call `dispose()` when the exchange is over.
 - HPKE does not prove who sent a message. Sign it if the recipient must know.
-- The private key is bytes held by your app, so store it encrypted. Key store keys cannot be used with HPKE.
 
 | Suite | Protects against | Runs on | Public key | Added to each message |
 |---|---|---|---|---|
-| `CryptoVaultHpkeSuite.x25519` (default) | Today's computers | Everywhere | 32 bytes | 48 bytes |
+| `CryptoVaultHpkeSuite.x25519` (default) | Today's computers | Android, and iOS 17 or later | 32 bytes | 48 bytes |
 | `CryptoVaultHpkeSuite.xWing` | Also future quantum computers | Android 17, or 12+ with SDK extension 22 | 1216 bytes | 1136 bytes |
 
-X-Wing combines X25519 with ML-KEM-768 and is still an IETF draft. Check `await hpke.isSupported(suite)` first. The library never falls back to `x25519` by itself.
+X-Wing combines X25519 with ML-KEM-768 and is still an IETF draft. Check `await hpke.isSupported(suite)` first. The plugin never falls back to `x25519` by itself. On iOS, `isSupported` is `false` for X-Wing and below iOS 17, and the other calls fail with `algorithmNotSupported`.
 
-The example app has a "full flow" that writes HPKE out step by step: [hpke_example.dart](example/lib/examples/hpke_example.dart).
+The two platforms differ in these ways:
+
+- Android refuses a plain text over 16 MiB. iOS has no limit, so a bigger payload made on iOS does not open on Android.
+- On iOS a key pair opens one message, and a second `decrypt` fails with `keyNotFound`. Android does not stop a second `decrypt`. Treat every pair as one-time on both.
+- A bad recipient public key is `invalidKey` on Android and `unknown` on iOS, because the Swift library reports one error for every sealing failure.
+
+The example app writes the flow out with a challenge, a bound `info` and a payload header: [hpke_contract.dart](example/lib/domain/contract/hpke_contract.dart), [hpke_flow.dart](example/lib/domain/flow/hpke_flow.dart) and [hpke_recipient.dart](example/lib/domain/recipient/hpke_recipient.dart).
+
+### Upgrading to 2.0.0 (HPKE)
+
+- HPKE runs natively on both platforms. The pure Dart X25519 path and its hand-written key schedule are removed, so HPKE needs a device or a simulator and has no web support.
+- `generateKey` returns a `CryptoVaultHpkeKeyPair` and not a `CryptoVaultKeyPair`. Its private key is not readable, and the pair cannot be stored.
+- `decrypt` takes `keyPair` and not `recipientKeyPair`, and it takes the suite from the pair.
+- `info` may be empty.
 
 ## Key agreement (X25519 and P-256)
 
@@ -614,6 +628,7 @@ final signature = await keyStore.sign(alias: 'identity', data: data);
 | `CryptoVaultAndroidHardwareLevel` | `strongBox` or `trustedEnvironment` |
 | `CryptoVaultHpke` | Encrypt to a public key |
 | `CryptoVaultHpkeSuite` | X25519 or X-Wing |
+| `CryptoVaultHpkeKeyPair` | The key pair of the party that decrypts, from `CryptoVaultHpke.generateKey` |
 | `CryptoVaultException` | Domain errors |
 | `CryptoVaultRsaEncryptionPadding` | RSA encryption padding |
 | `CryptoVaultRsaSignaturePadding` | RSA signature padding |

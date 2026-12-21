@@ -11,8 +11,7 @@ public class CryptoVaultPlugin: NSObject, FlutterPlugin {
       binaryMessenger: messenger, api: X25519AndroidKeyStoreHostApiImpl())
     P256HardwareKeyHostApiSetup.setUp(
       binaryMessenger: messenger, api: P256HardwareKeyHostApiImpl())
-    HpkeXWingHostApiSetup.setUp(
-      binaryMessenger: messenger, api: HpkeXWingHostApiImpl())
+    HpkeHostApiSetup.setUp(binaryMessenger: messenger, api: HpkeHostApiImpl())
     EcKeyStoreHostApiSetup.setUp(
       binaryMessenger: messenger, api: EcKeyStoreHostApiImpl())
     KeyManagerHostApiSetup.setUp(binaryMessenger: messenger, api: KeyManagerHostApiImpl())
@@ -68,30 +67,6 @@ private class RsaKeyStoreHostApiImpl: RsaKeyStoreHostApi {
 
   func deleteKey(alias: String) throws {
     throw unimplemented("deleteKey")
-  }
-}
-
-private class HpkeXWingHostApiImpl: HpkeXWingHostApi {
-  func isSupported() throws -> Bool {
-    false
-  }
-
-  func generateKey() throws -> HpkeKeyPairMessage {
-    throw unimplemented("generateKey")
-  }
-
-  func encrypt(
-    recipientPublicKey: FlutterStandardTypedData, plainText: FlutterStandardTypedData,
-    info: FlutterStandardTypedData
-  ) throws -> FlutterStandardTypedData {
-    throw unimplemented("encrypt")
-  }
-
-  func decrypt(
-    privateKey: FlutterStandardTypedData, publicKey: FlutterStandardTypedData,
-    encrypted: FlutterStandardTypedData, info: FlutterStandardTypedData
-  ) throws -> FlutterStandardTypedData {
-    throw unimplemented("decrypt")
   }
 }
 
