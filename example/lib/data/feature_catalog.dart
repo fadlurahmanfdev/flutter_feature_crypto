@@ -14,14 +14,12 @@ const featureCatalog = [
     features: [
       FeatureModel(
         title: 'Software key',
-        desc:
-            'AES-256-GCM with a key held by the app, as Flow and Best practice',
+        desc: 'AES-256-GCM with a key held by the app',
         run: aesSoftwareRunner,
       ),
       FeatureModel(
-        title: 'Key store key',
-        desc:
-            'Makes an AES key that stays on the device, then encrypts with it',
+        title: 'Hardware key',
+        desc: 'Makes an AES key that stays on the device, then encrypts',
         run: aesHardwareKeyRunner,
       ),
     ],
