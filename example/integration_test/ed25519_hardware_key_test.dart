@@ -45,7 +45,7 @@ void main() {
     if (publicKey != null) {
       expect(publicKey, hasLength(32));
       expect(
-        await CryptoVaultEd25519().verify(
+        await hardwareKey.verify(
           publicKey: publicKey,
           data: data,
           signature: signature,

@@ -6,8 +6,8 @@ import 'package:crypto_vault/src/internal/crypto_vault_ed25519_hardware_key_defa
 /// Ed25519 with a private key that never leaves the platform. Public keys are 32
 /// raw bytes and signatures are 64 bytes, the same as `CryptoVaultEd25519`. A
 /// signature from this class verifies with `CryptoVaultEd25519.verify` and with
-/// any other Ed25519 verifier. To verify, pass the public key bytes to that
-/// class: this class has no `verify`.
+/// any other Ed25519 verifier. [verify] runs the same code as
+/// `CryptoVaultEd25519.verify` and needs no key on the device.
 ///
 /// Every function takes an `identifier`, which names the key:
 /// - Android: the Android Keystore alias of the key.
@@ -53,5 +53,13 @@ abstract class CryptoVaultEd25519HardwareKey {
   Future<Uint8List> sign({
     required String identifier,
     required Uint8List data,
+  });
+
+  /// Returns `true` only for a valid signature of [data] by [publicKey]. It is
+  /// the same function as `CryptoVaultEd25519.verify`, so read it for the rules.
+  Future<bool> verify({
+    required Uint8List publicKey,
+    required Uint8List data,
+    required Uint8List signature,
   });
 }

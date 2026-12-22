@@ -37,8 +37,7 @@ Future<void> ed25519SoftwareRunner(ExampleLog out) async {
 }
 
 /// Signs with a key kept by the platform. The identifier is the Keystore alias
-/// on Android and the Secure Enclave key tag on iOS. The class has no verify,
-/// so the public key goes to the software class. The public key is returned
+/// on Android and the Secure Enclave key tag on iOS. The public key is returned
 /// only when the key is made, and there is no delete yet, so a key from an
 /// earlier run is reused and its signature is not verified. Needs Android 13 or
 /// newer, or an iPhone with a Secure Enclave.
@@ -63,7 +62,7 @@ Future<void> ed25519HardwareKeyRunner(ExampleLog out) async {
   if (publicKey != null) {
     out.text(
       'Signature verified',
-      await CryptoVaultEd25519().verify(
+      await hardwareKey.verify(
         publicKey: publicKey,
         data: message,
         signature: signature,

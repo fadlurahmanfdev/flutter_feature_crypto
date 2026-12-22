@@ -2,15 +2,20 @@ import 'dart:typed_data';
 
 import 'package:crypto_vault/src/api/signing/crypto_vault_ed25519_hardware_key.dart';
 import 'package:crypto_vault/src/config/crypto_vault_ed25519_key_options.dart';
+import 'package:crypto_vault/src/internal/crypto_vault_ed25519_default.dart';
 import 'package:crypto_vault/src/platform/crypto_vault_platform_call.dart';
 import 'package:crypto_vault/src/platform/messages.g.dart';
 
 class CryptoVaultEd25519HardwareKeyDefault
     implements CryptoVaultEd25519HardwareKey {
   final Ed25519HardwareKeyHostApi _api;
+  final CryptoVaultEd25519Default _ed25519;
 
-  CryptoVaultEd25519HardwareKeyDefault({Ed25519HardwareKeyHostApi? api})
-      : _api = api ?? Ed25519HardwareKeyHostApi();
+  CryptoVaultEd25519HardwareKeyDefault({
+    Ed25519HardwareKeyHostApi? api,
+    CryptoVaultEd25519Default? ed25519,
+  })  : _api = api ?? Ed25519HardwareKeyHostApi(),
+        _ed25519 = ed25519 ?? CryptoVaultEd25519Default();
 
   @override
   Future<Uint8List> generateKey(
@@ -37,4 +42,12 @@ class CryptoVaultEd25519HardwareKeyDefault
     required Uint8List data,
   }) =>
       platformCall(() => _api.sign(identifier, data));
+
+  @override
+  Future<bool> verify({
+    required Uint8List publicKey,
+    required Uint8List data,
+    required Uint8List signature,
+  }) =>
+      _ed25519.verify(publicKey: publicKey, data: data, signature: signature);
 }
