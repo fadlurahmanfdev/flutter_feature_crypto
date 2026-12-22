@@ -4,10 +4,10 @@ import 'dart:typed_data';
 import 'package:crypto_vault/src/common/crypto_vault_key_pair.dart';
 import 'package:crypto_vault/src/core/crypto_vault_error_code.dart';
 import 'package:crypto_vault/src/core/crypto_vault_exception.dart';
-import 'package:crypto_vault/src/rsa/crypto_vault_rsa.dart';
-import 'package:crypto_vault/src/rsa/crypto_vault_rsa_encryption_padding.dart';
-import 'package:crypto_vault/src/rsa/crypto_vault_rsa_key_codec.dart';
-import 'package:crypto_vault/src/rsa/crypto_vault_rsa_signature_padding.dart';
+import 'package:crypto_vault/src/api/unknown/crypto_vault_rsa.dart';
+import 'package:crypto_vault/src/api/unknown/crypto_vault_rsa_encryption_padding.dart';
+import 'package:crypto_vault/src/api/unknown/crypto_vault_rsa_key_codec.dart';
+import 'package:crypto_vault/src/api/unknown/crypto_vault_rsa_signature_padding.dart';
 import 'package:flutter/foundation.dart' show compute;
 import 'package:pointycastle/export.dart';
 

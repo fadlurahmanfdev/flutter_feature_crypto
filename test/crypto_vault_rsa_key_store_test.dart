@@ -1,6 +1,6 @@
 import 'package:crypto_vault/crypto_vault.dart';
 import 'package:crypto_vault/src/platform/messages.g.dart';
-import 'package:crypto_vault/src/rsa/crypto_vault_rsa_key_store_default.dart';
+import 'package:crypto_vault/src/api/unknown/crypto_vault_rsa_key_store_default.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 

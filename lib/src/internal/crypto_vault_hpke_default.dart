@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-import 'package:crypto_vault/src/api/unknown/crypto_vault_hpke.dart';
+import 'package:crypto_vault/src/api/hybrid/crypto_vault_hpke.dart';
 import 'package:crypto_vault/src/config/crypto_vault_hpke_suite.dart';
 import 'package:crypto_vault/src/model/crypto_vault_hpke_key_pair.dart';
 import 'package:crypto_vault/src/platform/crypto_vault_platform_call.dart';

@@ -1,7 +1,7 @@
 import 'dart:typed_data';
 
-import 'package:crypto_vault/src/ec/crypto_vault_ec_key_options.dart';
-import 'package:crypto_vault/src/ec/crypto_vault_ec_key_store_default.dart';
+import 'package:crypto_vault/src/api/unknown/crypto_vault_ec_key_options.dart';
+import 'package:crypto_vault/src/api/unknown/crypto_vault_ec_key_store_default.dart';
 
 /// EC P-256 with private keys that never leave the platform key store. Keys and
 /// signatures have the same format as in `CryptoVaultEc`.

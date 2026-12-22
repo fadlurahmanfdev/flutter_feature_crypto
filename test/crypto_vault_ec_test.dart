@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:crypto_vault/crypto_vault.dart';
-import 'package:crypto_vault/src/ec/crypto_vault_ec_key_codec.dart';
+import 'package:crypto_vault/src/api/unknown/crypto_vault_ec_key_codec.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pointycastle/export.dart';
 

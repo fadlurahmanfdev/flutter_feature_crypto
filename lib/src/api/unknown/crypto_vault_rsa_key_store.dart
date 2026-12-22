@@ -1,9 +1,9 @@
 import 'dart:typed_data';
 
-import 'package:crypto_vault/src/rsa/crypto_vault_rsa_encryption_padding.dart';
-import 'package:crypto_vault/src/rsa/crypto_vault_rsa_key_options.dart';
-import 'package:crypto_vault/src/rsa/crypto_vault_rsa_key_store_default.dart';
-import 'package:crypto_vault/src/rsa/crypto_vault_rsa_signature_padding.dart';
+import 'package:crypto_vault/src/api/unknown/crypto_vault_rsa_encryption_padding.dart';
+import 'package:crypto_vault/src/api/unknown/crypto_vault_rsa_key_options.dart';
+import 'package:crypto_vault/src/api/unknown/crypto_vault_rsa_key_store_default.dart';
+import 'package:crypto_vault/src/api/unknown/crypto_vault_rsa_signature_padding.dart';
 
 /// RSA with private keys that never leave the platform key store.
 /// Public keys are X.509 DER.

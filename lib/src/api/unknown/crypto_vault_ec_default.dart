@@ -4,8 +4,8 @@ import 'dart:typed_data';
 import 'package:crypto_vault/src/common/crypto_vault_key_pair.dart';
 import 'package:crypto_vault/src/core/crypto_vault_error_code.dart';
 import 'package:crypto_vault/src/core/crypto_vault_exception.dart';
-import 'package:crypto_vault/src/ec/crypto_vault_ec.dart';
-import 'package:crypto_vault/src/ec/crypto_vault_ec_key_codec.dart';
+import 'package:crypto_vault/src/api/unknown/crypto_vault_ec.dart';
+import 'package:crypto_vault/src/api/unknown/crypto_vault_ec_key_codec.dart';
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:pointycastle/export.dart';
 

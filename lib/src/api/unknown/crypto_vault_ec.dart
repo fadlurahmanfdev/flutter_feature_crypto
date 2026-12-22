@@ -1,7 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:crypto_vault/src/common/crypto_vault_key_pair.dart';
-import 'package:crypto_vault/src/ec/crypto_vault_ec_default.dart';
+import 'package:crypto_vault/src/api/unknown/crypto_vault_ec_default.dart';
 
 /// EC P-256 with keys held by your code. Works on every platform.
 ///
