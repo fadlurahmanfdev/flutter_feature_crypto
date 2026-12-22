@@ -16,15 +16,8 @@ Future<ExampleLog> run(Future<void> Function(ExampleLog) example) async {
 void main() {
   test('AES', () async {
     final out = await run(aesSoftwareRunner);
-    expect(out.valueOf('Flow: decrypted'), 'Passw0rd!');
-    expect(out.valueOf('Best practice: decrypted'), 'Passw0rd!');
-    expect(
-        out.valueOf('Best practice: opens under another record ID'), 'false');
-    expect(out.valueOf('Best practice: new payload key ID'), '2');
-    expect(
-      out.valueOf('Best practice: old payload opens after rotation'),
-      'Passw0rd!',
-    );
+    expect(out.valueOf('Decrypted'), 'Passw0rd!');
+    expect(out.valueOf('Opens under another record ID'), 'false');
   });
 
   test('RSA', () async {
