@@ -764,8 +764,8 @@ private open class MessagesPigeonCodec : StandardMessageCodec() {
 /** Generated interface from Pigeon that represents a handler of messages from Flutter. */
 interface AesHardwareKeyHostApi {
   fun generateKey(identifier: String, options: AesKeyOptionsMessage)
-  fun encrypt(identifier: String, plainText: ByteArray): ByteArray
-  fun decrypt(identifier: String, payload: ByteArray): ByteArray
+  fun encrypt(identifier: String, plainText: ByteArray, aad: ByteArray): ByteArray
+  fun decrypt(identifier: String, payload: ByteArray, aad: ByteArray): ByteArray
 
   companion object {
     /** The codec used by AesHardwareKeyHostApi. */
@@ -803,8 +803,9 @@ interface AesHardwareKeyHostApi {
             val args = message as List<Any?>
             val identifierArg = args[0] as String
             val plainTextArg = args[1] as ByteArray
+            val aadArg = args[2] as ByteArray
             val wrapped: List<Any?> = try {
-              listOf(api.encrypt(identifierArg, plainTextArg))
+              listOf(api.encrypt(identifierArg, plainTextArg, aadArg))
             } catch (exception: Throwable) {
               MessagesPigeonUtils.wrapError(exception)
             }
@@ -821,8 +822,9 @@ interface AesHardwareKeyHostApi {
             val args = message as List<Any?>
             val identifierArg = args[0] as String
             val payloadArg = args[1] as ByteArray
+            val aadArg = args[2] as ByteArray
             val wrapped: List<Any?> = try {
-              listOf(api.decrypt(identifierArg, payloadArg))
+              listOf(api.decrypt(identifierArg, payloadArg, aadArg))
             } catch (exception: Throwable) {
               MessagesPigeonUtils.wrapError(exception)
             }

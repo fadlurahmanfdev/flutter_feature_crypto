@@ -157,15 +157,19 @@ await keyStore.generateKey(
   ),
 );
 
-// nonce (12) | cipher text | tag (16), with an empty aad
+final aad = utf8.encode('com.example.notes/v1/note/42');
+
+// nonce (12) | cipher text | tag (16)
 final encrypted = await keyStore.encrypt(
   identifier: 'notes', // keyNotFound if there is no such key
   plainText: utf8.encode('secret'),
+  aad: aad,
 );
 
 final plainText = await keyStore.decrypt(
   identifier: 'notes', // keyNotFound if there is no such key
-  payload: encrypted, // integrityCheckFailed if it does not open
+  payload: encrypted, // integrityCheckFailed if it or aad do not match
+  aad: aad,
 );
 ```
 

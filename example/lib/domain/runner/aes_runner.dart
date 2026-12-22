@@ -42,8 +42,9 @@ Future<void> aesSoftwareRunner(ExampleLog out) async {
 }
 
 /// Makes a key kept by the platform, then encrypts and decrypts with it. The identifier is
-/// the Keystore alias on Android and the Secure Enclave key tag on iOS. There
-/// is no delete yet, so a key from an earlier run is reused.
+/// the Keystore alias on Android and the Secure Enclave key tag on iOS. The
+/// `aad` comes from the contract. There is no delete yet, so a key from an
+/// earlier run is reused.
 Future<void> aesHardwareKeyRunner(ExampleLog out) async {
   final aesHardwareKey = CryptoVaultAesHardwareKey();
   const identifier = 'example.aes.hardware';
@@ -61,15 +62,29 @@ Future<void> aesHardwareKeyRunner(ExampleLog out) async {
   }
 
   out.text('Plain text', _message);
+  final aad = AesContract.aad('note/42');
   final encrypted = await aesHardwareKey.encrypt(
     identifier: identifier,
     plainText: _plainText,
+    aad: aad,
   );
   out.bytes('Encrypted (nonce, cipher text, tag)', encrypted);
 
   final decrypted = await aesHardwareKey.decrypt(
     identifier: identifier,
     payload: encrypted,
+    aad: aad,
   );
   out.text('Decrypted', utf8.decode(decrypted));
+
+  try {
+    await aesHardwareKey.decrypt(
+      identifier: identifier,
+      payload: encrypted,
+      aad: AesContract.aad('note/43'),
+    );
+    out.text('Opens under another record ID', true);
+  } on CryptoVaultException {
+    out.text('Opens under another record ID', false);
+  }
 }

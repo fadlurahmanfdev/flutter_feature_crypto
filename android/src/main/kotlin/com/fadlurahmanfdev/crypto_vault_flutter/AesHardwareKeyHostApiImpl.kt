@@ -25,9 +25,9 @@ internal class AesHardwareKeyHostApiImpl(
         )
     }
 
-    override fun encrypt(identifier: String, plainText: ByteArray): ByteArray =
-        forwardErrors { vault.encrypt(identifier, plainText) }
+    override fun encrypt(identifier: String, plainText: ByteArray, aad: ByteArray): ByteArray =
+        forwardErrors { vault.encrypt(identifier, plainText, aad) }
 
-    override fun decrypt(identifier: String, payload: ByteArray): ByteArray =
-        forwardErrors { vault.decrypt(identifier, payload) }
+    override fun decrypt(identifier: String, payload: ByteArray, aad: ByteArray): ByteArray =
+        forwardErrors { vault.decrypt(identifier, payload, aad) }
 }

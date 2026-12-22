@@ -17,14 +17,22 @@ class FakeAesApi extends Fake implements AesHardwareKeyHostApi {
   }
 
   @override
-  Future<Uint8List> encrypt(String identifier, Uint8List plainText) async {
-    lastCall = ['encrypt', identifier, plainText];
+  Future<Uint8List> encrypt(
+    String identifier,
+    Uint8List plainText,
+    Uint8List aad,
+  ) async {
+    lastCall = ['encrypt', identifier, plainText, aad];
     return Uint8List.fromList([1, 2]);
   }
 
   @override
-  Future<Uint8List> decrypt(String identifier, Uint8List payload) async {
-    lastCall = ['decrypt', identifier, payload];
+  Future<Uint8List> decrypt(
+    String identifier,
+    Uint8List payload,
+    Uint8List aad,
+  ) async {
+    lastCall = ['decrypt', identifier, payload, aad];
     return Uint8List.fromList([9]);
   }
 }
@@ -78,16 +86,17 @@ void main() {
 
   test('encrypt and decrypt pass their values through', () async {
     final plain = Uint8List.fromList([7]);
+    final aad = Uint8List.fromList([4, 5]);
 
     final payload =
-        await keyStore.encrypt(identifier: 'notes', plainText: plain);
+        await keyStore.encrypt(identifier: 'notes', plainText: plain, aad: aad);
 
-    expect(api.lastCall, ['encrypt', 'notes', plain]);
+    expect(api.lastCall, ['encrypt', 'notes', plain, aad]);
     expect(payload, [1, 2]);
 
     final plain2 =
-        await keyStore.decrypt(identifier: 'notes', payload: payload);
-    expect(api.lastCall, ['decrypt', 'notes', payload]);
+        await keyStore.decrypt(identifier: 'notes', payload: payload, aad: aad);
+    expect(api.lastCall, ['decrypt', 'notes', payload, aad]);
     expect(plain2, [9]);
   });
 

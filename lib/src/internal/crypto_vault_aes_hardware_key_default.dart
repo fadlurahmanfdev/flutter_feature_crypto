@@ -48,13 +48,15 @@ class CryptoVaultAesHardwareKeyDefault implements CryptoVaultAesHardwareKey {
   Future<Uint8List> encrypt({
     required String identifier,
     required Uint8List plainText,
+    required Uint8List aad,
   }) =>
-      platformCall(() => _api.encrypt(identifier, plainText));
+      platformCall(() => _api.encrypt(identifier, plainText, aad));
 
   @override
   Future<Uint8List> decrypt({
     required String identifier,
     required Uint8List payload,
+    required Uint8List aad,
   }) =>
-      platformCall(() => _api.decrypt(identifier, payload));
+      platformCall(() => _api.decrypt(identifier, payload, aad));
 }

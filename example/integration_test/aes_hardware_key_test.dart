@@ -20,6 +20,7 @@ void main() {
     ),
   );
   final plainText = Uint8List.fromList([1, 2, 3]);
+  final aad = Uint8List.fromList([4, 5]);
 
   Matcher throwsCode(CryptoVaultErrorCode code) => throwsA(
         isA<CryptoVaultException>().having((e) => e.code, 'code', code),
@@ -42,12 +43,24 @@ void main() {
     }
 
     // nonce (12) + cipher text (3) + tag (16)
-    final encrypted =
-        await keyStore.encrypt(identifier: identifier, plainText: plainText);
+    final encrypted = await keyStore.encrypt(
+        identifier: identifier, plainText: plainText, aad: aad);
     expect(encrypted.length, 12 + plainText.length + 16);
     expect(
-      await keyStore.decrypt(identifier: identifier, payload: encrypted),
+      await keyStore.decrypt(
+        identifier: identifier,
+        payload: encrypted,
+        aad: aad,
+      ),
       plainText,
+    );
+    await expectLater(
+      keyStore.decrypt(
+        identifier: identifier,
+        payload: encrypted,
+        aad: Uint8List.fromList([6]),
+      ),
+      throwsCode(CryptoVaultErrorCode.integrityCheckFailed),
     );
 
     await expectLater(
@@ -61,6 +74,7 @@ void main() {
       keyStore.encrypt(
         identifier: 'crypto_vault.integration_test.missing',
         plainText: plainText,
+        aad: aad,
       ),
       throwsCode(CryptoVaultErrorCode.keyNotFound),
     );
@@ -68,6 +82,7 @@ void main() {
       keyStore.decrypt(
         identifier: 'crypto_vault.integration_test.missing',
         payload: plainText,
+        aad: aad,
       ),
       throwsCode(CryptoVaultErrorCode.keyNotFound),
     );
