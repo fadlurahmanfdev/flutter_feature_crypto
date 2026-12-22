@@ -16,10 +16,9 @@ class CryptoVaultAesHardwareKeyDefault implements CryptoVaultAesHardwareKey {
 
   @override
   Future<void> generateKey(
-    String alias, {
+    String identifier, {
     required CryptoVaultAesKeyOptions options,
   }) async {
-    final ios = options.ios;
     // The Android library cannot refuse a software key yet, so this level
     // stops here and no key is made.
     if (options.android.hardwareLevel ==
@@ -32,19 +31,13 @@ class CryptoVaultAesHardwareKeyDefault implements CryptoVaultAesHardwareKey {
     }
     return platformCall(
       () => _api.generateKey(
-        alias,
+        identifier,
         AesKeyOptionsMessage(
           android: AndroidAesKeyOptionsMessage(
             strongBoxBacked: true,
             unlockedDeviceRequired: options.android.unlockedDeviceRequired,
             userAuthenticationValiditySeconds:
                 options.android.userAuthenticationValiditySeconds,
-          ),
-          ios: IosAesKeyOptionsMessage(
-            userAuthentication: IosUserAuthenticationMessage
-                .values[ios.userAuthentication.index],
-            dataAccessibility:
-                IosDataAccessibilityMessage.values[ios.dataAccessibility.index],
           ),
         ),
       ),
@@ -53,25 +46,8 @@ class CryptoVaultAesHardwareKeyDefault implements CryptoVaultAesHardwareKey {
 
   @override
   Future<Uint8List> encrypt({
-    required String alias,
+    required String identifier,
     required Uint8List plainText,
-    required Uint8List aad,
   }) =>
-      platformCall(() => _api.encrypt(alias, plainText, aad));
-
-  @override
-  Future<Uint8List> decrypt({
-    required String alias,
-    required Uint8List payload,
-    required Uint8List aad,
-  }) =>
-      platformCall(() => _api.decrypt(alias, payload, aad));
-
-  @override
-  Future<bool> isKeyExist(String alias) =>
-      platformCall(() => _api.isKeyExist(alias));
-
-  @override
-  Future<void> deleteKey(String alias) =>
-      platformCall(() => _api.deleteKey(alias));
+      platformCall(() => _api.encrypt(identifier, plainText));
 }

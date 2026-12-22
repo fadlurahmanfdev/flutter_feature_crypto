@@ -36,46 +36,29 @@ Future<void> aesSoftwareRunner(ExampleLog out) async {
   );
 }
 
-/// Runs the key store twice, as [aesSoftwareRunner] does.
+/// Makes a key kept by the platform, then encrypts with it. The identifier is
+/// the Keystore alias on Android and the Secure Enclave key tag on iOS. There
+/// is no delete yet, so a key from an earlier run is reused.
 Future<void> aesHardwareKeyRunner(ExampleLog out) async {
   final keyStore = CryptoVaultAesHardwareKey();
-  out.text('Plain text', _message);
+  const identifier = 'example.aes.hardware';
 
-  const alias = 'example.aes.raw';
-  final aad =
-      Uint8List.fromList(utf8.encode('crypto_vault.example/v1/aes/raw'));
-  if (await keyStore.isKeyExist(alias)) await keyStore.deleteKey(alias);
-  await keyStore.generateKey(
-    alias,
-    options: const CryptoVaultAesKeyOptions(
-      android: AesContract.androidOptions,
-      ios: AesContract.iosOptions,
-    ),
-  );
-  final sealed = await keyStore.encrypt(
-    alias: alias,
-    plainText: _plainText,
-    aad: aad,
-  );
-  out.text('Flow: key', 'Cannot be read out of the key store');
-  out.bytes('Flow: sealed (nonce, cipher text, tag)', sealed);
-  final opened =
-      await keyStore.decrypt(alias: alias, payload: sealed, aad: aad);
-  out.text('Flow: decrypted', utf8.decode(opened));
-  await keyStore.deleteKey(alias);
-
-  final flow = AesHardwareKeyFlow(keyStore, aliasPrefix: 'example.aes.flow');
   try {
-    await flow.rotate();
-    await _bestPractice(
-      out,
-      seal: flow.seal,
-      open: flow.open,
-      rotate: flow.rotate,
+    await keyStore.generateKey(
+      identifier,
+      options:
+          const CryptoVaultAesKeyOptions(android: AesContract.androidOptions),
     );
-  } finally {
-    await flow.deleteAll();
+    out.text('Flow: generateKey', 'Key created and stored');
+  } on CryptoVaultException catch (error) {
+    if (error.code != CryptoVaultErrorCode.keyAlreadyExists) rethrow;
+    out.text('Flow: generateKey', 'Key exists from an earlier run, reused');
   }
+
+  out.text('Plain text', _message);
+  final encrypted =
+      await keyStore.encrypt(identifier: identifier, plainText: _plainText);
+  out.bytes('Flow: encrypted (nonce, cipher text, tag)', encrypted);
 }
 
 typedef _Seal = Future<Uint8List> Function({

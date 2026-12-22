@@ -21,7 +21,7 @@ const featureCatalog = [
       FeatureModel(
         title: 'Key store key',
         desc:
-            'AES-256-GCM with a key kept by the platform, as Flow and Best practice',
+            'Makes an AES key that stays on the device, then encrypts with it',
         run: aesHardwareKeyRunner,
       ),
     ],

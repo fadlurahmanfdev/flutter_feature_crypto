@@ -35,18 +35,10 @@ class AesContract {
   /// The key ID of the first key. A rotation takes the next number.
   static const firstKeyId = 1;
 
-  /// iOS settings. Swift has no defaults for them, so the app picks each one.
-  /// The plugin always puts the wrapping key in the Secure Enclave, so a device
-  /// without one fails with `algorithmNotSupported`. An app that protects a
-  /// high-value key sets `userAuthentication` to `userPresence`.
+  /// Android settings. iOS needs none. A device without the secure hardware
+  /// fails with `algorithmNotSupported`.
   static const androidOptions = CryptoVaultAesAndroidKeyOptions(
     hardwareLevel: CryptoVaultAndroidHardwareLevel.strongBox,
-  );
-
-  static const iosOptions = CryptoVaultAesIosKeyOptions(
-    userAuthentication: CryptoVaultIosUserAuthentication.none,
-    dataAccessibility:
-        CryptoVaultIosDataAccessibility.whenUnlockedThisDeviceOnly,
   );
 
   /// The `aad` of one message. Every variable-length field has a length prefix,
