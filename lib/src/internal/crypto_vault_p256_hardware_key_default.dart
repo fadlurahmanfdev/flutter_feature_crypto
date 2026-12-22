@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-import 'package:crypto_vault/src/api/crypto_vault_p256_hardware_key.dart';
+import 'package:crypto_vault/src/api/unknown/crypto_vault_p256_hardware_key.dart';
 import 'package:crypto_vault/src/config/crypto_vault_android_hardware_level.dart';
 import 'package:crypto_vault/src/config/crypto_vault_p256_key_options.dart';
 import 'package:crypto_vault/src/core/crypto_vault_error_code.dart';
