@@ -189,7 +189,7 @@ AES changed to the `crypto_vault` 4.0.0 contract, with no compatibility layer:
 Ed25519 changed in the same way:
 
 - `CryptoVaultEd25519KeyStore` is renamed `CryptoVaultEd25519HardwareKey`, and it works on iOS. `generateKey` takes `options` instead of `userAuthenticationValiditySeconds` (now `CryptoVaultEd25519AndroidKeyOptions.userAuthenticationValiditySeconds`), and it throws `keyAlreadyExists` instead of replacing a key.
-- The hardware key class has no `verify`. Pass the public key to `CryptoVaultEd25519().verify`.
+- The hardware key class has `verify`, which runs the same code as `CryptoVaultEd25519.verify`.
 - `CryptoVaultEd25519` refuses data over 16 MiB, and refuses small-order and non-canonical public keys with `invalidKey`.
 
 ### Swift Package Manager (iOS)
@@ -331,8 +331,8 @@ final publicKey = await hardwareKey.generateKey('signing');
 
 final signature = await hardwareKey.sign(identifier: 'signing', data: data);
 
-// This class has no verify. The public key goes to the software class.
-final verified = await CryptoVaultEd25519().verify(
+// Same code as CryptoVaultEd25519.verify.
+final verified = await hardwareKey.verify(
   publicKey: publicKey,
   data: data,
   signature: signature,

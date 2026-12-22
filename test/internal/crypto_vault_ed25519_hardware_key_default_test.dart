@@ -1,4 +1,5 @@
 import 'package:crypto_vault/crypto_vault.dart';
+import 'package:crypto_vault/src/internal/crypto_vault_ed25519_default.dart';
 import 'package:crypto_vault/src/internal/crypto_vault_ed25519_hardware_key_default.dart';
 import 'package:crypto_vault/src/platform/messages.g.dart';
 import 'package:flutter/services.dart';
@@ -46,6 +47,32 @@ void main() {
     expect(api.lastCall[1], 'a');
     expect(await hardwareKey.sign(identifier: 'a', data: data), [3]);
     expect(api.lastCall, ['sign', 'a', data]);
+  });
+
+  test('verify uses the software implementation', () async {
+    final software = CryptoVaultEd25519Default();
+    final keyPair = await software.generateKey();
+    final signature = await software.sign(
+      privateKey: keyPair.privateKeyBytes,
+      data: data,
+    );
+
+    expect(
+      await hardwareKey.verify(
+        publicKey: keyPair.publicKeyBytes,
+        data: data,
+        signature: signature,
+      ),
+      true,
+    );
+    expect(
+      await hardwareKey.verify(
+        publicKey: keyPair.publicKeyBytes,
+        data: Uint8List.fromList([1]),
+        signature: signature,
+      ),
+      false,
+    );
   });
 
   test('sends no Android value the app did not give', () async {
