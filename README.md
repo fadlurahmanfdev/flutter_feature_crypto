@@ -317,18 +317,19 @@ final verified = await ed25519.verify(
 
 ### Hardware key (Android 13+ and iOS)
 
-`CryptoVaultEd25519HardwareKey` keeps the private key out of your code. You refer to it by an alias.
+`CryptoVaultEd25519HardwareKey` keeps the private key out of your code. You refer to it by an `identifier`.
 
-- Android: the key is created in Android Keystore and never leaves it. StrongBox cannot hold Ed25519 keys, and many devices keep the key in software, so Android cannot promise secure hardware for this key.
-- iOS: the Secure Enclave holds P-256 keys only. The plugin keeps the Ed25519 seed wrapped by a P-256 key in the enclave, and only the wrapped bytes are in the Keychain. The seed is plain bytes in memory during each `sign` call. A device without a Secure Enclave fails with `algorithmNotSupported`.
+- Android: the identifier is the Android Keystore alias. The key is created in Android Keystore and never leaves it. StrongBox cannot hold Ed25519 keys, and many devices keep the key in software, so Android cannot promise secure hardware for this key.
+- iOS: the identifier is the tag of a P-256 key in the Secure Enclave, and also the Keychain account of the encrypted private key. `generateKey` makes an Ed25519 key in software and the P-256 key in the enclave, encrypts the private key with the P-256 key and saves the encrypted bytes in the Keychain. `sign` loads those bytes, opens them with the P-256 key and signs. A device or Simulator without a Secure Enclave throws `algorithmNotSupported`.
 
 ```dart
 final hardwareKey = CryptoVaultEd25519HardwareKey();
 
-// keyAlreadyExists if the alias is taken. Returns the 32-byte public key.
+// keyAlreadyExists if the identifier is taken. Returns the 32-byte public
+// key. It cannot be read again, so keep it.
 final publicKey = await hardwareKey.generateKey('signing');
 
-final signature = await hardwareKey.sign(alias: 'signing', data: data);
+final signature = await hardwareKey.sign(identifier: 'signing', data: data);
 
 // This class has no verify. The public key goes to the software class.
 final verified = await CryptoVaultEd25519().verify(
@@ -336,13 +337,9 @@ final verified = await CryptoVaultEd25519().verify(
   data: data,
   signature: signature,
 );
-
-await hardwareKey.getPublicKey('signing');
-await hardwareKey.isKeyExist('signing');
-await hardwareKey.deleteKey('signing');
 ```
 
-`generateKey` never replaces a key. Call `deleteKey` first, and register the new public key with whoever verifies your signatures. Keys do not survive an app reinstall or a device restore. When the key is lost, `sign` throws `keyPermanentlyInvalidated`.
+`generateKey` never replaces a key. Keys do not survive an app reinstall or a device restore. `sign` throws `keyNotFound` when no key has the identifier.
 
 Android has its own options. iOS has none that your app can set.
 
@@ -359,7 +356,6 @@ await hardwareKey.generateKey(
 ```
 
 - A field you leave out uses the default of the Android library. `userAuthenticationValiditySeconds` works as described for AES.
-- `sign` accepts at most 16 KiB on Android (`invalidArgument` above that) and 1 MiB on iOS. Sign a hash of bigger data. `CryptoVaultEd25519` accepts up to 16 MiB.
 - Before Android 13 every call fails with `algorithmNotSupported`.
 - A signature made on iOS may differ byte for byte from one made on Android or in Dart, and every verifier accepts all of them. Never use signature bytes as an ID.
 

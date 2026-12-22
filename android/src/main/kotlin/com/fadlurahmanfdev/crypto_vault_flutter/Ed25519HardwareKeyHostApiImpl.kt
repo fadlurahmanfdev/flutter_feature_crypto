@@ -10,12 +10,12 @@ import com.fadlurahmanfdev.crypto_vault.model.KeyProtection
 internal class Ed25519HardwareKeyHostApiImpl(
     private val vault: CryptoVaultED25519AndroidKeyStore = CryptoVaultED25519AndroidKeyStore.create(),
 ) : Ed25519HardwareKeyHostApi {
-    override fun generateKey(alias: String, options: Ed25519KeyOptionsMessage): ByteArray = forwardErrors {
+    override fun generateKey(identifier: String, options: Ed25519KeyOptionsMessage): ByteArray = forwardErrors {
         // A setting left null keeps the library default. StrongBox is never asked for.
         val default = KeyProtection()
         val android = options.android
         vault.generateKey(
-            alias,
+            identifier,
             Ed25519KeyOptions(
                 protection = KeyProtection(
                     userAuthenticationValiditySeconds =
@@ -27,11 +27,6 @@ internal class Ed25519HardwareKeyHostApiImpl(
         )
     }
 
-    override fun getPublicKey(alias: String): ByteArray = forwardErrors { vault.getPublicKey(alias) }
-
-    override fun sign(alias: String, data: ByteArray): ByteArray = forwardErrors { vault.sign(alias, data) }
-
-    override fun isKeyExist(alias: String): Boolean = forwardErrors { vault.isKeyExist(alias) }
-
-    override fun deleteKey(alias: String) = forwardErrors { vault.deleteKey(alias) }
+    override fun sign(identifier: String, data: ByteArray): ByteArray =
+        forwardErrors { vault.sign(identifier, data) }
 }

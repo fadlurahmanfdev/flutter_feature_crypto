@@ -961,14 +961,14 @@ class Ed25519HardwareKeyHostApi {
 
   final String pigeonVar_messageChannelSuffix;
 
-  Future<Uint8List> generateKey(String alias, Ed25519KeyOptionsMessage options) async {
+  Future<Uint8List> generateKey(String identifier, Ed25519KeyOptionsMessage options) async {
     final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.Ed25519HardwareKeyHostApi.generateKey$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[alias, options]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[identifier, options]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
@@ -980,33 +980,14 @@ class Ed25519HardwareKeyHostApi {
     return pigeonVar_replyValue! as Uint8List;
   }
 
-  Future<Uint8List> getPublicKey(String alias) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.Ed25519HardwareKeyHostApi.getPublicKey$pigeonVar_messageChannelSuffix';
-    final pigeonVar_channel = BasicMessageChannel<Object?>(
-      pigeonVar_channelName,
-      pigeonChannelCodec,
-      binaryMessenger: pigeonVar_binaryMessenger,
-    );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[alias]);
-    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
-
-    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: false,
-    )
-    ;
-    return pigeonVar_replyValue! as Uint8List;
-  }
-
-  Future<Uint8List> sign(String alias, Uint8List data) async {
+  Future<Uint8List> sign(String identifier, Uint8List data) async {
     final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.Ed25519HardwareKeyHostApi.sign$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[alias, data]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[identifier, data]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
@@ -1016,43 +997,6 @@ class Ed25519HardwareKeyHostApi {
     )
     ;
     return pigeonVar_replyValue! as Uint8List;
-  }
-
-  Future<bool> isKeyExist(String alias) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.Ed25519HardwareKeyHostApi.isKeyExist$pigeonVar_messageChannelSuffix';
-    final pigeonVar_channel = BasicMessageChannel<Object?>(
-      pigeonVar_channelName,
-      pigeonChannelCodec,
-      binaryMessenger: pigeonVar_binaryMessenger,
-    );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[alias]);
-    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
-
-    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: false,
-    )
-    ;
-    return pigeonVar_replyValue! as bool;
-  }
-
-  Future<void> deleteKey(String alias) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.Ed25519HardwareKeyHostApi.deleteKey$pigeonVar_messageChannelSuffix';
-    final pigeonVar_channel = BasicMessageChannel<Object?>(
-      pigeonVar_channelName,
-      pigeonChannelCodec,
-      binaryMessenger: pigeonVar_binaryMessenger,
-    );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[alias]);
-    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
-
-    _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: true,
-    )
-    ;
   }
 }
 

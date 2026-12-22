@@ -14,12 +14,12 @@ class CryptoVaultEd25519HardwareKeyDefault
 
   @override
   Future<Uint8List> generateKey(
-    String alias, {
+    String identifier, {
     CryptoVaultEd25519KeyOptions options = const CryptoVaultEd25519KeyOptions(),
   }) {
     return platformCall(
       () => _api.generateKey(
-        alias,
+        identifier,
         Ed25519KeyOptionsMessage(
           android: AndroidEd25519KeyOptionsMessage(
             unlockedDeviceRequired: options.android.unlockedDeviceRequired,
@@ -32,18 +32,9 @@ class CryptoVaultEd25519HardwareKeyDefault
   }
 
   @override
-  Future<Uint8List> getPublicKey(String alias) =>
-      platformCall(() => _api.getPublicKey(alias));
-
-  @override
-  Future<Uint8List> sign({required String alias, required Uint8List data}) =>
-      platformCall(() => _api.sign(alias, data));
-
-  @override
-  Future<bool> isKeyExist(String alias) =>
-      platformCall(() => _api.isKeyExist(alias));
-
-  @override
-  Future<void> deleteKey(String alias) =>
-      platformCall(() => _api.deleteKey(alias));
+  Future<Uint8List> sign({
+    required String identifier,
+    required Uint8List data,
+  }) =>
+      platformCall(() => _api.sign(identifier, data));
 }
