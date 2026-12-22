@@ -7,7 +7,8 @@ import 'package:crypto_vault/src/config/crypto_vault_aes_ios_key_options.dart';
 /// each one. Both objects are always accepted, and each platform reads only its
 /// own.
 class CryptoVaultAesKeyOptions {
-  /// Android only.
+  /// Android only. The hardware level is required, so an app that runs on iOS
+  /// only still passes this, and iOS ignores it.
   final CryptoVaultAesAndroidKeyOptions android;
 
   /// iOS only. The Swift library has no defaults, so you must give them. An
@@ -15,7 +16,7 @@ class CryptoVaultAesKeyOptions {
   final CryptoVaultAesIosKeyOptions ios;
 
   const CryptoVaultAesKeyOptions({
-    this.android = const CryptoVaultAesAndroidKeyOptions(),
+    required this.android,
     required this.ios,
   });
 }

@@ -158,6 +158,26 @@ Rules for the pair:
 - Pigeon host API names follow the class names (`EcdsaHardwareKeyHostApi`, `AesHardwareKeyHostApi`). They are internal, so a rename is not a breaking change.
 - File layout per scheme: `crypto_vault_<scheme>.dart`, the second class in its own file, the default implementations next to them, and the options classes named `CryptoVault<Scheme>KeyOptions`, `CryptoVault<Scheme>AndroidKeyOptions` and `CryptoVault<Scheme>IosKeyOptions` as AES already has them.
 
+### Decided: generating an AES hardware key
+
+`CryptoVaultAesHardwareKey.generateKey(alias, options)` follows these steps. A key pair does the same and also returns the public key. Only AES is implemented.
+
+Android:
+
+1. Dart sends the alias and the Android options to Kotlin.
+2. Kotlin checks the alias. If it exists, it throws `KEY_ALREADY_EXISTS` and the plugin reports `keyAlreadyExists`.
+3. Kotlin generates the key in StrongBox (`hardwareLevel: strongBox`, sent as `strongBoxBacked: true`). A device without StrongBox throws and no key is made. `trustedEnvironment` (the TEE, the secure area inside the main chip) throws `algorithmNotSupported` until Kotlin can refuse a software key (D12).
+4. Success returns nothing.
+
+iOS:
+
+1. Dart sends the alias and the iOS options to Swift.
+2. The adapter makes a software AES key with `CryptoVaultAES.generateKey()`.
+3. The adapter calls `CryptoVaultSecureEnclaveKeyStore.save` with the alias as both `service` and `account`. Swift throws `keyAlreadyExists` if the account holds bytes. Otherwise it creates the P-256 key in the Secure Enclave, encrypts the AES key with it and saves the encrypted bytes in the Keychain. `requireHardware` is fixed to `true`, so a device without a Secure Enclave throws `hardwareUnavailable`, which becomes `algorithmNotSupported`.
+4. Success returns nothing.
+
+The plugin makes the AES key and calls `save`, because the Swift library does not allow one function that makes a secret, encrypts it and saves it (D3).
+
 ## 3. What the native libraries cover
 
 Read from `refactor/4.0.0` (Kotlin) and `main` (Swift), 2026-12-21. Kotlin 4.0.0 is not on Maven Central yet (the latest there is 3.1.0). The Swift repository has no tags.

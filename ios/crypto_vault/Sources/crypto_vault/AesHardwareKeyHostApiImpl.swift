@@ -8,13 +8,13 @@ import Foundation
 ///
 /// The Secure Enclave holds P-256 keys only, so the AES key cannot live in it.
 /// The Swift library ships the parts and leaves the order to the caller, and
-/// this file is that caller. The four steps live here and nowhere else:
+/// this file is that caller. The steps live here and nowhere else:
 ///
-/// 1. `AESGCMCipher.generateKey()` makes the AES key.
-/// 2. `WrappingKey.wrap` locks it with the enclave key.
-/// 3. `KeychainDataStore.save` keeps only the wrapped bytes.
-/// 4. Every `encrypt` and `decrypt` loads them, `WrappingKey.unwrapSymmetricKey`
-///    opens them inside the enclave, `AESGCMCipher` uses the key, and the key
+/// 1. `CryptoVaultAES.generateKey()` makes the AES key.
+/// 2. `CryptoVaultSecureEnclaveKeyStore.save` makes the enclave key, locks the
+///    AES key with it and keeps only the wrapped bytes.
+/// 3. Every `encrypt` and `decrypt` loads them, `CryptoVaultP256.decrypt`
+///    opens them inside the enclave, `CryptoVaultAES` uses the key, and the key
 ///    is dropped. It is plain bytes in memory only during that call.
 ///
 /// The alias names the wrapping key (its Keychain service) and the saved item
@@ -29,23 +29,17 @@ final class AesHardwareKeyHostApiImpl: AesHardwareKeyHostApi {
     try checkAlias(alias)
     let ios = options.ios
     do {
-      let store = try makeStore(alias, accessibility: Self.accessibility(ios.dataAccessibility))
-      guard try store.load(account: alias) == nil else { throw CryptoVaultError.keyAlreadyExists }
-
-      let wrappingKey = try WrappingKey(
-        configuration: WrappingKeyConfiguration(
+      // Swift makes the enclave key on the first save, wraps the AES key with
+      // it and keeps the wrapped bytes. An alias that holds a key throws
+      // `keyAlreadyExists`, and no software key is allowed.
+      let keyStore = try CryptoVaultSecureEnclaveKeyStore(
+        configuration: CryptoVaultSecureEnclaveKeyStoreConfiguration(
           service: alias,
           requireHardware: true,  // always: this class has no software fallback
-          userAuthentication: Self.userAuthentication(ios.userAuthentication)))
-      _ = try wrappingKey.generateKey()
-      do {
-        let wrapped = try wrappingKey.wrap(AESGCMCipher.generateKey())
-        try store.save(wrapped, account: alias)
-      } catch {
-        // No orphan wrapping key is left when the wrapped key could not be saved.
-        try? wrappingKey.deleteKey()
-        throw error
-      }
+          userAuthentication: Self.userAuthentication(ios.userAuthentication),
+          accessibility: Self.accessibility(ios.dataAccessibility)))
+      let key = CryptoVaultAES.generateKey()
+      try keyStore.save(key.withUnsafeBytes { Data($0) }, account: alias)
     } catch {
       throw pigeonError(error, subject: "AES")
     }
@@ -57,7 +51,7 @@ final class AesHardwareKeyHostApiImpl: AesHardwareKeyHostApi {
     try checkAlias(alias)
     do {
       let key = try unwrapKey(alias)
-      let sealed = try AESGCMCipher.encrypt(plainText.data, using: key, authenticating: aad.data)
+      let sealed = try CryptoVaultAES.encrypt(plainText.data, using: key, authenticating: aad.data)
       return FlutterStandardTypedData(bytes: sealed)
     } catch {
       throw pigeonError(error, subject: "AES")
@@ -70,7 +64,7 @@ final class AesHardwareKeyHostApiImpl: AesHardwareKeyHostApi {
     try checkAlias(alias)
     do {
       let key = try unwrapKey(alias)
-      let plain = try AESGCMCipher.decrypt(payload.data, using: key, authenticating: aad.data)
+      let plain = try CryptoVaultAES.decrypt(payload.data, using: key, authenticating: aad.data)
       return FlutterStandardTypedData(bytes: plain)
     } catch {
       throw pigeonError(error, subject: "AES")
@@ -109,7 +103,7 @@ final class AesHardwareKeyHostApiImpl: AesHardwareKeyHostApi {
       throw pigeonFail("KEY_NOT_FOUND", "Nothing is stored under alias \"\(alias)\"")
     }
     do {
-      return try makeWrappingKey(alias).unwrapSymmetricKey(wrapped)
+      return SymmetricKey(data: try makeWrappingKey(alias).decrypt(wrapped))
     } catch CryptoVaultError.keyUnavailable {
       throw pigeonFail(
         "KEY_PERMANENTLY_INVALIDATED",
@@ -119,21 +113,21 @@ final class AesHardwareKeyHostApiImpl: AesHardwareKeyHostApi {
 
   /// Only `generateKey` reads `requireHardware` and `userAuthentication` of the
   /// configuration. Every other call passes values that the library ignores.
-  private func makeWrappingKey(_ alias: String) throws -> WrappingKey {
-    try WrappingKey(
-      configuration: WrappingKeyConfiguration(
+  private func makeWrappingKey(_ alias: String) throws -> CryptoVaultP256 {
+    try CryptoVaultP256(
+      configuration: CryptoVaultP256Configuration(
         service: alias, requireHardware: false, userAuthentication: .none))
   }
 
   /// `accessibility` is read when an item is saved. Reads and deletes ignore it.
   private func makeStore(
-    _ alias: String, accessibility: DataAccessibility = .whenUnlockedThisDeviceOnly
-  ) throws -> KeychainDataStore {
-    try KeychainDataStore(service: alias, accessibility: accessibility)
+    _ alias: String, accessibility: CryptoVaultDataAccessibility = .whenUnlockedThisDeviceOnly
+  ) throws -> CryptoVaultKeychainDataStore {
+    try CryptoVaultKeychainDataStore(service: alias, accessibility: accessibility)
   }
 
   private static func userAuthentication(_ message: IosUserAuthenticationMessage)
-    -> UserAuthentication
+    -> CryptoVaultUserAuthentication
   {
     switch message {
     case .none: return .none
@@ -142,7 +136,7 @@ final class AesHardwareKeyHostApiImpl: AesHardwareKeyHostApi {
     }
   }
 
-  private static func accessibility(_ message: IosDataAccessibilityMessage) -> DataAccessibility {
+  private static func accessibility(_ message: IosDataAccessibilityMessage) -> CryptoVaultDataAccessibility {
     switch message {
     case .whenUnlockedThisDeviceOnly: return .whenUnlockedThisDeviceOnly
     case .afterFirstUnlockThisDeviceOnly: return .afterFirstUnlockThisDeviceOnly
