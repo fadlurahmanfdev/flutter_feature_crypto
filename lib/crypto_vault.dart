@@ -13,8 +13,8 @@ export 'src/core/crypto_vault_exception.dart';
 export 'src/ec/crypto_vault_ec.dart';
 export 'src/ec/crypto_vault_ec_key_options.dart';
 export 'src/ec/crypto_vault_ec_key_store.dart';
-export 'src/api/unknown/crypto_vault_ed25519.dart' show CryptoVaultEd25519;
-export 'src/api/unknown/crypto_vault_ed25519_hardware_key.dart'
+export 'src/api/signing/crypto_vault_ed25519.dart' show CryptoVaultEd25519;
+export 'src/api/signing/crypto_vault_ed25519_hardware_key.dart'
     show CryptoVaultEd25519HardwareKey;
 export 'src/config/crypto_vault_ed25519_android_key_options.dart'
     show CryptoVaultEd25519AndroidKeyOptions;

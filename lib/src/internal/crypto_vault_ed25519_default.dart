@@ -4,7 +4,7 @@ import 'package:cryptography/cryptography.dart';
 import 'package:crypto_vault/src/common/crypto_vault_key_pair.dart';
 import 'package:crypto_vault/src/core/crypto_vault_error_code.dart';
 import 'package:crypto_vault/src/core/crypto_vault_exception.dart';
-import 'package:crypto_vault/src/api/unknown/crypto_vault_ed25519.dart';
+import 'package:crypto_vault/src/api/signing/crypto_vault_ed25519.dart';
 import 'package:crypto_vault/src/internal/crypto_vault_ed25519_profile.dart';
 
 class CryptoVaultEd25519Default implements CryptoVaultEd25519 {

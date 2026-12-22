@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-import 'package:crypto_vault/src/api/unknown/crypto_vault_ed25519_hardware_key.dart';
+import 'package:crypto_vault/src/api/signing/crypto_vault_ed25519_hardware_key.dart';
 import 'package:crypto_vault/src/config/crypto_vault_ed25519_key_options.dart';
 import 'package:crypto_vault/src/platform/crypto_vault_platform_call.dart';
 import 'package:crypto_vault/src/platform/messages.g.dart';
