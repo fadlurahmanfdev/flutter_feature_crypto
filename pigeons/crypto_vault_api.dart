@@ -138,19 +138,10 @@ class Ed25519KeyOptionsMessage {
 @HostApi()
 abstract class Ed25519HardwareKeyHostApi {
   @TaskQueue(type: TaskQueueType.serialBackgroundThread)
-  Uint8List generateKey(String alias, Ed25519KeyOptionsMessage options);
+  Uint8List generateKey(String identifier, Ed25519KeyOptionsMessage options);
 
   @TaskQueue(type: TaskQueueType.serialBackgroundThread)
-  Uint8List getPublicKey(String alias);
-
-  @TaskQueue(type: TaskQueueType.serialBackgroundThread)
-  Uint8List sign(String alias, Uint8List data);
-
-  @TaskQueue(type: TaskQueueType.serialBackgroundThread)
-  bool isKeyExist(String alias);
-
-  @TaskQueue(type: TaskQueueType.serialBackgroundThread)
-  void deleteKey(String alias);
+  Uint8List sign(String identifier, Uint8List data);
 }
 
 /// Kotlin refuses StrongBox for X25519, so it is not a field. X25519 by alias

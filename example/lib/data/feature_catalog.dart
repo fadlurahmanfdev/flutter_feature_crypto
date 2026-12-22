@@ -19,7 +19,8 @@ const featureCatalog = [
       ),
       FeatureModel(
         title: 'Hardware key',
-        desc: 'Makes an AES key that stays on the device, then encrypts and decrypts',
+        desc:
+            'Makes an AES key that stays on the device, then encrypts and decrypts',
         run: aesHardwareKeyRunner,
       ),
     ],
@@ -46,13 +47,12 @@ const featureCatalog = [
     features: [
       FeatureModel(
         title: 'Software key',
-        desc: 'Signing with a key held by the app, as Flow and Best practice',
+        desc: 'Signing with a key held by the app',
         run: ed25519SoftwareRunner,
       ),
       FeatureModel(
         title: 'Hardware key',
-        desc:
-            'Signing with a key kept by the platform, as Flow and Best practice',
+        desc: 'Signing with a key kept by the platform',
         run: ed25519HardwareKeyRunner,
       ),
     ],

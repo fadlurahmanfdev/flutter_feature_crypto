@@ -28,25 +28,8 @@ void main() {
 
   test('Ed25519', () async {
     final out = await run(ed25519SoftwareRunner);
-    expect(out.valueOf('Flow: signature verified'), 'true');
-    expect(out.valueOf('Best practice: accepted'), 'true');
-    expect(out.valueOf('Best practice: accepted again (replay)'), 'false');
-    expect(
-      out.valueOf('Best practice: accepted under another flow label'),
-      'false',
-    );
-    expect(
-      out.valueOf('Best practice: accepted with an unknown key ID'),
-      'false',
-    );
-    expect(
-      out.valueOf('Best practice: old key accepted after rotation'),
-      'false',
-    );
-    expect(
-      out.valueOf('Best practice: new key accepted after rotation'),
-      'true',
-    );
+    expect(out.valueOf('Signature verified'), 'true');
+    expect(out.valueOf('Verified with another content'), 'false');
   });
 
   for (final entry in {

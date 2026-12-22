@@ -983,11 +983,8 @@ class RsaKeyStoreHostApiSetup {
 }
 /// Generated protocol from Pigeon that represents a handler of messages from Flutter.
 protocol Ed25519HardwareKeyHostApi {
-  func generateKey(alias: String, options: Ed25519KeyOptionsMessage) throws -> FlutterStandardTypedData
-  func getPublicKey(alias: String) throws -> FlutterStandardTypedData
-  func sign(alias: String, data: FlutterStandardTypedData) throws -> FlutterStandardTypedData
-  func isKeyExist(alias: String) throws -> Bool
-  func deleteKey(alias: String) throws
+  func generateKey(identifier: String, options: Ed25519KeyOptionsMessage) throws -> FlutterStandardTypedData
+  func sign(identifier: String, data: FlutterStandardTypedData) throws -> FlutterStandardTypedData
 }
 
 /// Generated setup class from Pigeon to handle messages through the `binaryMessenger`.
@@ -1007,10 +1004,10 @@ class Ed25519HardwareKeyHostApiSetup {
     if let api = api {
       generateKeyChannel.setMessageHandler { message, reply in
         let args = message as! [Any?]
-        let aliasArg = args[0] as! String
+        let identifierArg = args[0] as! String
         let optionsArg = args[1] as! Ed25519KeyOptionsMessage
         do {
-          let result = try api.generateKey(alias: aliasArg, options: optionsArg)
+          let result = try api.generateKey(identifier: identifierArg, options: optionsArg)
           reply(wrapResult(result))
         } catch {
           reply(wrapError(error))
@@ -1019,33 +1016,16 @@ class Ed25519HardwareKeyHostApiSetup {
     } else {
       generateKeyChannel.setMessageHandler(nil)
     }
-    let getPublicKeyChannel = taskQueue == nil
-      ? FlutterBasicMessageChannel(name: "dev.flutter.pigeon.crypto_vault.Ed25519HardwareKeyHostApi.getPublicKey\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
-      : FlutterBasicMessageChannel(name: "dev.flutter.pigeon.crypto_vault.Ed25519HardwareKeyHostApi.getPublicKey\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec, taskQueue: taskQueue)
-    if let api = api {
-      getPublicKeyChannel.setMessageHandler { message, reply in
-        let args = message as! [Any?]
-        let aliasArg = args[0] as! String
-        do {
-          let result = try api.getPublicKey(alias: aliasArg)
-          reply(wrapResult(result))
-        } catch {
-          reply(wrapError(error))
-        }
-      }
-    } else {
-      getPublicKeyChannel.setMessageHandler(nil)
-    }
     let signChannel = taskQueue == nil
       ? FlutterBasicMessageChannel(name: "dev.flutter.pigeon.crypto_vault.Ed25519HardwareKeyHostApi.sign\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
       : FlutterBasicMessageChannel(name: "dev.flutter.pigeon.crypto_vault.Ed25519HardwareKeyHostApi.sign\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec, taskQueue: taskQueue)
     if let api = api {
       signChannel.setMessageHandler { message, reply in
         let args = message as! [Any?]
-        let aliasArg = args[0] as! String
+        let identifierArg = args[0] as! String
         let dataArg = args[1] as! FlutterStandardTypedData
         do {
-          let result = try api.sign(alias: aliasArg, data: dataArg)
+          let result = try api.sign(identifier: identifierArg, data: dataArg)
           reply(wrapResult(result))
         } catch {
           reply(wrapError(error))
@@ -1053,40 +1033,6 @@ class Ed25519HardwareKeyHostApiSetup {
       }
     } else {
       signChannel.setMessageHandler(nil)
-    }
-    let isKeyExistChannel = taskQueue == nil
-      ? FlutterBasicMessageChannel(name: "dev.flutter.pigeon.crypto_vault.Ed25519HardwareKeyHostApi.isKeyExist\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
-      : FlutterBasicMessageChannel(name: "dev.flutter.pigeon.crypto_vault.Ed25519HardwareKeyHostApi.isKeyExist\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec, taskQueue: taskQueue)
-    if let api = api {
-      isKeyExistChannel.setMessageHandler { message, reply in
-        let args = message as! [Any?]
-        let aliasArg = args[0] as! String
-        do {
-          let result = try api.isKeyExist(alias: aliasArg)
-          reply(wrapResult(result))
-        } catch {
-          reply(wrapError(error))
-        }
-      }
-    } else {
-      isKeyExistChannel.setMessageHandler(nil)
-    }
-    let deleteKeyChannel = taskQueue == nil
-      ? FlutterBasicMessageChannel(name: "dev.flutter.pigeon.crypto_vault.Ed25519HardwareKeyHostApi.deleteKey\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
-      : FlutterBasicMessageChannel(name: "dev.flutter.pigeon.crypto_vault.Ed25519HardwareKeyHostApi.deleteKey\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec, taskQueue: taskQueue)
-    if let api = api {
-      deleteKeyChannel.setMessageHandler { message, reply in
-        let args = message as! [Any?]
-        let aliasArg = args[0] as! String
-        do {
-          try api.deleteKey(alias: aliasArg)
-          reply(wrapResult(nil))
-        } catch {
-          reply(wrapError(error))
-        }
-      }
-    } else {
-      deleteKeyChannel.setMessageHandler(nil)
     }
   }
 }

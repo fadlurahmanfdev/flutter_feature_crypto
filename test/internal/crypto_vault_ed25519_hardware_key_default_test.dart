@@ -21,24 +21,14 @@ class FakeEd25519Api extends Fake implements Ed25519HardwareKeyHostApi {
 
   @override
   Future<Uint8List> generateKey(
-    String alias,
+    String identifier,
     Ed25519KeyOptionsMessage options,
   ) =>
-      _answer(['generateKey', alias, options], _bytes(1));
+      _answer(['generateKey', identifier, options], _bytes(1));
 
   @override
-  Future<Uint8List> getPublicKey(String alias) =>
-      _answer(['getPublicKey', alias], _bytes(2));
-
-  @override
-  Future<Uint8List> sign(String alias, Uint8List data) =>
-      _answer(['sign', alias, data], _bytes(3));
-
-  @override
-  Future<bool> isKeyExist(String alias) => _answer(['isKeyExist', alias], true);
-
-  @override
-  Future<void> deleteKey(String alias) => _answer(['deleteKey', alias], null);
+  Future<Uint8List> sign(String identifier, Uint8List data) =>
+      _answer(['sign', identifier, data], _bytes(3));
 }
 
 void main() {
@@ -54,12 +44,8 @@ void main() {
   test('passes arguments and results through', () async {
     expect(await hardwareKey.generateKey('a'), [1]);
     expect(api.lastCall[1], 'a');
-    expect(await hardwareKey.getPublicKey('a'), [2]);
-    expect(await hardwareKey.sign(alias: 'a', data: data), [3]);
+    expect(await hardwareKey.sign(identifier: 'a', data: data), [3]);
     expect(api.lastCall, ['sign', 'a', data]);
-    expect(await hardwareKey.isKeyExist('a'), true);
-    await hardwareKey.deleteKey('a');
-    expect(api.lastCall, ['deleteKey', 'a']);
   });
 
   test('sends no Android value the app did not give', () async {
@@ -101,7 +87,7 @@ void main() {
     for (final entry in codes.entries) {
       api.error = PlatformException(code: entry.key);
       await expectLater(
-        hardwareKey.sign(alias: 'a', data: data),
+        hardwareKey.sign(identifier: 'a', data: data),
         throwsCode(entry.value),
         reason: entry.key,
       );
@@ -112,7 +98,7 @@ void main() {
     api.error = PlatformException(code: 'UNIMPLEMENTED');
 
     await expectLater(
-      hardwareKey.sign(alias: 'a', data: data),
+      hardwareKey.sign(identifier: 'a', data: data),
       throwsUnimplementedError,
     );
   });

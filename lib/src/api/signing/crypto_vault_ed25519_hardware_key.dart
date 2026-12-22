@@ -9,52 +9,49 @@ import 'package:crypto_vault/src/internal/crypto_vault_ed25519_hardware_key_defa
 /// any other Ed25519 verifier. To verify, pass the public key bytes to that
 /// class: this class has no `verify`.
 ///
+/// Every function takes an `identifier`, which names the key:
+/// - Android: the Android Keystore alias of the key.
+/// - iOS: the tag of the P-256 key in the Secure Enclave. The same value is the
+///   Keychain account of the encrypted private key.
+///
 /// What this class does (flow):
 /// - Android keeps the key in Android Keystore. It needs Android 13 (API 33),
 ///   and older versions fail with `algorithmNotSupported`. Android cannot
 ///   promise secure hardware for this key: StrongBox does not hold Ed25519, and
 ///   many devices keep the key in software.
-/// - iOS always requires the Secure Enclave. The Enclave cannot hold an Ed25519
-///   key, so it holds a P-256 key that wraps the seed, and the Keychain keeps
-///   only the wrapped bytes. The seed is plain bytes in native memory during one
-///   `sign` call. A device without a Secure Enclave fails with
+/// - iOS makes an Ed25519 key in software and a P-256 key in the Secure
+///   Enclave, encrypts the Ed25519 private key with the P-256 key and saves the
+///   encrypted bytes in the Keychain. `sign` loads those bytes, opens them with
+///   the P-256 key and signs. The private key is plain bytes in native memory
+///   during one `sign` call. A device without a Secure Enclave fails with
 ///   `algorithmNotSupported`.
-/// - Never replaces a key. Generating under a taken alias fails.
-/// - Signs exactly the bytes you pass. Android signs at most 16 KiB in one call
-///   (`invalidArgument` above that) and iOS at most 1 MiB. Sign a hash of bigger
-///   data. A signature made on iOS may differ byte for byte from one made on
-///   Android, and both verify.
+/// - Never replaces a key. Generating under a taken identifier fails with
+///   `keyAlreadyExists`.
+/// - Signs exactly the bytes you pass.
 ///
 /// What your app decides (contract):
 /// - What the signed bytes hold, where the public key of the signer comes from,
 ///   and how to stop replay. Read `CryptoVaultEd25519`.
-/// - Which alias is used for which purpose, and how to rotate (a new alias).
+/// - Which identifier is used for which purpose, and how to rotate (a new
+///   identifier).
 /// - How to register the public key with the party that verifies it.
 /// - What happens when the key is gone. Keys do not survive an app reinstall or
-///   a device restore, and a key can be invalidated. `sign` then fails with
-///   `keyPermanentlyInvalidated`. Plan how to register a new public key.
+///   a device restore.
 abstract class CryptoVaultEd25519HardwareKey {
   factory CryptoVaultEd25519HardwareKey() =
       CryptoVaultEd25519HardwareKeyDefault;
 
-  /// Creates a key under [alias] and returns its 32-byte public key.
-  ///
-  /// Throws `keyAlreadyExists` when the alias is taken. Call [deleteKey] first to
-  /// replace a key; data it signed can then never be signed again.
+  /// Creates a key under [identifier] and returns its 32-byte public key. The
+  /// public key cannot be read again, so keep it.
   Future<Uint8List> generateKey(
-    String alias, {
+    String identifier, {
     CryptoVaultEd25519KeyOptions options = const CryptoVaultEd25519KeyOptions(),
   });
 
-  /// Returns the 32-byte public key under [alias]. Throws `keyNotFound` when
-  /// nothing is stored there.
-  Future<Uint8List> getPublicKey(String alias);
-
-  /// Signs [data] and returns 64 bytes. Throws `invalidArgument` when [data] is
-  /// over the limit of the platform.
-  Future<Uint8List> sign({required String alias, required Uint8List data});
-
-  Future<bool> isKeyExist(String alias);
-
-  Future<void> deleteKey(String alias);
+  /// Signs [data] and returns 64 bytes. Throws `keyNotFound` when no key has
+  /// this identifier.
+  Future<Uint8List> sign({
+    required String identifier,
+    required Uint8List data,
+  });
 }

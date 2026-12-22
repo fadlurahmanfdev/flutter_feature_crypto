@@ -2,88 +2,48 @@ import CryptoVault
 import Flutter
 import Foundation
 
-/// Ed25519 with a seed that a Secure Enclave P-256 key protects. The enclave is
-/// required, so a device without one fails with `ALGORITHM_NOT_SUPPORTED`.
-///
-/// The Swift library does the whole flow in `Ed25519Signer`: it makes the seed,
-/// wraps it with the enclave key, keeps only the wrapped bytes in the Keychain,
-/// and unwraps the seed for one `sign` call. This file only maps types and
-/// errors. The alias is the signer's service name, so one alias holds one key.
-/// The message size limit is the library default, because the adapter keeps no
-/// state between calls and the app cannot set the limit here. The signature goes
-/// back to Dart unchanged.
+/// The identifier is the tag of the P-256 key in the Secure Enclave and the
+/// Keychain account of the encrypted Ed25519 private key. On Android it is the
+/// Keystore alias. A device without a Secure Enclave fails with
+/// `ALGORITHM_NOT_SUPPORTED`.
 final class Ed25519HardwareKeyHostApiImpl: Ed25519HardwareKeyHostApi {
 
-  // MARK: - Ed25519HardwareKeyHostApi
-
-  func generateKey(alias: String, options: Ed25519KeyOptionsMessage) throws
+  /// 1. `CryptoVaultECIES.generateKey` makes a P-256 key in the Secure Enclave.
+  /// 2. `CryptoVaultEd25519.generateKeyPair` makes the Ed25519 key in software.
+  /// 3. `CryptoVaultECIES.encrypt` encrypts the private key with the P-256 key.
+  /// 4. `CryptoVaultKeychainDataStore.save` keeps the encrypted bytes.
+  ///
+  /// Returns the public key.
+  func generateKey(identifier: String, options: Ed25519KeyOptionsMessage) throws
     -> FlutterStandardTypedData
   {
-    try checkAlias(alias)
+    try checkAlias(identifier)
     do {
-      let info = try makeSigner(alias).generateKey()
-      return FlutterStandardTypedData(bytes: info.publicKey)
+      let ecies = CryptoVaultECIES()
+      _ = try ecies.generateKey(tag: identifier)
+      let keyPair = CryptoVaultEd25519().generateKeyPair()
+      let encrypted = try ecies.encrypt(keyPair.privateKey, tag: identifier)
+      try CryptoVaultKeychainDataStore().save(encrypted, account: identifier)
+      return FlutterStandardTypedData(bytes: keyPair.publicKey)
     } catch {
       throw pigeonError(error, subject: "Ed25519")
     }
   }
 
-  func getPublicKey(alias: String) throws -> FlutterStandardTypedData {
-    try checkAlias(alias)
+  /// 1. `CryptoVaultKeychainDataStore.load` reads the encrypted private key.
+  /// 2. `CryptoVaultECIES.decrypt` opens it with the P-256 key in the enclave.
+  /// 3. `CryptoVaultEd25519.sign` signs the data with the private key.
+  func sign(identifier: String, data: FlutterStandardTypedData) throws -> FlutterStandardTypedData {
+    try checkAlias(identifier)
     do {
-      guard let info = try makeSigner(alias).keyInfo() else { throw notFound(alias) }
-      return FlutterStandardTypedData(bytes: info.publicKey)
+      guard let encrypted = try CryptoVaultKeychainDataStore().load(account: identifier) else {
+        throw pigeonFail("KEY_NOT_FOUND", "No key is stored under identifier \"\(identifier)\"")
+      }
+      let privateKey = try CryptoVaultECIES().decrypt(encrypted, tag: identifier)
+      return FlutterStandardTypedData(
+        bytes: try CryptoVaultEd25519().sign(data.data, privateKey: privateKey))
     } catch {
       throw pigeonError(error, subject: "Ed25519")
     }
-  }
-
-  func sign(alias: String, data: FlutterStandardTypedData) throws -> FlutterStandardTypedData {
-    try checkAlias(alias)
-    let signer: Ed25519Signer
-    do {
-      signer = try makeSigner(alias)
-      return FlutterStandardTypedData(bytes: try signer.sign(data.data))
-    } catch CryptoVaultError.keyUnavailable {
-      // The library uses one error for "no key" and "key lost". Its own key
-      // info tells which one it is, and no message is read.
-      throw (try? makeSigner(alias).keyInfo()) == nil
-        ? notFound(alias)
-        : pigeonFail(
-          "KEY_PERMANENTLY_INVALIDATED",
-          "The key of alias \"\(alias)\" is lost or invalidated. Generate the key again.")
-    } catch {
-      throw pigeonError(error, subject: "Ed25519")
-    }
-  }
-
-  func isKeyExist(alias: String) throws -> Bool {
-    try checkAlias(alias)
-    do {
-      return try makeSigner(alias).keyInfo() != nil
-    } catch {
-      throw pigeonError(error, subject: "Ed25519")
-    }
-  }
-
-  func deleteKey(alias: String) throws {
-    try checkAlias(alias)
-    do {
-      try makeSigner(alias).deleteKey()
-    } catch {
-      throw pigeonError(error, subject: "Ed25519")
-    }
-  }
-
-  // MARK: - Helpers
-
-  /// `requireHardware` is always true: this class has no software fallback. The
-  /// size limit is left out, so the library default applies.
-  private func makeSigner(_ alias: String) throws -> Ed25519Signer {
-    try Ed25519Signer(configuration: Ed25519Configuration(service: alias, requireHardware: true))
-  }
-
-  private func notFound(_ alias: String) -> CryptoVaultPigeonError {
-    pigeonFail("KEY_NOT_FOUND", "Nothing is stored under alias \"\(alias)\"")
   }
 }
