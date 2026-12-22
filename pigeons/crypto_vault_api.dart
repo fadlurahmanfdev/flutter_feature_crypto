@@ -40,10 +40,10 @@ abstract class AesHardwareKeyHostApi {
   void generateKey(String identifier, AesKeyOptionsMessage options);
 
   @TaskQueue(type: TaskQueueType.serialBackgroundThread)
-  Uint8List encrypt(String identifier, Uint8List plainText);
+  Uint8List encrypt(String identifier, Uint8List plainText, Uint8List aad);
 
   @TaskQueue(type: TaskQueueType.serialBackgroundThread)
-  Uint8List decrypt(String identifier, Uint8List payload);
+  Uint8List decrypt(String identifier, Uint8List payload, Uint8List aad);
 }
 
 @HostApi()

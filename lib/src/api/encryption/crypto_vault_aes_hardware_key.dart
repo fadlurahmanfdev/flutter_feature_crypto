@@ -42,21 +42,25 @@ abstract class CryptoVaultAesHardwareKey {
   });
 
   /// Encrypts [plainText] with the key under [identifier] and returns
-  /// `| nonce (12) | cipher text | tag (16) |`. The `aad` is empty.
+  /// `| nonce (12) | cipher text | tag (16) |`. [aad] is context that your app
+  /// chooses. It is authenticated, not encrypted, and not stored in the
+  /// payload, but [decrypt] needs the same bytes. It may be empty.
   ///
   /// Throws `keyNotFound` when no key has this identifier.
   Future<Uint8List> encrypt({
     required String identifier,
     required Uint8List plainText,
+    required Uint8List aad,
   });
 
   /// Opens a payload from [encrypt] with the key under [identifier] and returns
-  /// the plain text. The `aad` is empty.
+  /// the plain text. [aad] must be the bytes given to [encrypt].
   ///
   /// Throws `keyNotFound` when no key has this identifier, and
-  /// `integrityCheckFailed` when the payload does not open.
+  /// `integrityCheckFailed` when the payload or [aad] do not match.
   Future<Uint8List> decrypt({
     required String identifier,
     required Uint8List payload,
+    required Uint8List aad,
   });
 }

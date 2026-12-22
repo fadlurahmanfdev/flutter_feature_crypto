@@ -704,8 +704,8 @@ class MessagesPigeonCodec: FlutterStandardMessageCodec, @unchecked Sendable {
 /// Generated protocol from Pigeon that represents a handler of messages from Flutter.
 protocol AesHardwareKeyHostApi {
   func generateKey(identifier: String, options: AesKeyOptionsMessage) throws
-  func encrypt(identifier: String, plainText: FlutterStandardTypedData) throws -> FlutterStandardTypedData
-  func decrypt(identifier: String, payload: FlutterStandardTypedData) throws -> FlutterStandardTypedData
+  func encrypt(identifier: String, plainText: FlutterStandardTypedData, aad: FlutterStandardTypedData) throws -> FlutterStandardTypedData
+  func decrypt(identifier: String, payload: FlutterStandardTypedData, aad: FlutterStandardTypedData) throws -> FlutterStandardTypedData
 }
 
 /// Generated setup class from Pigeon to handle messages through the `binaryMessenger`.
@@ -745,8 +745,9 @@ class AesHardwareKeyHostApiSetup {
         let args = message as! [Any?]
         let identifierArg = args[0] as! String
         let plainTextArg = args[1] as! FlutterStandardTypedData
+        let aadArg = args[2] as! FlutterStandardTypedData
         do {
-          let result = try api.encrypt(identifier: identifierArg, plainText: plainTextArg)
+          let result = try api.encrypt(identifier: identifierArg, plainText: plainTextArg, aad: aadArg)
           reply(wrapResult(result))
         } catch {
           reply(wrapError(error))
@@ -763,8 +764,9 @@ class AesHardwareKeyHostApiSetup {
         let args = message as! [Any?]
         let identifierArg = args[0] as! String
         let payloadArg = args[1] as! FlutterStandardTypedData
+        let aadArg = args[2] as! FlutterStandardTypedData
         do {
-          let result = try api.decrypt(identifier: identifierArg, payload: payloadArg)
+          let result = try api.decrypt(identifier: identifierArg, payload: payloadArg, aad: aadArg)
           reply(wrapResult(result))
         } catch {
           reply(wrapError(error))
