@@ -113,13 +113,8 @@ const featureCatalog = [
     features: [
       FeatureModel(
         title: 'X25519',
-        desc: 'Flow and Best practice, native on both platforms',
-        run: hpkeX25519Runner,
-      ),
-      FeatureModel(
-        title: 'X-Wing',
-        desc: 'Post-quantum, on recent Android versions',
-        run: hpkeXWingRunner,
+        desc: 'Encrypt to a one-time key pair, native on both platforms',
+        run: hpkeRunner,
       ),
     ],
   ),

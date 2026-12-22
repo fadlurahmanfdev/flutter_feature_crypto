@@ -23,8 +23,7 @@ final rejectedKeys = {
   '31 bytes': 'de9edb7d7b7dc1b4d35b61c2ece435373f8343c85b78674dadfc7e146f882b',
   'all zero':
       '0000000000000000000000000000000000000000000000000000000000000000',
-  'order 1':
-      '0100000000000000000000000000000000000000000000000000000000000000',
+  'order 1': '0100000000000000000000000000000000000000000000000000000000000000',
 };
 
 Matcher throwsCode(CryptoVaultErrorCode code) => throwsA(
@@ -186,7 +185,8 @@ void main() {
     });
 
     testWidgets('a pair opens once on iOS', (_) async {
-      if (!Platform.isIOS || !await hpke.isSupported(CryptoVaultHpkeSuite.x25519)) {
+      if (!Platform.isIOS ||
+          !await hpke.isSupported(CryptoVaultHpkeSuite.x25519)) {
         return markTestSkipped('iOS 17 or later only');
       }
       final pair = await hpke.generateKey();
@@ -224,22 +224,14 @@ void main() {
   });
 
   group('example runner', () {
-    testWidgets('x25519 follows the contract', (_) async {
+    testWidgets('x25519 opens only for its own record ID', (_) async {
       if (!await hpke.isSupported(CryptoVaultHpkeSuite.x25519)) {
         return markTestSkipped('not supported');
       }
       final out = ExampleLog('test');
-      await hpkeX25519Runner(out);
-      expect(out.valueOf('Flow: opened'), 'Passw0rd!');
-      expect(out.valueOf('Best practice: recipient received'), 'Passw0rd!');
-      for (final refused in [
-        'Best practice: replay accepted',
-        'Best practice: message opens in another flow',
-        'Best practice: message opens for another identifier',
-        'Best practice: expired challenge accepted',
-      ]) {
-        expect(out.valueOf(refused), 'false', reason: refused);
-      }
+      await hpkeRunner(out);
+      expect(out.valueOf('Decrypted'), 'Passw0rd!');
+      expect(out.valueOf('Opens under another record ID'), 'false');
     });
   });
 }
