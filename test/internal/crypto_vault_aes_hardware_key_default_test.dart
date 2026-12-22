@@ -21,6 +21,12 @@ class FakeAesApi extends Fake implements AesHardwareKeyHostApi {
     lastCall = ['encrypt', identifier, plainText];
     return Uint8List.fromList([1, 2]);
   }
+
+  @override
+  Future<Uint8List> decrypt(String identifier, Uint8List payload) async {
+    lastCall = ['decrypt', identifier, payload];
+    return Uint8List.fromList([9]);
+  }
 }
 
 class FakeKeyManagerApi extends Fake implements KeyManagerHostApi {
@@ -70,7 +76,7 @@ void main() {
     expect(options.android.userAuthenticationValiditySeconds, 30);
   });
 
-  test('encrypt passes the identifier and plain text through', () async {
+  test('encrypt and decrypt pass their values through', () async {
     final plain = Uint8List.fromList([7]);
 
     final payload =
@@ -78,6 +84,11 @@ void main() {
 
     expect(api.lastCall, ['encrypt', 'notes', plain]);
     expect(payload, [1, 2]);
+
+    final plain2 =
+        await keyStore.decrypt(identifier: 'notes', payload: payload);
+    expect(api.lastCall, ['decrypt', 'notes', payload]);
+    expect(plain2, [9]);
   });
 
   test('trustedEnvironment is not available yet', () async {

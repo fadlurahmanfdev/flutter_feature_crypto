@@ -19,7 +19,7 @@ const featureCatalog = [
       ),
       FeatureModel(
         title: 'Hardware key',
-        desc: 'Makes an AES key that stays on the device, then encrypts',
+        desc: 'Makes an AES key that stays on the device, then encrypts and decrypts',
         run: aesHardwareKeyRunner,
       ),
     ],

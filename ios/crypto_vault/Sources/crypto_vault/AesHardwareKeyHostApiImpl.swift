@@ -25,21 +25,38 @@ final class AesHardwareKeyHostApiImpl: AesHardwareKeyHostApi {
     }
   }
 
-  /// 1. `CryptoVaultKeychainDataStoreV2.load` reads the encrypted AES key.
-  /// 2. `CryptoVaultECIES.decrypt` opens it with the P-256 key in the enclave.
-  /// 3. `CryptoVaultAES.encrypt` encrypts the plain text with the AES key.
+  /// Encrypts the plain text with the AES key. See `loadKey`.
   func encrypt(identifier: String, plainText: FlutterStandardTypedData) throws
     -> FlutterStandardTypedData
   {
     try checkAlias(identifier)
     do {
-      guard let encrypted = try CryptoVaultKeychainDataStoreV2().load(account: identifier) else {
-        throw pigeonFail("KEY_NOT_FOUND", "No key is stored under identifier \"\(identifier)\"")
-      }
-      let key = SymmetricKey(data: try CryptoVaultECIES().decrypt(encrypted, tag: identifier))
+      let key = try loadKey(identifier)
       return FlutterStandardTypedData(bytes: try CryptoVaultAES.encrypt(plainText.data, using: key))
     } catch {
       throw pigeonError(error, subject: "AES")
     }
+  }
+
+  /// Decrypts the payload with the AES key and returns the plain text. See `loadKey`.
+  func decrypt(identifier: String, payload: FlutterStandardTypedData) throws
+    -> FlutterStandardTypedData
+  {
+    try checkAlias(identifier)
+    do {
+      let key = try loadKey(identifier)
+      return FlutterStandardTypedData(bytes: try CryptoVaultAES.decrypt(payload.data, using: key))
+    } catch {
+      throw pigeonError(error, subject: "AES")
+    }
+  }
+
+  /// 1. `CryptoVaultKeychainDataStoreV2.load` reads the encrypted AES key.
+  /// 2. `CryptoVaultECIES.decrypt` opens it with the P-256 key in the enclave.
+  private func loadKey(_ identifier: String) throws -> SymmetricKey {
+    guard let encrypted = try CryptoVaultKeychainDataStoreV2().load(account: identifier) else {
+      throw pigeonFail("KEY_NOT_FOUND", "No key is stored under identifier \"\(identifier)\"")
+    }
+    return SymmetricKey(data: try CryptoVaultECIES().decrypt(encrypted, tag: identifier))
   }
 }

@@ -20,7 +20,8 @@ import 'package:crypto_vault/src/internal/crypto_vault_aes_hardware_key_default.
 /// - iOS makes a P-256 key in the Secure Enclave, makes an AES key in software,
 ///   encrypts the AES key with the P-256 key and saves the encrypted bytes in
 ///   the Keychain. To encrypt, it loads those bytes, opens them with the
-///   P-256 key and encrypts with the AES key. A device or Simulator without a
+///   P-256 key and encrypts with the AES key. Decrypting does the same and
+///   opens the payload with the AES key. A device or Simulator without a
 ///   Secure Enclave fails with `algorithmNotSupported`.
 /// - Never replaces a key. Generating under a taken identifier fails with
 ///   `keyAlreadyExists`.
@@ -47,5 +48,15 @@ abstract class CryptoVaultAesHardwareKey {
   Future<Uint8List> encrypt({
     required String identifier,
     required Uint8List plainText,
+  });
+
+  /// Opens a payload from [encrypt] with the key under [identifier] and returns
+  /// the plain text. The `aad` is empty.
+  ///
+  /// Throws `keyNotFound` when no key has this identifier, and
+  /// `integrityCheckFailed` when the payload does not open.
+  Future<Uint8List> decrypt({
+    required String identifier,
+    required Uint8List payload,
   });
 }

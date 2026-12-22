@@ -729,6 +729,25 @@ class AesHardwareKeyHostApi {
     ;
     return pigeonVar_replyValue! as Uint8List;
   }
+
+  Future<Uint8List> decrypt(String identifier, Uint8List payload) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.AesHardwareKeyHostApi.decrypt$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[identifier, payload]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as Uint8List;
+  }
 }
 
 class KeyManagerHostApi {
