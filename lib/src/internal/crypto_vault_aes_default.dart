@@ -1,7 +1,7 @@
 import 'dart:math';
 import 'dart:typed_data';
 
-import 'package:crypto_vault/src/api/crypto_vault_aes.dart';
+import 'package:crypto_vault/src/api/encryption/crypto_vault_aes.dart';
 import 'package:crypto_vault/src/core/crypto_vault_error_code.dart';
 import 'package:crypto_vault/src/core/crypto_vault_exception.dart';
 import 'package:cryptography/cryptography.dart';

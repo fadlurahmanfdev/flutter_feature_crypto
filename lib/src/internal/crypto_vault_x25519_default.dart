@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-import 'package:crypto_vault/src/api/crypto_vault_x25519.dart';
+import 'package:crypto_vault/src/api/unknown/crypto_vault_x25519.dart';
 import 'package:crypto_vault/src/common/crypto_vault_key_pair.dart';
 import 'package:crypto_vault/src/core/crypto_vault_error_code.dart';
 import 'package:crypto_vault/src/core/crypto_vault_exception.dart';

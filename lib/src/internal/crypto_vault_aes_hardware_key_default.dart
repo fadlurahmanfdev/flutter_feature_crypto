@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-import 'package:crypto_vault/src/api/crypto_vault_aes_hardware_key.dart';
+import 'package:crypto_vault/src/api/encryption/crypto_vault_aes_hardware_key.dart';
 import 'package:crypto_vault/src/config/crypto_vault_aes_key_options.dart';
 import 'package:crypto_vault/src/config/crypto_vault_android_hardware_level.dart';
 import 'package:crypto_vault/src/core/crypto_vault_error_code.dart';

@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-import 'package:crypto_vault/src/api/crypto_vault_x25519_android_key_store.dart';
+import 'package:crypto_vault/src/api/unknown/crypto_vault_x25519_android_key_store.dart';
 import 'package:crypto_vault/src/config/crypto_vault_x25519_android_key_options.dart';
 import 'package:crypto_vault/src/platform/crypto_vault_platform_call.dart';
 import 'package:crypto_vault/src/platform/messages.g.dart';
