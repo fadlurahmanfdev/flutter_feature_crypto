@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:crypto_vault/crypto_vault.dart';
-import 'package:crypto_vault/src/rsa/crypto_vault_rsa_key_codec.dart';
+import 'package:crypto_vault/src/api/unknown/crypto_vault_rsa_key_codec.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 // Made with OpenSSL: a 2048-bit key, and 'Plain Text RSA' encrypted and signed.
