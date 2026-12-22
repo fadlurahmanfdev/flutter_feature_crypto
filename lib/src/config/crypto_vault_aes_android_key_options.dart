@@ -1,9 +1,14 @@
+import 'package:crypto_vault/src/config/crypto_vault_android_hardware_level.dart';
+
 /// AES key settings that only Android has. A field left `null` uses the default
 /// of the Android library.
 class CryptoVaultAesAndroidKeyOptions {
-  /// Keep the key in StrongBox (Android 9+). A device without StrongBox fails
-  /// with `strongBoxNotSupported`.
-  final bool? strongBoxBacked;
+  /// The secure hardware the key must live in. Neither native library has a
+  /// default, so you must choose. There is no software fallback. A device
+  /// without the level fails with `algorithmNotSupported` and no key is made.
+  /// `trustedEnvironment` is not available yet, see
+  /// [CryptoVaultAndroidHardwareLevel].
+  final CryptoVaultAndroidHardwareLevel hardwareLevel;
 
   /// The key can only be used while the device is unlocked (Android 9+).
   /// Older versions fail with `algorithmNotSupported`.
@@ -15,7 +20,7 @@ class CryptoVaultAesAndroidKeyOptions {
   final int? userAuthenticationValiditySeconds;
 
   const CryptoVaultAesAndroidKeyOptions({
-    this.strongBoxBacked,
+    required this.hardwareLevel,
     this.unlockedDeviceRequired,
     this.userAuthenticationValiditySeconds,
   });

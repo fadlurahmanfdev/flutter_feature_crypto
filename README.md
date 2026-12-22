@@ -180,13 +180,11 @@ await keyStore.deleteKey('notes');
 Android and iOS have no setting in common, so each has its own options object. Pass both. Each platform reads only its own:
 
 ```dart
-final strongBox = await CryptoVaultKeyManager().isStrongBoxSupported(); // Android only
-
 await keyStore.generateKey(
   'notes',
   options: CryptoVaultAesKeyOptions(
     android: CryptoVaultAesAndroidKeyOptions(
-      strongBoxBacked: strongBox,
+      hardwareLevel: CryptoVaultAndroidHardwareLevel.strongBox,
       userAuthenticationValiditySeconds: 30,
     ),
     ios: const CryptoVaultAesIosKeyOptions(
@@ -197,7 +195,7 @@ await keyStore.generateKey(
 );
 ```
 
-- Android fields you leave out use the defaults of the Android library. The Android object has a default value, the iOS object does not. `userAuthenticationValiditySeconds` lets the key be used for that many seconds after the user unlocks the device. Android fails with `userNotAuthenticated` and shows no prompt.
+- `hardwareLevel` is required on Android and the iOS fields are required on iOS. `strongBox` keeps the key in StrongBox, and a device without it throws `algorithmNotSupported` and makes no key. `trustedEnvironment` throws `algorithmNotSupported` until the Android library can enforce it. Android fields you leave out use the defaults of the Android library. `userAuthenticationValiditySeconds` lets the key be used for that many seconds after the user unlocks the device. Android fails with `userNotAuthenticated` and shows no prompt.
 - The Swift library has no defaults, so `ios` is required and both of its fields are required.
 - iOS always requires the Secure Enclave. There is no software fallback and no option for one. `generateKey` fails with `algorithmNotSupported` on a device without an enclave. Some Simulators have one and some do not, so test on an iPhone.
 - `userAuthentication` is checked by the system on every use: `userPresence` asks for Face ID, Touch ID or the passcode. `biometryCurrentSet` stops working when the enrolled biometrics change. Any level other than `none` needs a Secure Enclave.
@@ -210,7 +208,7 @@ AES changed to the `crypto_vault` 4.0.0 contract, with no compatibility layer:
 - `encrypt` returns one `Uint8List` payload, `nonce | cipher text | tag`. `decrypt` takes it. There is no separate IV and no version byte. If you want a version or a key ID, add your own header.
 - `aad` is required, and it may be empty.
 - `CryptoVaultAesKeyStore` is renamed `CryptoVaultAesHardwareKey`. `generateKey` on an alias that exists throws `keyAlreadyExists` instead of replacing the key.
-- `CryptoVaultAesKeyOptions` has no shared fields any more. `strongBoxBacked`, `unlockedDeviceRequired` and `userAuthenticationValiditySeconds` are on `CryptoVaultAesAndroidKeyOptions`. iOS settings are on `CryptoVaultAesIosKeyOptions` and are all required.
+- `CryptoVaultAesKeyOptions` has no shared fields any more. `hardwareLevel` (required, replaces `strongBoxBacked`), `unlockedDeviceRequired` and `userAuthenticationValiditySeconds` are on `CryptoVaultAesAndroidKeyOptions`. iOS settings are on `CryptoVaultAesIosKeyOptions` and are all required.
 - The iOS hardware key is implemented and needs iOS 16+ and Swift Package Manager (see below).
 
 Ed25519 changed in the same way:

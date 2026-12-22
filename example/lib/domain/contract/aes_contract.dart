@@ -39,6 +39,10 @@ class AesContract {
   /// The plugin always puts the wrapping key in the Secure Enclave, so a device
   /// without one fails with `algorithmNotSupported`. An app that protects a
   /// high-value key sets `userAuthentication` to `userPresence`.
+  static const androidOptions = CryptoVaultAesAndroidKeyOptions(
+    hardwareLevel: CryptoVaultAndroidHardwareLevel.strongBox,
+  );
+
   static const iosOptions = CryptoVaultAesIosKeyOptions(
     userAuthentication: CryptoVaultIosUserAuthentication.none,
     dataAccessibility:

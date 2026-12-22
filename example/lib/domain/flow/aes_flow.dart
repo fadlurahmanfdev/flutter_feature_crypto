@@ -80,7 +80,10 @@ class AesHardwareKeyFlow {
     final next = _activeKeyId == 0 ? AesContract.firstKeyId : _activeKeyId + 1;
     await _keyStore.generateKey(
       _alias(next),
-      options: const CryptoVaultAesKeyOptions(ios: AesContract.iosOptions),
+      options: const CryptoVaultAesKeyOptions(
+      android: AesContract.androidOptions,
+      ios: AesContract.iosOptions,
+    ),
     );
     _keyIds.add(next);
     _activeKeyId = next;

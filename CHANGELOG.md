@@ -20,7 +20,7 @@ Major release for AES, Ed25519 and key agreement. No compatibility with 1.x for 
 ### Changed
 - AES is AES-256-GCM only; `encrypt` returns the payload and `decrypt` takes it
 - `aad` is required and may be empty
-- `CryptoVaultAesKeyOptions` has no shared fields. `userAuthenticationValiditySeconds` moved to `CryptoVaultAesAndroidKeyOptions`, and the Android fields are nullable so the Android library defaults apply
+- `CryptoVaultAesKeyOptions` has no shared fields. `userAuthenticationValiditySeconds` moved to `CryptoVaultAesAndroidKeyOptions`, which now requires `hardwareLevel` (`strongBox`, or `trustedEnvironment` that throws `algorithmNotSupported` until the Android library can enforce it) in place of `strongBoxBacked`. The other Android fields are nullable so the Android library defaults apply
 - iOS user authentication is checked on every use. The validity window is gone
 - `CryptoVaultAesKeyStore` is renamed `CryptoVaultAesHardwareKey`, and `generateKey` on an existing alias throws instead of replacing the key
 - the Android AES hardware key uses `crypto_vault:4.0.0`; the other Android key store algorithms throw `UnimplementedError` until they move to the 4.0.0 API

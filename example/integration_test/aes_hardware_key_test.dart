@@ -20,6 +20,9 @@ void main() {
   final aad = Uint8List.fromList(utf8.encode('crypto_vault.test/v1/aes'));
 
   const options = CryptoVaultAesKeyOptions(
+    android: CryptoVaultAesAndroidKeyOptions(
+      hardwareLevel: CryptoVaultAndroidHardwareLevel.strongBox,
+    ),
     ios: CryptoVaultAesIosKeyOptions(
       userAuthentication: CryptoVaultIosUserAuthentication.none,
       dataAccessibility:

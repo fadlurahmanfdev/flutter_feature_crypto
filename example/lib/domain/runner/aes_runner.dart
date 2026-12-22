@@ -47,7 +47,10 @@ Future<void> aesHardwareKeyRunner(ExampleLog out) async {
   if (await keyStore.isKeyExist(alias)) await keyStore.deleteKey(alias);
   await keyStore.generateKey(
     alias,
-    options: const CryptoVaultAesKeyOptions(ios: AesContract.iosOptions),
+    options: const CryptoVaultAesKeyOptions(
+      android: AesContract.androidOptions,
+      ios: AesContract.iosOptions,
+    ),
   );
   final sealed = await keyStore.encrypt(
     alias: alias,
