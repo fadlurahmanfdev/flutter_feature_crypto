@@ -705,6 +705,7 @@ class MessagesPigeonCodec: FlutterStandardMessageCodec, @unchecked Sendable {
 protocol AesHardwareKeyHostApi {
   func generateKey(identifier: String, options: AesKeyOptionsMessage) throws
   func encrypt(identifier: String, plainText: FlutterStandardTypedData) throws -> FlutterStandardTypedData
+  func decrypt(identifier: String, payload: FlutterStandardTypedData) throws -> FlutterStandardTypedData
 }
 
 /// Generated setup class from Pigeon to handle messages through the `binaryMessenger`.
@@ -753,6 +754,24 @@ class AesHardwareKeyHostApiSetup {
       }
     } else {
       encryptChannel.setMessageHandler(nil)
+    }
+    let decryptChannel = taskQueue == nil
+      ? FlutterBasicMessageChannel(name: "dev.flutter.pigeon.crypto_vault.AesHardwareKeyHostApi.decrypt\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+      : FlutterBasicMessageChannel(name: "dev.flutter.pigeon.crypto_vault.AesHardwareKeyHostApi.decrypt\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec, taskQueue: taskQueue)
+    if let api = api {
+      decryptChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let identifierArg = args[0] as! String
+        let payloadArg = args[1] as! FlutterStandardTypedData
+        do {
+          let result = try api.decrypt(identifier: identifierArg, payload: payloadArg)
+          reply(wrapResult(result))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      decryptChannel.setMessageHandler(nil)
     }
   }
 }

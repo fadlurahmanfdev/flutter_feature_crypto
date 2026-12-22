@@ -143,7 +143,7 @@ print(utf8.decode(decrypted)); // secret
 `CryptoVaultAesHardwareKey` makes an AES key that stays on the device. You refer to it by an `identifier`. `generateKey` returns nothing, because the key is never given to your code.
 
 - Android: the identifier is the Android Keystore alias. The key is created inside Android Keystore and never leaves it.
-- iOS: the identifier is the tag of a P-256 key in the Secure Enclave, and also the Keychain account of the encrypted AES key. `generateKey` makes the P-256 key, makes an AES key in software, encrypts the AES key with the P-256 key and saves the encrypted bytes in the Keychain. `encrypt` loads those bytes, opens them with the P-256 key and encrypts with the AES key. A device or Simulator without a Secure Enclave throws `algorithmNotSupported`.
+- iOS: the identifier is the tag of a P-256 key in the Secure Enclave, and also the Keychain account of the encrypted AES key. `generateKey` makes the P-256 key, makes an AES key in software, encrypts the AES key with the P-256 key and saves the encrypted bytes in the Keychain. `encrypt` and `decrypt` load those bytes, open them with the P-256 key and use the AES key. A device or Simulator without a Secure Enclave throws `algorithmNotSupported`.
 
 ```dart
 final keyStore = CryptoVaultAesHardwareKey();
@@ -161,6 +161,11 @@ await keyStore.generateKey(
 final encrypted = await keyStore.encrypt(
   identifier: 'notes', // keyNotFound if there is no such key
   plainText: utf8.encode('secret'),
+);
+
+final plainText = await keyStore.decrypt(
+  identifier: 'notes', // keyNotFound if there is no such key
+  payload: encrypted, // integrityCheckFailed if it does not open
 );
 ```
 

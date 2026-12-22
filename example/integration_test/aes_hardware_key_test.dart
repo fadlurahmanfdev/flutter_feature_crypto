@@ -25,7 +25,7 @@ void main() {
         isA<CryptoVaultException>().having((e) => e.code, 'code', code),
       );
 
-  testWidgets('generateKey, encrypt, and a second generateKey fails',
+  testWidgets('generateKey, encrypt, decrypt, and a second generateKey fails',
       (_) async {
     try {
       await keyStore.generateKey(identifier, options: options);
@@ -45,6 +45,10 @@ void main() {
     final encrypted =
         await keyStore.encrypt(identifier: identifier, plainText: plainText);
     expect(encrypted.length, 12 + plainText.length + 16);
+    expect(
+      await keyStore.decrypt(identifier: identifier, payload: encrypted),
+      plainText,
+    );
 
     await expectLater(
       keyStore.generateKey(identifier, options: options),
@@ -52,11 +56,18 @@ void main() {
     );
   });
 
-  testWidgets('encrypt with an unknown identifier fails', (_) async {
+  testWidgets('encrypt and decrypt with an unknown identifier fail', (_) async {
     await expectLater(
       keyStore.encrypt(
         identifier: 'crypto_vault.integration_test.missing',
         plainText: plainText,
+      ),
+      throwsCode(CryptoVaultErrorCode.keyNotFound),
+    );
+    await expectLater(
+      keyStore.decrypt(
+        identifier: 'crypto_vault.integration_test.missing',
+        payload: plainText,
       ),
       throwsCode(CryptoVaultErrorCode.keyNotFound),
     );

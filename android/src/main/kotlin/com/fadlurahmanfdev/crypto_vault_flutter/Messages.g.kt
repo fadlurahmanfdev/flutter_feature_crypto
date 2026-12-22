@@ -765,6 +765,7 @@ private open class MessagesPigeonCodec : StandardMessageCodec() {
 interface AesHardwareKeyHostApi {
   fun generateKey(identifier: String, options: AesKeyOptionsMessage)
   fun encrypt(identifier: String, plainText: ByteArray): ByteArray
+  fun decrypt(identifier: String, payload: ByteArray): ByteArray
 
   companion object {
     /** The codec used by AesHardwareKeyHostApi. */
@@ -804,6 +805,24 @@ interface AesHardwareKeyHostApi {
             val plainTextArg = args[1] as ByteArray
             val wrapped: List<Any?> = try {
               listOf(api.encrypt(identifierArg, plainTextArg))
+            } catch (exception: Throwable) {
+              MessagesPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.crypto_vault.AesHardwareKeyHostApi.decrypt$separatedMessageChannelSuffix", codec, taskQueue)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val identifierArg = args[0] as String
+            val payloadArg = args[1] as ByteArray
+            val wrapped: List<Any?> = try {
+              listOf(api.decrypt(identifierArg, payloadArg))
             } catch (exception: Throwable) {
               MessagesPigeonUtils.wrapError(exception)
             }

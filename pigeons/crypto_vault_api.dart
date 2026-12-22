@@ -41,6 +41,9 @@ abstract class AesHardwareKeyHostApi {
 
   @TaskQueue(type: TaskQueueType.serialBackgroundThread)
   Uint8List encrypt(String identifier, Uint8List plainText);
+
+  @TaskQueue(type: TaskQueueType.serialBackgroundThread)
+  Uint8List decrypt(String identifier, Uint8List payload);
 }
 
 @HostApi()
