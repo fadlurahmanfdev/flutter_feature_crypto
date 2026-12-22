@@ -97,17 +97,6 @@ int _deepHash(Object? value) {
 }
 
 
-enum IosUserAuthenticationMessage {
-  none,
-  userPresence,
-  biometryCurrentSet,
-}
-
-enum IosDataAccessibilityMessage {
-  whenUnlockedThisDeviceOnly,
-  afterFirstUnlockThisDeviceOnly,
-}
-
 enum RsaEncryptionPaddingMessage {
   oaepSha256,
   pkcs1,
@@ -179,72 +168,16 @@ class AndroidAesKeyOptionsMessage {
   }
 }
 
-/// Swift has no default for any of these, so each one is required. The hardware
-/// key class fixes `requireHardware` to true, so it is not a field.
-class IosAesKeyOptionsMessage {
-  IosAesKeyOptionsMessage({
-    required this.userAuthentication,
-    required this.dataAccessibility,
-  });
-
-  IosUserAuthenticationMessage userAuthentication;
-
-  IosDataAccessibilityMessage dataAccessibility;
-
-  List<Object?> _toList() {
-    return <Object?>[
-      userAuthentication,
-      dataAccessibility,
-    ];
-  }
-
-  Object encode() {
-    return _toList();  }
-
-  static IosAesKeyOptionsMessage decode(Object result) {
-    result as List<Object?>;
-    return IosAesKeyOptionsMessage(
-      userAuthentication: result[0]! as IosUserAuthenticationMessage,
-      dataAccessibility: result[1]! as IosDataAccessibilityMessage,
-    );
-  }
-
-  @override
-  // ignore: avoid_equals_and_hash_code_on_mutable_classes
-  bool operator ==(Object other) {
-    if (other is! IosAesKeyOptionsMessage || other.runtimeType != runtimeType) {
-      return false;
-    }
-    if (identical(this, other)) {
-      return true;
-    }
-    return _deepEquals(userAuthentication, other.userAuthentication) && _deepEquals(dataAccessibility, other.dataAccessibility);
-  }
-
-  @override
-  // ignore: avoid_equals_and_hash_code_on_mutable_classes
-  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
-
-  @override
-  String toString() {
-    return 'IosAesKeyOptionsMessage(userAuthentication: $userAuthentication, dataAccessibility: $dataAccessibility)';
-  }
-}
-
 class AesKeyOptionsMessage {
   AesKeyOptionsMessage({
     required this.android,
-    required this.ios,
   });
 
   AndroidAesKeyOptionsMessage android;
 
-  IosAesKeyOptionsMessage ios;
-
   List<Object?> _toList() {
     return <Object?>[
       android,
-      ios,
     ];
   }
 
@@ -255,7 +188,6 @@ class AesKeyOptionsMessage {
     result as List<Object?>;
     return AesKeyOptionsMessage(
       android: result[0]! as AndroidAesKeyOptionsMessage,
-      ios: result[1]! as IosAesKeyOptionsMessage,
     );
   }
 
@@ -268,7 +200,7 @@ class AesKeyOptionsMessage {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(android, other.android) && _deepEquals(ios, other.ios);
+    return _deepEquals(android, other.android);
   }
 
   @override
@@ -277,7 +209,7 @@ class AesKeyOptionsMessage {
 
   @override
   String toString() {
-    return 'AesKeyOptionsMessage(android: $android, ios: $ios)';
+    return 'AesKeyOptionsMessage(android: $android)';
   }
 }
 
@@ -671,50 +603,41 @@ class _PigeonCodec extends StandardMessageCodec {
     if (value is int) {
       buffer.putUint8(4);
       buffer.putInt64(value);
-    }    else if (value is IosUserAuthenticationMessage) {
+    }    else if (value is RsaEncryptionPaddingMessage) {
       buffer.putUint8(129);
       writeValue(buffer, value.index);
-    }    else if (value is IosDataAccessibilityMessage) {
+    }    else if (value is RsaSignaturePaddingMessage) {
       buffer.putUint8(130);
       writeValue(buffer, value.index);
-    }    else if (value is RsaEncryptionPaddingMessage) {
+    }    else if (value is HpkeSuiteMessage) {
       buffer.putUint8(131);
       writeValue(buffer, value.index);
-    }    else if (value is RsaSignaturePaddingMessage) {
-      buffer.putUint8(132);
-      writeValue(buffer, value.index);
-    }    else if (value is HpkeSuiteMessage) {
-      buffer.putUint8(133);
-      writeValue(buffer, value.index);
     }    else if (value is AndroidAesKeyOptionsMessage) {
-      buffer.putUint8(134);
-      writeValue(buffer, value.encode());
-    }    else if (value is IosAesKeyOptionsMessage) {
-      buffer.putUint8(135);
+      buffer.putUint8(132);
       writeValue(buffer, value.encode());
     }    else if (value is AesKeyOptionsMessage) {
-      buffer.putUint8(136);
+      buffer.putUint8(133);
       writeValue(buffer, value.encode());
     }    else if (value is RsaKeyOptionsMessage) {
-      buffer.putUint8(137);
+      buffer.putUint8(134);
       writeValue(buffer, value.encode());
     }    else if (value is AndroidEd25519KeyOptionsMessage) {
-      buffer.putUint8(138);
+      buffer.putUint8(135);
       writeValue(buffer, value.encode());
     }    else if (value is Ed25519KeyOptionsMessage) {
-      buffer.putUint8(139);
+      buffer.putUint8(136);
       writeValue(buffer, value.encode());
     }    else if (value is AndroidX25519KeyOptionsMessage) {
-      buffer.putUint8(140);
+      buffer.putUint8(137);
       writeValue(buffer, value.encode());
     }    else if (value is AndroidP256KeyOptionsMessage) {
-      buffer.putUint8(141);
+      buffer.putUint8(138);
       writeValue(buffer, value.encode());
     }    else if (value is P256KeyOptionsMessage) {
-      buffer.putUint8(142);
+      buffer.putUint8(139);
       writeValue(buffer, value.encode());
     }    else if (value is HpkeKeyMessage) {
-      buffer.putUint8(143);
+      buffer.putUint8(140);
       writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
@@ -726,38 +649,30 @@ class _PigeonCodec extends StandardMessageCodec {
     switch (type) {
       case 129:
         final value = readValue(buffer) as int?;
-        return value == null ? null : IosUserAuthenticationMessage.values[value];
+        return value == null ? null : RsaEncryptionPaddingMessage.values[value];
       case 130:
         final value = readValue(buffer) as int?;
-        return value == null ? null : IosDataAccessibilityMessage.values[value];
+        return value == null ? null : RsaSignaturePaddingMessage.values[value];
       case 131:
         final value = readValue(buffer) as int?;
-        return value == null ? null : RsaEncryptionPaddingMessage.values[value];
-      case 132:
-        final value = readValue(buffer) as int?;
-        return value == null ? null : RsaSignaturePaddingMessage.values[value];
-      case 133:
-        final value = readValue(buffer) as int?;
         return value == null ? null : HpkeSuiteMessage.values[value];
-      case 134:
+      case 132:
         return AndroidAesKeyOptionsMessage.decode(readValue(buffer)!);
-      case 135:
-        return IosAesKeyOptionsMessage.decode(readValue(buffer)!);
-      case 136:
+      case 133:
         return AesKeyOptionsMessage.decode(readValue(buffer)!);
-      case 137:
+      case 134:
         return RsaKeyOptionsMessage.decode(readValue(buffer)!);
-      case 138:
+      case 135:
         return AndroidEd25519KeyOptionsMessage.decode(readValue(buffer)!);
-      case 139:
+      case 136:
         return Ed25519KeyOptionsMessage.decode(readValue(buffer)!);
-      case 140:
+      case 137:
         return AndroidX25519KeyOptionsMessage.decode(readValue(buffer)!);
-      case 141:
+      case 138:
         return AndroidP256KeyOptionsMessage.decode(readValue(buffer)!);
-      case 142:
+      case 139:
         return P256KeyOptionsMessage.decode(readValue(buffer)!);
-      case 143:
+      case 140:
         return HpkeKeyMessage.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
@@ -778,14 +693,14 @@ class AesHardwareKeyHostApi {
 
   final String pigeonVar_messageChannelSuffix;
 
-  Future<void> generateKey(String alias, AesKeyOptionsMessage options) async {
+  Future<void> generateKey(String identifier, AesKeyOptionsMessage options) async {
     final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.AesHardwareKeyHostApi.generateKey$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[alias, options]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[identifier, options]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     _extractReplyValueOrThrow(
@@ -796,14 +711,14 @@ class AesHardwareKeyHostApi {
     ;
   }
 
-  Future<Uint8List> encrypt(String alias, Uint8List plainText, Uint8List aad) async {
+  Future<Uint8List> encrypt(String identifier, Uint8List plainText) async {
     final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.AesHardwareKeyHostApi.encrypt$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[alias, plainText, aad]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[identifier, plainText]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
@@ -813,62 +728,6 @@ class AesHardwareKeyHostApi {
     )
     ;
     return pigeonVar_replyValue! as Uint8List;
-  }
-
-  Future<Uint8List> decrypt(String alias, Uint8List payload, Uint8List aad) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.AesHardwareKeyHostApi.decrypt$pigeonVar_messageChannelSuffix';
-    final pigeonVar_channel = BasicMessageChannel<Object?>(
-      pigeonVar_channelName,
-      pigeonChannelCodec,
-      binaryMessenger: pigeonVar_binaryMessenger,
-    );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[alias, payload, aad]);
-    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
-
-    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: false,
-    )
-    ;
-    return pigeonVar_replyValue! as Uint8List;
-  }
-
-  Future<bool> isKeyExist(String alias) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.AesHardwareKeyHostApi.isKeyExist$pigeonVar_messageChannelSuffix';
-    final pigeonVar_channel = BasicMessageChannel<Object?>(
-      pigeonVar_channelName,
-      pigeonChannelCodec,
-      binaryMessenger: pigeonVar_binaryMessenger,
-    );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[alias]);
-    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
-
-    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: false,
-    )
-    ;
-    return pigeonVar_replyValue! as bool;
-  }
-
-  Future<void> deleteKey(String alias) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.AesHardwareKeyHostApi.deleteKey$pigeonVar_messageChannelSuffix';
-    final pigeonVar_channel = BasicMessageChannel<Object?>(
-      pigeonVar_channelName,
-      pigeonChannelCodec,
-      binaryMessenger: pigeonVar_binaryMessenger,
-    );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[alias]);
-    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
-
-    _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: true,
-    )
-    ;
   }
 }
 

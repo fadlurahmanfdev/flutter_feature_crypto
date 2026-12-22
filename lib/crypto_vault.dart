@@ -5,14 +5,8 @@ export 'src/api/crypto_vault_aes_hardware_key.dart'
     show CryptoVaultAesHardwareKey;
 export 'src/config/crypto_vault_aes_android_key_options.dart'
     show CryptoVaultAesAndroidKeyOptions;
-export 'src/config/crypto_vault_aes_ios_key_options.dart'
-    show CryptoVaultAesIosKeyOptions;
 export 'src/config/crypto_vault_aes_key_options.dart'
     show CryptoVaultAesKeyOptions;
-export 'src/config/crypto_vault_ios_data_accessibility.dart'
-    show CryptoVaultIosDataAccessibility;
-export 'src/config/crypto_vault_ios_user_authentication.dart'
-    show CryptoVaultIosUserAuthentication;
 export 'src/common/crypto_vault_key_pair.dart';
 export 'src/core/crypto_vault_error_code.dart';
 export 'src/core/crypto_vault_exception.dart';

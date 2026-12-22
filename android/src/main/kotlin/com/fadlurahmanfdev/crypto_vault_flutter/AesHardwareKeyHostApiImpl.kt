@@ -7,12 +7,12 @@ import com.fadlurahmanfdev.crypto_vault.model.KeyProtection
 internal class AesHardwareKeyHostApiImpl(
     private val vault: CryptoVaultAESAndroidKeyStore = CryptoVaultAESAndroidKeyStore.create(),
 ) : AesHardwareKeyHostApi {
-    override fun generateKey(alias: String, options: AesKeyOptionsMessage) = forwardErrors {
+    override fun generateKey(identifier: String, options: AesKeyOptionsMessage) = forwardErrors {
         // Only the Android settings are read. A setting left null keeps the library default.
         val default = KeyProtection()
         val android = options.android
         vault.generateKey(
-            alias,
+            identifier,
             AESKeyOptions(
                 protection = KeyProtection(
                     strongBoxBacked = android.strongBoxBacked ?: default.strongBoxBacked,
@@ -25,13 +25,6 @@ internal class AesHardwareKeyHostApiImpl(
         )
     }
 
-    override fun encrypt(alias: String, plainText: ByteArray, aad: ByteArray): ByteArray =
-        forwardErrors { vault.encrypt(alias, plainText, aad) }
-
-    override fun decrypt(alias: String, payload: ByteArray, aad: ByteArray): ByteArray =
-        forwardErrors { vault.decrypt(alias, payload, aad) }
-
-    override fun isKeyExist(alias: String): Boolean = forwardErrors { vault.isKeyExist(alias) }
-
-    override fun deleteKey(alias: String) = forwardErrors { vault.deleteKey(alias) }
+    override fun encrypt(identifier: String, plainText: ByteArray): ByteArray =
+        forwardErrors { vault.encrypt(identifier, plainText) }
 }

@@ -140,65 +140,31 @@ print(utf8.decode(decrypted)); // secret
 
 ### Hardware key (Android and iOS)
 
-`CryptoVaultAesHardwareKey` keeps the key in secure hardware and never gives it to your code. You refer to it by an alias. The key is never given to your code.
+`CryptoVaultAesHardwareKey` makes an AES key that stays on the device. You refer to it by an `identifier`. `generateKey` returns nothing, because the key is never given to your code.
 
-- Android: the key is created inside Android Keystore and never leaves it.
-- iOS: the Secure Enclave holds P-256 keys only, so it cannot hold an AES key. The plugin makes a P-256 wrapping key in the enclave, wraps a new AES key with it and saves only the wrapped bytes in the Keychain. Each call unwraps the key inside the enclave, uses it and drops it, so the key is plain bytes in memory during that call. The alias names both the wrapping key and the Keychain item, so use one alias for one purpose.
+- Android: the identifier is the Android Keystore alias. The key is created inside Android Keystore and never leaves it.
+- iOS: the identifier is the tag of a P-256 key in the Secure Enclave, and also the Keychain account of the encrypted AES key. `generateKey` makes the P-256 key, makes an AES key in software, encrypts the AES key with the P-256 key and saves the encrypted bytes in the Keychain. `encrypt` loads those bytes, opens them with the P-256 key and encrypts with the AES key. A device or Simulator without a Secure Enclave throws `algorithmNotSupported`.
 
 ```dart
 final keyStore = CryptoVaultAesHardwareKey();
-final aad = utf8.encode('com.example.notes/v1/note/42');
 
 await keyStore.generateKey(
-  'notes', // keyAlreadyExists if the alias is taken
+  'notes', // keyAlreadyExists if the identifier is taken
   options: const CryptoVaultAesKeyOptions(
-    ios: CryptoVaultAesIosKeyOptions(
-      userAuthentication: CryptoVaultIosUserAuthentication.none,
-      dataAccessibility: CryptoVaultIosDataAccessibility.whenUnlockedThisDeviceOnly,
-    ),
-  ),
-);
-
-final payload = await keyStore.encrypt(
-  alias: 'notes',
-  plainText: utf8.encode('secret'),
-  aad: aad,
-);
-
-final decrypted = await keyStore.decrypt(
-  alias: 'notes',
-  payload: payload,
-  aad: aad,
-);
-
-await keyStore.isKeyExist('notes'); // true
-await keyStore.deleteKey('notes');
-```
-
-`generateKey` never replaces a key. Call `deleteKey` first; data the old key protected can then never be opened. Keys do not survive an app reinstall or a device restore, so never keep data encrypted this way as the only copy. When the iOS wrapping key is lost, `encrypt` and `decrypt` throw `keyPermanentlyInvalidated`.
-
-Android and iOS have no setting in common, so each has its own options object. Pass both. Each platform reads only its own:
-
-```dart
-await keyStore.generateKey(
-  'notes',
-  options: CryptoVaultAesKeyOptions(
     android: CryptoVaultAesAndroidKeyOptions(
       hardwareLevel: CryptoVaultAndroidHardwareLevel.strongBox,
-      userAuthenticationValiditySeconds: 30,
-    ),
-    ios: const CryptoVaultAesIosKeyOptions(
-      userAuthentication: CryptoVaultIosUserAuthentication.userPresence,
-      dataAccessibility: CryptoVaultIosDataAccessibility.whenUnlockedThisDeviceOnly,
     ),
   ),
 );
+
+// nonce (12) | cipher text | tag (16), with an empty aad
+final encrypted = await keyStore.encrypt(
+  identifier: 'notes', // keyNotFound if there is no such key
+  plainText: utf8.encode('secret'),
+);
 ```
 
-- `hardwareLevel` is required on Android and the iOS fields are required on iOS. `strongBox` keeps the key in StrongBox, and a device without it throws `algorithmNotSupported` and makes no key. `trustedEnvironment` throws `algorithmNotSupported` until the Android library can enforce it. Android fields you leave out use the defaults of the Android library. `userAuthenticationValiditySeconds` lets the key be used for that many seconds after the user unlocks the device. Android fails with `userNotAuthenticated` and shows no prompt.
-- The Swift library has no defaults, so `ios` is required and both of its fields are required.
-- iOS always requires the Secure Enclave. There is no software fallback and no option for one. `generateKey` fails with `algorithmNotSupported` on a device without an enclave. Some Simulators have one and some do not, so test on an iPhone.
-- `userAuthentication` is checked by the system on every use: `userPresence` asks for Face ID, Touch ID or the passcode. `biometryCurrentSet` stops working when the enrolled biometrics change. Any level other than `none` needs a Secure Enclave.
+`options.android` is read on Android only, and iOS has no options. `strongBox` keeps the key in StrongBox, and a device without it throws `algorithmNotSupported` and makes no key. `trustedEnvironment` throws `algorithmNotSupported` until the Android library can enforce it. Fields you leave out use the defaults of the Android library.
 
 ### Upgrading to 2.0.0
 
@@ -208,7 +174,7 @@ AES changed to the `crypto_vault` 4.0.0 contract, with no compatibility layer:
 - `encrypt` returns one `Uint8List` payload, `nonce | cipher text | tag`. `decrypt` takes it. There is no separate IV and no version byte. If you want a version or a key ID, add your own header.
 - `aad` is required, and it may be empty.
 - `CryptoVaultAesKeyStore` is renamed `CryptoVaultAesHardwareKey`. `generateKey` on an alias that exists throws `keyAlreadyExists` instead of replacing the key.
-- `CryptoVaultAesKeyOptions` has no shared fields any more. `hardwareLevel` (required, replaces `strongBoxBacked`), `unlockedDeviceRequired` and `userAuthenticationValiditySeconds` are on `CryptoVaultAesAndroidKeyOptions`. iOS settings are on `CryptoVaultAesIosKeyOptions` and are all required.
+- `CryptoVaultAesKeyOptions` has no shared fields any more. `hardwareLevel` (required, replaces `strongBoxBacked`), `unlockedDeviceRequired` and `userAuthenticationValiditySeconds` are on `CryptoVaultAesAndroidKeyOptions`. iOS has no settings.
 - The iOS hardware key is implemented and needs iOS 16+ and Swift Package Manager (see below).
 
 Ed25519 changed in the same way:

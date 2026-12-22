@@ -3,71 +3,49 @@ import 'dart:typed_data';
 import 'package:crypto_vault/src/config/crypto_vault_aes_key_options.dart';
 import 'package:crypto_vault/src/internal/crypto_vault_aes_hardware_key_default.dart';
 
-/// AES-256-GCM with a key kept in secure hardware. This is the class to use
-/// when the key must not be exportable. Use `CryptoVaultAes` only when it must
-/// be. There is no software fallback and no option to allow one: where the
-/// hardware is missing, the call fails.
-///
-/// The payload is the same as in `CryptoVaultAes`:
-/// `| nonce (12) | cipher text | tag (16) |`. Every failure is thrown as a
+/// AES-256-GCM with a key kept in secure hardware. The key never leaves the
+/// device. There is no software fallback and no option to allow one: where the
+/// hardware is missing, the call fails. Every failure is thrown as a
 /// `CryptoVaultException`.
 ///
+/// Every function takes an `identifier`, which names the key. Its meaning
+/// depends on the platform:
+/// - Android: the Android Keystore alias of the AES key.
+/// - iOS: the tag of the P-256 key in the Secure Enclave. The same value is the
+///   Keychain account of the encrypted AES key.
+///
 /// What this class does (flow):
-/// - Android keeps the key in Android Keystore, so it never leaves the key
-///   store.
-/// - iOS always requires the Secure Enclave. It makes a P-256 wrapping key
-///   there, wraps a new AES key with it and saves only the wrapped bytes in the
-///   Keychain. Each call unwraps the AES key inside the enclave, uses it and
-///   drops it, so the key is plain bytes in native memory during one call. A
-///   device or Simulator without a Secure Enclave fails with
-///   `algorithmNotSupported`.
-/// - Never replaces a key. Generating under a taken alias fails.
-/// - Authenticates the `aad` you pass, as it is, and adds no version, key ID or
-///   label.
+/// - Android makes the key in Android Keystore under the identifier, and
+///   encrypts with it.
+/// - iOS makes a P-256 key in the Secure Enclave, makes an AES key in software,
+///   encrypts the AES key with the P-256 key and saves the encrypted bytes in
+///   the Keychain. To encrypt, it loads those bytes, opens them with the
+///   P-256 key and encrypts with the AES key. A device or Simulator without a
+///   Secure Enclave fails with `algorithmNotSupported`.
+/// - Never replaces a key. Generating under a taken identifier fails with
+///   `keyAlreadyExists`.
 ///
 /// What your app decides (contract):
-/// - What `aad` holds, how the payload is packed and how big data is split.
-///   Read `CryptoVaultAes`.
-/// - How many messages one key may protect, and when to rotate it.
-/// - Which alias is used for which purpose. Use one alias for one purpose only.
-///   On iOS the alias names both the wrapping key and the Keychain item.
-/// - The iOS settings (user authentication and accessibility). Swift has no
-///   defaults for them.
+/// - Which identifier is used for which purpose. Use one identifier for one
+///   purpose only.
 ///
-/// Keys do not survive an app reinstall or a device restore, and a key can be
-/// invalidated. Never keep data encrypted by this class as the only copy.
+/// Keys do not survive an app reinstall or a device restore. Never keep data
+/// encrypted with such a key as the only copy.
 abstract class CryptoVaultAesHardwareKey {
   factory CryptoVaultAesHardwareKey() = CryptoVaultAesHardwareKeyDefault;
 
-  /// Creates a key under [alias].
-  ///
-  /// Throws `keyAlreadyExists` when the alias is taken. Call [deleteKey] first
-  /// to replace a key; data it protected can then never be opened.
+  /// Creates a key under [identifier]. Completes when the key is stored.
   Future<void> generateKey(
-    String alias, {
+    String identifier, {
     required CryptoVaultAesKeyOptions options,
   });
 
-  /// Encrypts [plainText] and returns the payload.
+  /// Encrypts [plainText] with the key under [identifier] and returns
+  /// `| nonce (12) | cipher text | tag (16) |`. The `aad` is empty.
   ///
-  /// Android refuses a plain text over 16 MiB (`invalidArgument`). iOS has no
-  /// limit. [aad] may be empty; [decrypt] needs the same bytes.
+  /// Throws `keyNotFound` when no key has this identifier.
   Future<Uint8List> encrypt({
-    required String alias,
+    required String identifier,
     required Uint8List plainText,
-    required Uint8List aad,
   });
-
-  /// Opens a payload from [encrypt]. Throws `integrityCheckFailed`, always with
-  /// the same message, when the payload or [aad] do not match. Problems with
-  /// the key itself keep their own code, such as `keyNotFound`.
-  Future<Uint8List> decrypt({
-    required String alias,
-    required Uint8List payload,
-    required Uint8List aad,
-  });
-
-  Future<bool> isKeyExist(String alias);
-
-  Future<void> deleteKey(String alias);
 }
