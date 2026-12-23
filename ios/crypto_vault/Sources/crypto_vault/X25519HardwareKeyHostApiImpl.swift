@@ -57,7 +57,7 @@ final class X25519HardwareKeyHostApiImpl: X25519HardwareKeyHostApi {
       guard let encrypted = try CryptoVaultKeychainManager().load(account: identifier) else {
         throw pigeonFail("KEY_NOT_FOUND", "No key is stored under identifier \"\(identifier)\"")
       }
-      let privateKey = try CryptoVaultECIES().decrypt(encrypted, tag: identifier)
+      let privateKey = try openStoredKey(encrypted, tag: identifier)
       let secret = try CryptoVaultX25519().sharedSecret(
         privateKey: privateKey, peerPublicKey: peerPublicKey.data)
       let key = CryptoVaultX25519.deriveKey(sharedSecret: secret, salt: salt.data, info: info.data)

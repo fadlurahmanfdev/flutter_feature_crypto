@@ -578,7 +578,7 @@ final level = await keyManager.getKeyProtectionLevel('identity');
 | `invalidKey` | Key bytes have the wrong length or format |
 | `invalidArgument` | Another argument is out of range, or the input is malformed |
 | `keyPermanentlyInvalidated` | The key is lost, for example the iOS wrapping key is gone. Generate the key again |
-| `userNotAuthenticated` | Authenticate the user first |
+| `userNotAuthenticated` | Authenticate the user first. On iOS also when the device is locked |
 | `integrityCheckFailed` | Encrypted data was changed, or the key, `aad` or `info` is wrong |
 | `keyAlreadyExists` | The alias already holds a key. Delete it first |
 | `keyTypeMismatch` | The alias holds another type of key |

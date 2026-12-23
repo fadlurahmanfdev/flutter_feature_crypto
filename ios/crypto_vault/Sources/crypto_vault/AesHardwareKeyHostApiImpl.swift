@@ -61,6 +61,6 @@ final class AesHardwareKeyHostApiImpl: AesHardwareKeyHostApi {
     guard let encrypted = try CryptoVaultKeychainManager().load(account: identifier) else {
       throw pigeonFail("KEY_NOT_FOUND", "No key is stored under identifier \"\(identifier)\"")
     }
-    return SymmetricKey(data: try CryptoVaultECIES().decrypt(encrypted, tag: identifier))
+    return SymmetricKey(data: try openStoredKey(encrypted, tag: identifier))
   }
 }
