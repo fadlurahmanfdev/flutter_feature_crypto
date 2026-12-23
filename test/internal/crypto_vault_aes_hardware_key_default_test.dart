@@ -1,7 +1,7 @@
 import 'package:crypto_vault/crypto_vault.dart';
 import 'package:crypto_vault/src/platform/messages.g.dart';
 import 'package:crypto_vault/src/internal/crypto_vault_aes_hardware_key_default.dart';
-import 'package:crypto_vault/src/key_manager/crypto_vault_key_manager_default.dart';
+import 'package:crypto_vault/src/internal/crypto_vault_key_manager_default.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -39,7 +39,12 @@ class FakeAesApi extends Fake implements AesHardwareKeyHostApi {
 
 class FakeKeyManagerApi extends Fake implements KeyManagerHostApi {
   @override
-  Future<bool> isStrongBoxSupported() async => true;
+  Future<bool> isHardwareKeySupported() async => true;
+
+  @override
+  Future<KeyProtectionLevelMessage> getKeyProtectionLevel(
+          String identifier) async =>
+      KeyProtectionLevelMessage.strongBox;
 }
 
 const _options = CryptoVaultAesKeyOptions(
@@ -165,6 +170,10 @@ void main() {
   test('key manager returns StrongBox support', () async {
     final manager = CryptoVaultKeyManagerDefault(api: FakeKeyManagerApi());
 
-    expect(await manager.isStrongBoxSupported(), true);
+    expect(await manager.isHardwareKeySupported(), true);
+    expect(
+      await manager.getKeyProtectionLevel('a'),
+      CryptoVaultKeyProtectionLevel.strongBox,
+    );
   });
 }

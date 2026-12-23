@@ -47,10 +47,21 @@ abstract class AesHardwareKeyHostApi {
   Uint8List decrypt(String identifier, Uint8List payload, Uint8List aad);
 }
 
+enum KeyProtectionLevelMessage {
+  software,
+  secureHardware,
+  trustedEnvironment,
+  strongBox,
+  unknown,
+}
+
 @HostApi()
 abstract class KeyManagerHostApi {
   @TaskQueue(type: TaskQueueType.serialBackgroundThread)
-  bool isStrongBoxSupported();
+  bool isHardwareKeySupported();
+
+  @TaskQueue(type: TaskQueueType.serialBackgroundThread)
+  KeyProtectionLevelMessage getKeyProtectionLevel(String identifier);
 }
 
 /// Every field is optional because Kotlin has a default for each of them.

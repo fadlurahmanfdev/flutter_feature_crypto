@@ -184,6 +184,14 @@ private func nilOrValue<T>(_ value: Any?) -> T? {
 }
 
 
+enum KeyProtectionLevelMessage: Int, CaseIterable {
+  case software = 0
+  case secureHardware = 1
+  case trustedEnvironment = 2
+  case strongBox = 3
+  case unknown = 4
+}
+
 enum HpkeSuiteMessage: Int, CaseIterable {
   case x25519 = 0
   case xWing = 1
@@ -742,34 +750,40 @@ private class MessagesPigeonCodecReader: FlutterStandardReader {
     case 129:
       let enumResultAsInt: Int? = nilOrValue(self.readValue() as! Int?)
       if let enumResultAsInt = enumResultAsInt {
-        return HpkeSuiteMessage(rawValue: enumResultAsInt)
+        return KeyProtectionLevelMessage(rawValue: enumResultAsInt)
       }
       return nil
     case 130:
-      return AndroidAesKeyOptionsMessage.fromList(self.readValue() as! [Any?])
+      let enumResultAsInt: Int? = nilOrValue(self.readValue() as! Int?)
+      if let enumResultAsInt = enumResultAsInt {
+        return HpkeSuiteMessage(rawValue: enumResultAsInt)
+      }
+      return nil
     case 131:
-      return AesKeyOptionsMessage.fromList(self.readValue() as! [Any?])
+      return AndroidAesKeyOptionsMessage.fromList(self.readValue() as! [Any?])
     case 132:
-      return AndroidRsaKeyOptionsMessage.fromList(self.readValue() as! [Any?])
+      return AesKeyOptionsMessage.fromList(self.readValue() as! [Any?])
     case 133:
-      return RsaKeyOptionsMessage.fromList(self.readValue() as! [Any?])
+      return AndroidRsaKeyOptionsMessage.fromList(self.readValue() as! [Any?])
     case 134:
-      return AndroidEd25519KeyOptionsMessage.fromList(self.readValue() as! [Any?])
+      return RsaKeyOptionsMessage.fromList(self.readValue() as! [Any?])
     case 135:
-      return Ed25519KeyOptionsMessage.fromList(self.readValue() as! [Any?])
+      return AndroidEd25519KeyOptionsMessage.fromList(self.readValue() as! [Any?])
     case 136:
-      return AndroidX25519KeyOptionsMessage.fromList(self.readValue() as! [Any?])
+      return Ed25519KeyOptionsMessage.fromList(self.readValue() as! [Any?])
     case 137:
-      return X25519KeyOptionsMessage.fromList(self.readValue() as! [Any?])
+      return AndroidX25519KeyOptionsMessage.fromList(self.readValue() as! [Any?])
     case 138:
-      return AndroidEcdhKeyOptionsMessage.fromList(self.readValue() as! [Any?])
+      return X25519KeyOptionsMessage.fromList(self.readValue() as! [Any?])
     case 139:
-      return EcdhKeyOptionsMessage.fromList(self.readValue() as! [Any?])
+      return AndroidEcdhKeyOptionsMessage.fromList(self.readValue() as! [Any?])
     case 140:
-      return HpkeKeyMessage.fromList(self.readValue() as! [Any?])
+      return EcdhKeyOptionsMessage.fromList(self.readValue() as! [Any?])
     case 141:
-      return AndroidEcdsaKeyOptionsMessage.fromList(self.readValue() as! [Any?])
+      return HpkeKeyMessage.fromList(self.readValue() as! [Any?])
     case 142:
+      return AndroidEcdsaKeyOptionsMessage.fromList(self.readValue() as! [Any?])
+    case 143:
       return EcdsaKeyOptionsMessage.fromList(self.readValue() as! [Any?])
     default:
       return super.readValue(ofType: type)
@@ -779,47 +793,50 @@ private class MessagesPigeonCodecReader: FlutterStandardReader {
 
 private class MessagesPigeonCodecWriter: FlutterStandardWriter {
   override func writeValue(_ value: Any) {
-    if let value = value as? HpkeSuiteMessage {
+    if let value = value as? KeyProtectionLevelMessage {
       super.writeByte(129)
       super.writeValue(value.rawValue)
-    } else if let value = value as? AndroidAesKeyOptionsMessage {
+    } else if let value = value as? HpkeSuiteMessage {
       super.writeByte(130)
-      super.writeValue(value.toList())
-    } else if let value = value as? AesKeyOptionsMessage {
+      super.writeValue(value.rawValue)
+    } else if let value = value as? AndroidAesKeyOptionsMessage {
       super.writeByte(131)
       super.writeValue(value.toList())
-    } else if let value = value as? AndroidRsaKeyOptionsMessage {
+    } else if let value = value as? AesKeyOptionsMessage {
       super.writeByte(132)
       super.writeValue(value.toList())
-    } else if let value = value as? RsaKeyOptionsMessage {
+    } else if let value = value as? AndroidRsaKeyOptionsMessage {
       super.writeByte(133)
       super.writeValue(value.toList())
-    } else if let value = value as? AndroidEd25519KeyOptionsMessage {
+    } else if let value = value as? RsaKeyOptionsMessage {
       super.writeByte(134)
       super.writeValue(value.toList())
-    } else if let value = value as? Ed25519KeyOptionsMessage {
+    } else if let value = value as? AndroidEd25519KeyOptionsMessage {
       super.writeByte(135)
       super.writeValue(value.toList())
-    } else if let value = value as? AndroidX25519KeyOptionsMessage {
+    } else if let value = value as? Ed25519KeyOptionsMessage {
       super.writeByte(136)
       super.writeValue(value.toList())
-    } else if let value = value as? X25519KeyOptionsMessage {
+    } else if let value = value as? AndroidX25519KeyOptionsMessage {
       super.writeByte(137)
       super.writeValue(value.toList())
-    } else if let value = value as? AndroidEcdhKeyOptionsMessage {
+    } else if let value = value as? X25519KeyOptionsMessage {
       super.writeByte(138)
       super.writeValue(value.toList())
-    } else if let value = value as? EcdhKeyOptionsMessage {
+    } else if let value = value as? AndroidEcdhKeyOptionsMessage {
       super.writeByte(139)
       super.writeValue(value.toList())
-    } else if let value = value as? HpkeKeyMessage {
+    } else if let value = value as? EcdhKeyOptionsMessage {
       super.writeByte(140)
       super.writeValue(value.toList())
-    } else if let value = value as? AndroidEcdsaKeyOptionsMessage {
+    } else if let value = value as? HpkeKeyMessage {
       super.writeByte(141)
       super.writeValue(value.toList())
-    } else if let value = value as? EcdsaKeyOptionsMessage {
+    } else if let value = value as? AndroidEcdsaKeyOptionsMessage {
       super.writeByte(142)
+      super.writeValue(value.toList())
+    } else if let value = value as? EcdsaKeyOptionsMessage {
+      super.writeByte(143)
       super.writeValue(value.toList())
     } else {
       super.writeValue(value)
@@ -919,7 +936,8 @@ class AesHardwareKeyHostApiSetup {
 }
 /// Generated protocol from Pigeon that represents a handler of messages from Flutter.
 protocol KeyManagerHostApi {
-  func isStrongBoxSupported() throws -> Bool
+  func isHardwareKeySupported() throws -> Bool
+  func getKeyProtectionLevel(identifier: String) throws -> KeyProtectionLevelMessage
 }
 
 /// Generated setup class from Pigeon to handle messages through the `binaryMessenger`.
@@ -933,20 +951,37 @@ class KeyManagerHostApiSetup {
     #else
       let taskQueue: FlutterTaskQueue? = nil
     #endif
-    let isStrongBoxSupportedChannel = taskQueue == nil
-      ? FlutterBasicMessageChannel(name: "dev.flutter.pigeon.crypto_vault.KeyManagerHostApi.isStrongBoxSupported\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
-      : FlutterBasicMessageChannel(name: "dev.flutter.pigeon.crypto_vault.KeyManagerHostApi.isStrongBoxSupported\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec, taskQueue: taskQueue)
+    let isHardwareKeySupportedChannel = taskQueue == nil
+      ? FlutterBasicMessageChannel(name: "dev.flutter.pigeon.crypto_vault.KeyManagerHostApi.isHardwareKeySupported\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+      : FlutterBasicMessageChannel(name: "dev.flutter.pigeon.crypto_vault.KeyManagerHostApi.isHardwareKeySupported\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec, taskQueue: taskQueue)
     if let api = api {
-      isStrongBoxSupportedChannel.setMessageHandler { _, reply in
+      isHardwareKeySupportedChannel.setMessageHandler { _, reply in
         do {
-          let result = try api.isStrongBoxSupported()
+          let result = try api.isHardwareKeySupported()
           reply(wrapResult(result))
         } catch {
           reply(wrapError(error))
         }
       }
     } else {
-      isStrongBoxSupportedChannel.setMessageHandler(nil)
+      isHardwareKeySupportedChannel.setMessageHandler(nil)
+    }
+    let getKeyProtectionLevelChannel = taskQueue == nil
+      ? FlutterBasicMessageChannel(name: "dev.flutter.pigeon.crypto_vault.KeyManagerHostApi.getKeyProtectionLevel\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+      : FlutterBasicMessageChannel(name: "dev.flutter.pigeon.crypto_vault.KeyManagerHostApi.getKeyProtectionLevel\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec, taskQueue: taskQueue)
+    if let api = api {
+      getKeyProtectionLevelChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let identifierArg = args[0] as! String
+        do {
+          let result = try api.getKeyProtectionLevel(identifier: identifierArg)
+          reply(wrapResult(result))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      getKeyProtectionLevelChannel.setMessageHandler(nil)
     }
   }
 }
