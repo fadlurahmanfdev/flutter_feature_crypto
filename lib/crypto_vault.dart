@@ -24,11 +24,12 @@ export 'src/api/hybrid/crypto_vault_hpke.dart' show CryptoVaultHpke;
 export 'src/config/crypto_vault_hpke_suite.dart' show CryptoVaultHpkeSuite;
 export 'src/model/crypto_vault_hpke_key_pair.dart' show CryptoVaultHpkeKeyPair;
 export 'src/key_manager/crypto_vault_key_manager.dart';
-export 'src/api/unknown/crypto_vault_rsa.dart';
-export 'src/api/unknown/crypto_vault_rsa_encryption_padding.dart';
-export 'src/api/unknown/crypto_vault_rsa_key_options.dart';
-export 'src/api/unknown/crypto_vault_rsa_key_store.dart';
-export 'src/api/unknown/crypto_vault_rsa_signature_padding.dart';
+export 'src/api/encryption/crypto_vault_rsa_oaep.dart' show CryptoVaultRsaOaep;
+export 'src/api/signing/crypto_vault_rsa_pss.dart' show CryptoVaultRsaPss;
+export 'src/api/crypto_vault_rsa_key_store.dart';
+export 'src/config/crypto_vault_rsa_encryption_padding.dart';
+export 'src/config/crypto_vault_rsa_key_options.dart';
+export 'src/config/crypto_vault_rsa_signature_padding.dart';
 export 'src/api/unknown/crypto_vault_p256.dart' show CryptoVaultP256;
 export 'src/api/unknown/crypto_vault_p256_hardware_key.dart'
     show CryptoVaultP256HardwareKey;

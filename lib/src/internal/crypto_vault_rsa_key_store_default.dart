@@ -2,10 +2,10 @@ import 'dart:typed_data';
 
 import 'package:crypto_vault/src/platform/crypto_vault_platform_call.dart';
 import 'package:crypto_vault/src/platform/messages.g.dart';
-import 'package:crypto_vault/src/api/unknown/crypto_vault_rsa_encryption_padding.dart';
-import 'package:crypto_vault/src/api/unknown/crypto_vault_rsa_key_options.dart';
-import 'package:crypto_vault/src/api/unknown/crypto_vault_rsa_key_store.dart';
-import 'package:crypto_vault/src/api/unknown/crypto_vault_rsa_signature_padding.dart';
+import 'package:crypto_vault/src/config/crypto_vault_rsa_encryption_padding.dart';
+import 'package:crypto_vault/src/config/crypto_vault_rsa_key_options.dart';
+import 'package:crypto_vault/src/api/crypto_vault_rsa_key_store.dart';
+import 'package:crypto_vault/src/config/crypto_vault_rsa_signature_padding.dart';
 
 class CryptoVaultRsaKeyStoreDefault implements CryptoVaultRsaKeyStore {
   final RsaKeyStoreHostApi _api;
