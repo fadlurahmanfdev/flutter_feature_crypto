@@ -5,8 +5,12 @@ import 'package:crypto_vault/src/model/crypto_vault_key_protection_level.dart';
 abstract class CryptoVaultKeyManager {
   factory CryptoVaultKeyManager() = CryptoVaultKeyManagerDefault;
 
-  /// Whether this device has secure hardware for keys: StrongBox or a TEE on
-  /// Android, the Secure Enclave on iOS.
+  /// Whether this device has secure hardware for keys.
+  ///
+  /// On Android it is `true` for StrongBox, a TEE, or secure hardware of a kind
+  /// the device cannot name (the levels `strongBox`, `trustedEnvironment` and
+  /// `secureHardware` of `CryptoVaultKeyProtectionLevel`). On iOS it is `true`
+  /// when the device has a Secure Enclave.
   ///
   /// `true` does not mean StrongBox. The classes that take `hardwareLevel:
   /// strongBox` still throw `strongBoxNotSupported` on a device with a TEE only.

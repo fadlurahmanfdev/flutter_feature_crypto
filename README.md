@@ -557,7 +557,7 @@ await hardwareKey.deleteKey('identity'); // Android only
 ```dart
 final keyManager = CryptoVaultKeyManager();
 
-// StrongBox or a TEE on Android, the Secure Enclave on iOS.
+// StrongBox, a TEE or unnamed secure hardware on Android, the Secure Enclave on iOS.
 final supported = await keyManager.isHardwareKeySupported();
 
 // Android only.
