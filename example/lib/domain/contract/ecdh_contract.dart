@@ -6,7 +6,6 @@ import 'package:crypto_vault/crypto_vault.dart';
 /// The curve of one exchange. The app fixes it. The sender never chooses it, and
 /// the recipient never reads it from the message.
 enum EcdhSuite {
-  x25519(1),
   p256(2);
 
   /// Goes into `info` and into the signed transcript.
@@ -14,19 +13,18 @@ enum EcdhSuite {
 
   const EcdhSuite(this.id);
 
-  /// A public key as it goes into `info` and into the transcript: the raw 32
-  /// bytes for X25519, and the 65-byte point for P-256 (the X.509 key of the
-  /// plugin without its 26-byte header). Two parties that write the same key in
-  /// two forms derive different keys, so the contract fixes one.
+  /// A public key as it goes into `info` and into the transcript: the 65-byte
+  /// point (the X.509 key of the plugin without its 26-byte header). Two parties
+  /// that write the same key in two forms derive different keys, so the contract
+  /// fixes one.
   Uint8List point(Uint8List publicKey) {
-    final length = this == x25519 ? 32 : 91;
-    if (publicKey.length != length) {
+    if (publicKey.length != 91) {
       throw const CryptoVaultException(
         code: CryptoVaultErrorCode.invalidKey,
         message: 'The public key has the wrong length',
       );
     }
-    return this == x25519 ? publicKey : publicKey.sublist(26);
+    return publicKey.sublist(26);
   }
 }
 

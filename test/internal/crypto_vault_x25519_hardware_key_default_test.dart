@@ -1,12 +1,12 @@
 import 'package:crypto_vault/crypto_vault.dart';
-import 'package:crypto_vault/src/internal/crypto_vault_x25519_android_key_store_default.dart';
+import 'package:crypto_vault/src/internal/crypto_vault_x25519_hardware_key_default.dart';
 import 'package:crypto_vault/src/platform/messages.g.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../crypto_vault_test_helpers.dart';
 
-class FakeX25519Api extends Fake implements X25519AndroidKeyStoreHostApi {
+class FakeX25519Api extends Fake implements X25519HardwareKeyHostApi {
   PlatformException? error;
   List<Object?> lastCall = [];
 
@@ -21,48 +21,51 @@ class FakeX25519Api extends Fake implements X25519AndroidKeyStoreHostApi {
 
   @override
   Future<Uint8List> generateKey(
-    String alias,
-    AndroidX25519KeyOptionsMessage options,
+    String identifier,
+    X25519KeyOptionsMessage options,
   ) =>
-      _answer(['generateKey', alias, options], _bytes(1));
+      _answer(['generateKey', identifier, options], _bytes(1));
 
   @override
-  Future<Uint8List> getPublicKey(String alias) =>
-      _answer(['getPublicKey', alias], _bytes(2));
+  Future<Uint8List> getPublicKey(String identifier) =>
+      _answer(['getPublicKey', identifier], _bytes(2));
 
   @override
   Future<Uint8List> deriveAesKey(
-    String alias,
+    String identifier,
     Uint8List peerPublicKey,
     Uint8List info,
     Uint8List salt,
   ) =>
-      _answer(['deriveAesKey', alias, peerPublicKey, info, salt], _bytes(3));
+      _answer(
+          ['deriveAesKey', identifier, peerPublicKey, info, salt], _bytes(3));
 
   @override
-  Future<bool> isKeyExist(String alias) => _answer(['isKeyExist', alias], true);
+  Future<bool> isKeyExist(String identifier) =>
+      _answer(['isKeyExist', identifier], true);
 
   @override
-  Future<void> deleteKey(String alias) => _answer(['deleteKey', alias], null);
+  Future<void> deleteKey(String identifier) =>
+      _answer(['deleteKey', identifier], null);
 }
 
 void main() {
   final data = Uint8List.fromList([9]);
   final salt = Uint8List.fromList([7]);
   late FakeX25519Api api;
-  late CryptoVaultX25519AndroidKeyStore keyStore;
+  late CryptoVaultX25519HardwareKey hardwareKey;
 
   setUp(() {
     api = FakeX25519Api();
-    keyStore = CryptoVaultX25519AndroidKeyStoreDefault(api: api);
+    hardwareKey = CryptoVaultX25519HardwareKeyDefault(api: api);
   });
 
   test('passes arguments and results through', () async {
-    expect(await keyStore.generateKey('a'), [1]);
-    expect(await keyStore.getPublicKey('a'), [2]);
+    expect(await hardwareKey.generateKey('a'), [1]);
+    expect(await hardwareKey.getPublicKey('a'), [2]);
     expect(
-      await keyStore.deriveAesKey(
-        alias: 'a',
+      await hardwareKey.deriveAesKey(
+        identifier: 'a',
         peerPublicKey: data,
         info: data,
         salt: salt,
@@ -70,29 +73,31 @@ void main() {
       [3],
     );
     expect(api.lastCall, ['deriveAesKey', 'a', data, data, salt]);
-    expect(await keyStore.isKeyExist('a'), true);
-    await keyStore.deleteKey('a');
+    expect(await hardwareKey.isKeyExist('a'), true);
+    await hardwareKey.deleteKey('a');
     expect(api.lastCall, ['deleteKey', 'a']);
   });
 
   test('sends no Android value the app did not give', () async {
-    await keyStore.generateKey('a');
+    await hardwareKey.generateKey('a');
 
-    final options = api.lastCall[2]! as AndroidX25519KeyOptionsMessage;
+    final options = (api.lastCall[2]! as X25519KeyOptionsMessage).android;
     expect(options.unlockedDeviceRequired, isNull);
     expect(options.userAuthenticationValiditySeconds, isNull);
   });
 
   test('sends the Android values the app gave', () async {
-    await keyStore.generateKey(
+    await hardwareKey.generateKey(
       'a',
-      options: const CryptoVaultX25519AndroidKeyOptions(
-        unlockedDeviceRequired: true,
-        userAuthenticationValiditySeconds: 30,
+      options: const CryptoVaultX25519KeyOptions(
+        android: CryptoVaultX25519AndroidKeyOptions(
+          unlockedDeviceRequired: true,
+          userAuthenticationValiditySeconds: 30,
+        ),
       ),
     );
 
-    final options = api.lastCall[2]! as AndroidX25519KeyOptionsMessage;
+    final options = (api.lastCall[2]! as X25519KeyOptionsMessage).android;
     expect(options.unlockedDeviceRequired, true);
     expect(options.userAuthenticationValiditySeconds, 30);
   });
@@ -114,8 +119,8 @@ void main() {
     for (final entry in codes.entries) {
       api.error = PlatformException(code: entry.key);
       await expectLater(
-        keyStore.deriveAesKey(
-          alias: 'a',
+        hardwareKey.deriveAesKey(
+          identifier: 'a',
           peerPublicKey: data,
           info: data,
           salt: salt,
@@ -129,6 +134,6 @@ void main() {
   test('turns UNIMPLEMENTED into UnimplementedError', () async {
     api.error = PlatformException(code: 'UNIMPLEMENTED');
 
-    await expectLater(keyStore.getPublicKey('a'), throwsUnimplementedError);
+    await expectLater(hardwareKey.getPublicKey('a'), throwsUnimplementedError);
   });
 }

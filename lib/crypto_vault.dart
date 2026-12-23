@@ -37,9 +37,9 @@ export 'src/config/crypto_vault_rsa_key_options.dart'
 export 'src/api/unknown/crypto_vault_p256.dart' show CryptoVaultP256;
 export 'src/api/unknown/crypto_vault_p256_hardware_key.dart'
     show CryptoVaultP256HardwareKey;
-export 'src/api/unknown/crypto_vault_x25519.dart' show CryptoVaultX25519;
-export 'src/api/unknown/crypto_vault_x25519_android_key_store.dart'
-    show CryptoVaultX25519AndroidKeyStore;
+export 'src/api/key_agreement/crypto_vault_x25519.dart' show CryptoVaultX25519;
+export 'src/api/key_agreement/crypto_vault_x25519_hardware_key.dart'
+    show CryptoVaultX25519HardwareKey;
 export 'src/config/crypto_vault_android_hardware_level.dart'
     show CryptoVaultAndroidHardwareLevel;
 export 'src/config/crypto_vault_p256_android_key_options.dart'
@@ -48,3 +48,5 @@ export 'src/config/crypto_vault_p256_key_options.dart'
     show CryptoVaultP256KeyOptions;
 export 'src/config/crypto_vault_x25519_android_key_options.dart'
     show CryptoVaultX25519AndroidKeyOptions;
+export 'src/config/crypto_vault_x25519_key_options.dart'
+    show CryptoVaultX25519KeyOptions;

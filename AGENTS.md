@@ -113,7 +113,7 @@ The plugin provides functions. The example app shows the best practice and owns 
 - Every scheme has a software class (`CryptoVaultAes`, `CryptoVaultRsa`, ...) that runs in Dart, takes key bytes and holds every public-key-only operation. The second class takes an alias, never returns a private key, and is the default that the README and the example lead with.
 - Both classes use the same operation names and byte forms. A platform that cannot offer the second class throws `algorithmNotSupported`.
 - One key serves one purpose, so signing and agreement are separate classes (`CryptoVaultEcdsa`, `CryptoVaultP256`).
-- A platform word is correct in a name when the function exists on that platform only. `CryptoVaultX25519AndroidKeyStore` is the example: the Swift library has no X25519 key that stays between launches, so the iOS adapter throws `algorithmNotSupported` for every method.
+- A platform word is correct in a name when the function exists on that platform only.
 
 ## Pigeon
 

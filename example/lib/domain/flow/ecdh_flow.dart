@@ -54,21 +54,6 @@ class EcdhFlow {
 
   EcdhFlow._(this.recipient, this.suite, this.generateKey, this._derive);
 
-  factory EcdhFlow.x25519(EcdhRecipient recipient) {
-    final x25519 = CryptoVaultX25519();
-    return EcdhFlow._(
-      recipient,
-      EcdhSuite.x25519,
-      x25519.generateKey,
-      (privateKey, peer, info, salt) => x25519.deriveAesKey(
-        privateKey: privateKey,
-        peerPublicKey: peer,
-        info: info,
-        salt: salt,
-      ),
-    );
-  }
-
   factory EcdhFlow.p256(EcdhRecipient recipient) {
     final p256 = CryptoVaultP256();
     return EcdhFlow._(
