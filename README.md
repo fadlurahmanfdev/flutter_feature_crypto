@@ -59,7 +59,6 @@ lib/
     internal/                # implementations, never exported
     ec/                      # EC P-256 signing, encryption and key agreement
     model/                   # public models (the HPKE key pair)
-    key_manager/             # key store operations for any algorithm
     common/                  # shared public types
     core/                    # errors
     platform/                # native bridge, never exported
@@ -553,6 +552,20 @@ await hardwareKey.isKeyExist('identity');
 await hardwareKey.deleteKey('identity'); // Android only
 ```
 
+## Hardware support and key protection
+
+```dart
+final keyManager = CryptoVaultKeyManager();
+
+// StrongBox or a TEE on Android, the Secure Enclave on iOS.
+final supported = await keyManager.isHardwareKeySupported();
+
+// Android only.
+final level = await keyManager.getKeyProtectionLevel('identity');
+```
+
+`isHardwareKeySupported` can be `true` on an Android device without StrongBox. A class that takes `hardwareLevel: strongBox` still throws `strongBoxNotSupported` there. The level is what the device reports and is not a proof to a server.
+
 ## Errors
 
 `CryptoVaultException.code` is a `CryptoVaultErrorCode`:
@@ -579,7 +592,8 @@ await hardwareKey.deleteKey('identity'); // Android only
 |------|---------|
 | `CryptoVaultAes` | AES with a software key |
 | `CryptoVaultAesHardwareKey` | AES with a key store key |
-| `CryptoVaultKeyManager` | StrongBox support check |
+| `CryptoVaultKeyManager` | Secure hardware check, and the protection level of a key |
+| `CryptoVaultKeyProtectionLevel` | Where a key is kept |
 | `CryptoVaultAesKeyOptions` | Key store key options |
 | `CryptoVaultEncryptedData` | Ciphertext and IV |
 | `CryptoVaultAesMode` | GCM or CBC |

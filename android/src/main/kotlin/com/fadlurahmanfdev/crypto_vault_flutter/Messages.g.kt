@@ -192,6 +192,20 @@ class CryptoVaultFlutterError (
   val details: Any? = null
 ) : RuntimeException()
 
+enum class KeyProtectionLevelMessage(val raw: Int) {
+  SOFTWARE(0),
+  SECURE_HARDWARE(1),
+  TRUSTED_ENVIRONMENT(2),
+  STRONG_BOX(3),
+  UNKNOWN(4);
+
+  companion object {
+    fun ofRaw(raw: Int): KeyProtectionLevelMessage? {
+      return values().firstOrNull { it.raw == raw }
+    }
+  }
+}
+
 enum class HpkeSuiteMessage(val raw: Int) {
   X25519(0),
   X_WING(1);
@@ -787,70 +801,75 @@ private open class MessagesPigeonCodec : StandardMessageCodec() {
     return when (type) {
       129.toByte() -> {
         return (readValue(buffer) as Long?)?.let {
-          HpkeSuiteMessage.ofRaw(it.toInt())
+          KeyProtectionLevelMessage.ofRaw(it.toInt())
         }
       }
       130.toByte() -> {
-        return (readValue(buffer) as? List<Any?>)?.let {
-          AndroidAesKeyOptionsMessage.fromList(it)
+        return (readValue(buffer) as Long?)?.let {
+          HpkeSuiteMessage.ofRaw(it.toInt())
         }
       }
       131.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          AesKeyOptionsMessage.fromList(it)
+          AndroidAesKeyOptionsMessage.fromList(it)
         }
       }
       132.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          AndroidRsaKeyOptionsMessage.fromList(it)
+          AesKeyOptionsMessage.fromList(it)
         }
       }
       133.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          RsaKeyOptionsMessage.fromList(it)
+          AndroidRsaKeyOptionsMessage.fromList(it)
         }
       }
       134.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          AndroidEd25519KeyOptionsMessage.fromList(it)
+          RsaKeyOptionsMessage.fromList(it)
         }
       }
       135.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          Ed25519KeyOptionsMessage.fromList(it)
+          AndroidEd25519KeyOptionsMessage.fromList(it)
         }
       }
       136.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          AndroidX25519KeyOptionsMessage.fromList(it)
+          Ed25519KeyOptionsMessage.fromList(it)
         }
       }
       137.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          X25519KeyOptionsMessage.fromList(it)
+          AndroidX25519KeyOptionsMessage.fromList(it)
         }
       }
       138.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          AndroidEcdhKeyOptionsMessage.fromList(it)
+          X25519KeyOptionsMessage.fromList(it)
         }
       }
       139.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          EcdhKeyOptionsMessage.fromList(it)
+          AndroidEcdhKeyOptionsMessage.fromList(it)
         }
       }
       140.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          HpkeKeyMessage.fromList(it)
+          EcdhKeyOptionsMessage.fromList(it)
         }
       }
       141.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          AndroidEcdsaKeyOptionsMessage.fromList(it)
+          HpkeKeyMessage.fromList(it)
         }
       }
       142.toByte() -> {
+        return (readValue(buffer) as? List<Any?>)?.let {
+          AndroidEcdsaKeyOptionsMessage.fromList(it)
+        }
+      }
+      143.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
           EcdsaKeyOptionsMessage.fromList(it)
         }
@@ -860,60 +879,64 @@ private open class MessagesPigeonCodec : StandardMessageCodec() {
   }
   override fun writeValue(stream: ByteArrayOutputStream, value: Any?)   {
     when (value) {
-      is HpkeSuiteMessage -> {
+      is KeyProtectionLevelMessage -> {
         stream.write(129)
         writeValue(stream, value.raw.toLong())
       }
-      is AndroidAesKeyOptionsMessage -> {
+      is HpkeSuiteMessage -> {
         stream.write(130)
-        writeValue(stream, value.toList())
+        writeValue(stream, value.raw.toLong())
       }
-      is AesKeyOptionsMessage -> {
+      is AndroidAesKeyOptionsMessage -> {
         stream.write(131)
         writeValue(stream, value.toList())
       }
-      is AndroidRsaKeyOptionsMessage -> {
+      is AesKeyOptionsMessage -> {
         stream.write(132)
         writeValue(stream, value.toList())
       }
-      is RsaKeyOptionsMessage -> {
+      is AndroidRsaKeyOptionsMessage -> {
         stream.write(133)
         writeValue(stream, value.toList())
       }
-      is AndroidEd25519KeyOptionsMessage -> {
+      is RsaKeyOptionsMessage -> {
         stream.write(134)
         writeValue(stream, value.toList())
       }
-      is Ed25519KeyOptionsMessage -> {
+      is AndroidEd25519KeyOptionsMessage -> {
         stream.write(135)
         writeValue(stream, value.toList())
       }
-      is AndroidX25519KeyOptionsMessage -> {
+      is Ed25519KeyOptionsMessage -> {
         stream.write(136)
         writeValue(stream, value.toList())
       }
-      is X25519KeyOptionsMessage -> {
+      is AndroidX25519KeyOptionsMessage -> {
         stream.write(137)
         writeValue(stream, value.toList())
       }
-      is AndroidEcdhKeyOptionsMessage -> {
+      is X25519KeyOptionsMessage -> {
         stream.write(138)
         writeValue(stream, value.toList())
       }
-      is EcdhKeyOptionsMessage -> {
+      is AndroidEcdhKeyOptionsMessage -> {
         stream.write(139)
         writeValue(stream, value.toList())
       }
-      is HpkeKeyMessage -> {
+      is EcdhKeyOptionsMessage -> {
         stream.write(140)
         writeValue(stream, value.toList())
       }
-      is AndroidEcdsaKeyOptionsMessage -> {
+      is HpkeKeyMessage -> {
         stream.write(141)
         writeValue(stream, value.toList())
       }
-      is EcdsaKeyOptionsMessage -> {
+      is AndroidEcdsaKeyOptionsMessage -> {
         stream.write(142)
+        writeValue(stream, value.toList())
+      }
+      is EcdsaKeyOptionsMessage -> {
+        stream.write(143)
         writeValue(stream, value.toList())
       }
       else -> super.writeValue(stream, value)
@@ -999,7 +1022,8 @@ interface AesHardwareKeyHostApi {
 }
 /** Generated interface from Pigeon that represents a handler of messages from Flutter. */
 interface KeyManagerHostApi {
-  fun isStrongBoxSupported(): Boolean
+  fun isHardwareKeySupported(): Boolean
+  fun getKeyProtectionLevel(identifier: String): KeyProtectionLevelMessage
 
   companion object {
     /** The codec used by KeyManagerHostApi. */
@@ -1012,11 +1036,28 @@ interface KeyManagerHostApi {
       val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
       val taskQueue = binaryMessenger.makeBackgroundTaskQueue()
       run {
-        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.crypto_vault.KeyManagerHostApi.isStrongBoxSupported$separatedMessageChannelSuffix", codec, taskQueue)
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.crypto_vault.KeyManagerHostApi.isHardwareKeySupported$separatedMessageChannelSuffix", codec, taskQueue)
         if (api != null) {
           channel.setMessageHandler { _, reply ->
             val wrapped: List<Any?> = try {
-              listOf(api.isStrongBoxSupported())
+              listOf(api.isHardwareKeySupported())
+            } catch (exception: Throwable) {
+              MessagesPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.crypto_vault.KeyManagerHostApi.getKeyProtectionLevel$separatedMessageChannelSuffix", codec, taskQueue)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val identifierArg = args[0] as String
+            val wrapped: List<Any?> = try {
+              listOf(api.getKeyProtectionLevel(identifierArg))
             } catch (exception: Throwable) {
               MessagesPigeonUtils.wrapError(exception)
             }

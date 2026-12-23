@@ -97,6 +97,14 @@ int _deepHash(Object? value) {
 }
 
 
+enum KeyProtectionLevelMessage {
+  software,
+  secureHardware,
+  trustedEnvironment,
+  strongBox,
+  unknown,
+}
+
 enum HpkeSuiteMessage {
   x25519,
   xWing,
@@ -777,47 +785,50 @@ class _PigeonCodec extends StandardMessageCodec {
     if (value is int) {
       buffer.putUint8(4);
       buffer.putInt64(value);
-    }    else if (value is HpkeSuiteMessage) {
+    }    else if (value is KeyProtectionLevelMessage) {
       buffer.putUint8(129);
       writeValue(buffer, value.index);
-    }    else if (value is AndroidAesKeyOptionsMessage) {
+    }    else if (value is HpkeSuiteMessage) {
       buffer.putUint8(130);
-      writeValue(buffer, value.encode());
-    }    else if (value is AesKeyOptionsMessage) {
+      writeValue(buffer, value.index);
+    }    else if (value is AndroidAesKeyOptionsMessage) {
       buffer.putUint8(131);
       writeValue(buffer, value.encode());
-    }    else if (value is AndroidRsaKeyOptionsMessage) {
+    }    else if (value is AesKeyOptionsMessage) {
       buffer.putUint8(132);
       writeValue(buffer, value.encode());
-    }    else if (value is RsaKeyOptionsMessage) {
+    }    else if (value is AndroidRsaKeyOptionsMessage) {
       buffer.putUint8(133);
       writeValue(buffer, value.encode());
-    }    else if (value is AndroidEd25519KeyOptionsMessage) {
+    }    else if (value is RsaKeyOptionsMessage) {
       buffer.putUint8(134);
       writeValue(buffer, value.encode());
-    }    else if (value is Ed25519KeyOptionsMessage) {
+    }    else if (value is AndroidEd25519KeyOptionsMessage) {
       buffer.putUint8(135);
       writeValue(buffer, value.encode());
-    }    else if (value is AndroidX25519KeyOptionsMessage) {
+    }    else if (value is Ed25519KeyOptionsMessage) {
       buffer.putUint8(136);
       writeValue(buffer, value.encode());
-    }    else if (value is X25519KeyOptionsMessage) {
+    }    else if (value is AndroidX25519KeyOptionsMessage) {
       buffer.putUint8(137);
       writeValue(buffer, value.encode());
-    }    else if (value is AndroidEcdhKeyOptionsMessage) {
+    }    else if (value is X25519KeyOptionsMessage) {
       buffer.putUint8(138);
       writeValue(buffer, value.encode());
-    }    else if (value is EcdhKeyOptionsMessage) {
+    }    else if (value is AndroidEcdhKeyOptionsMessage) {
       buffer.putUint8(139);
       writeValue(buffer, value.encode());
-    }    else if (value is HpkeKeyMessage) {
+    }    else if (value is EcdhKeyOptionsMessage) {
       buffer.putUint8(140);
       writeValue(buffer, value.encode());
-    }    else if (value is AndroidEcdsaKeyOptionsMessage) {
+    }    else if (value is HpkeKeyMessage) {
       buffer.putUint8(141);
       writeValue(buffer, value.encode());
-    }    else if (value is EcdsaKeyOptionsMessage) {
+    }    else if (value is AndroidEcdsaKeyOptionsMessage) {
       buffer.putUint8(142);
+      writeValue(buffer, value.encode());
+    }    else if (value is EcdsaKeyOptionsMessage) {
+      buffer.putUint8(143);
       writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
@@ -829,32 +840,35 @@ class _PigeonCodec extends StandardMessageCodec {
     switch (type) {
       case 129:
         final value = readValue(buffer) as int?;
-        return value == null ? null : HpkeSuiteMessage.values[value];
+        return value == null ? null : KeyProtectionLevelMessage.values[value];
       case 130:
-        return AndroidAesKeyOptionsMessage.decode(readValue(buffer)!);
+        final value = readValue(buffer) as int?;
+        return value == null ? null : HpkeSuiteMessage.values[value];
       case 131:
-        return AesKeyOptionsMessage.decode(readValue(buffer)!);
+        return AndroidAesKeyOptionsMessage.decode(readValue(buffer)!);
       case 132:
-        return AndroidRsaKeyOptionsMessage.decode(readValue(buffer)!);
+        return AesKeyOptionsMessage.decode(readValue(buffer)!);
       case 133:
-        return RsaKeyOptionsMessage.decode(readValue(buffer)!);
+        return AndroidRsaKeyOptionsMessage.decode(readValue(buffer)!);
       case 134:
-        return AndroidEd25519KeyOptionsMessage.decode(readValue(buffer)!);
+        return RsaKeyOptionsMessage.decode(readValue(buffer)!);
       case 135:
-        return Ed25519KeyOptionsMessage.decode(readValue(buffer)!);
+        return AndroidEd25519KeyOptionsMessage.decode(readValue(buffer)!);
       case 136:
-        return AndroidX25519KeyOptionsMessage.decode(readValue(buffer)!);
+        return Ed25519KeyOptionsMessage.decode(readValue(buffer)!);
       case 137:
-        return X25519KeyOptionsMessage.decode(readValue(buffer)!);
+        return AndroidX25519KeyOptionsMessage.decode(readValue(buffer)!);
       case 138:
-        return AndroidEcdhKeyOptionsMessage.decode(readValue(buffer)!);
+        return X25519KeyOptionsMessage.decode(readValue(buffer)!);
       case 139:
-        return EcdhKeyOptionsMessage.decode(readValue(buffer)!);
+        return AndroidEcdhKeyOptionsMessage.decode(readValue(buffer)!);
       case 140:
-        return HpkeKeyMessage.decode(readValue(buffer)!);
+        return EcdhKeyOptionsMessage.decode(readValue(buffer)!);
       case 141:
-        return AndroidEcdsaKeyOptionsMessage.decode(readValue(buffer)!);
+        return HpkeKeyMessage.decode(readValue(buffer)!);
       case 142:
+        return AndroidEcdsaKeyOptionsMessage.decode(readValue(buffer)!);
+      case 143:
         return EcdsaKeyOptionsMessage.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
@@ -945,8 +959,8 @@ class KeyManagerHostApi {
 
   final String pigeonVar_messageChannelSuffix;
 
-  Future<bool> isStrongBoxSupported() async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.KeyManagerHostApi.isStrongBoxSupported$pigeonVar_messageChannelSuffix';
+  Future<bool> isHardwareKeySupported() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.KeyManagerHostApi.isHardwareKeySupported$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -962,6 +976,25 @@ class KeyManagerHostApi {
     )
     ;
     return pigeonVar_replyValue! as bool;
+  }
+
+  Future<KeyProtectionLevelMessage> getKeyProtectionLevel(String identifier) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.KeyManagerHostApi.getKeyProtectionLevel$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[identifier]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as KeyProtectionLevelMessage;
   }
 }
 

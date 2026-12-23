@@ -1,3 +1,4 @@
+import CryptoVault
 import Flutter
 
 public class CryptoVaultPlugin: NSObject, FlutterPlugin {
@@ -31,7 +32,11 @@ private func unimplemented(_ method: String) -> CryptoVaultPigeonError {
 }
 
 private class KeyManagerHostApiImpl: KeyManagerHostApi {
-  func isStrongBoxSupported() throws -> Bool {
-    throw unimplemented("isStrongBoxSupported")
+  func isHardwareKeySupported() throws -> Bool {
+    CryptoVaultSEKeyManager().isSecureEnclaveAvailable()
+  }
+
+  func getKeyProtectionLevel(identifier: String) throws -> KeyProtectionLevelMessage {
+    throw pigeonFail("ALGORITHM_NOT_SUPPORTED", "getKeyProtectionLevel is Android only")
   }
 }
