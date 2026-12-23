@@ -278,12 +278,12 @@ The one place where an adapter chains library blocks is iOS AES key custody, in 
 | Dart code | Kotlin | Swift |
 |---|---|---|
 | `invalidKey` | `INVALID_KEY`, `INVALID_KEY_SIZE`, `KEY_TYPE_MISMATCH` | `invalidKey` |
-| `invalidArgument` | `INVALID_ARGUMENT`, `INVALID_KEY_ALIAS` | `invalidConfiguration`, `messageTooLarge` |
+| `invalidArgument` | `INVALID_ARGUMENT`, `INVALID_KEY_ALIAS` | `invalidConfiguration` |
 | `integrityCheckFailed` | `INTEGRITY_CHECK_FAILED` | `decryptionFailed`, `verificationFailed` |
 | `keyAlreadyExists` | `KEY_ALREADY_EXISTS` | `keyAlreadyExists` |
 | `keyNotFound` | `KEY_NOT_FOUND` | `keyUnavailable` (see note) |
 | `keyPermanentlyInvalidated` | `KEY_PERMANENTLY_INVALIDATED` | none |
-| `userNotAuthenticated` | `USER_NOT_AUTHENTICATED` | `userAuthenticationFailed` |
+| `userNotAuthenticated` | `USER_NOT_AUTHENTICATED` | `userAuthenticationFailed`, `keyLocked` |
 | `algorithmNotSupported` | `ALGORITHM_NOT_SUPPORTED`, `STRONG_BOX_NOT_SUPPORTED` | `hardwareUnavailable` |
 | `unknown` | `UNKNOWN` | `signingFailed`, `wrappingFailed`, `encryptionFailed`, `keyAgreementFailed`, `storageFailed` |
 
@@ -338,7 +338,8 @@ Each one blocks the phase named in the last column. The recommendation is mine a
 | D25 | Decided on 2026-12-23. `CryptoVaultP256` and `CryptoVaultP256HardwareKey` are renamed `CryptoVaultEcdh` and `CryptoVaultEcdhHardwareKey`. iOS uses `CryptoVaultECDH`, `CryptoVaultECIES.publicKey` and `CryptoVaultSEKeyManager`. Swift takes and returns the 65-byte point, so Dart sends the peer key in both forms and writes the returned point as X.509. Swift cannot delete a Secure Enclave key, so `deleteKey` reports `UNIMPLEMENTED` on iOS. Also: `CryptoVaultHPKE` now takes private key bytes, so the key registry of D22 is gone. | Ask Swift for a delete. | Done |
 | D26 | Decided on 2026-12-23. `CryptoVaultX25519AndroidKeyStore` is renamed `CryptoVaultX25519HardwareKey` and works on iOS: the adapter chains `CryptoVaultX25519`, `CryptoVaultECIES` and `CryptoVaultKeychainManager`. Swift cannot read the public key from an X25519 private key, so `getPublicKey` reports `UNIMPLEMENTED` on iOS. Android cannot promise hardware for this key. | Ask Swift for a public key function. | Done |
 | D27 | Decided on 2026-12-23. `CryptoVaultEc` and `CryptoVaultEcKeyStore` are replaced by `CryptoVaultEcdsa` and `CryptoVaultEcdsaHardwareKey`. Forms follow D4: raw 64-byte signatures and X.509 public keys. Swift returns DER signatures and 65-byte points, so Dart converts both. `deleteKey` reports `UNIMPLEMENTED` on iOS. | Ask Swift for a delete. | Done |
-| D28 | Decided on 2026-12-23. `CryptoVaultKeyManager` has `isHardwareKeySupported()` (Android: StrongBox or TEE, one `||` in the adapter; iOS: Secure Enclave) and `getKeyProtectionLevel(identifier)`, Android only for now, so iOS throws `algorithmNotSupported`. Kotlin still cannot require the TEE when it makes a key, so D12 stays open. | Ask Swift for a level query if iOS needs one. | Done |
+| D28 | Decided on 2026-12-23. `CryptoVaultKeyManager` has `isHardwareKeySupported()` (Android: the Kotlin function of the same name; iOS: Secure Enclave) and `getKeyProtectionLevel(identifier)`, Android only for now, so iOS throws `algorithmNotSupported`. Kotlin still cannot require the TEE when it makes a key, so D12 stays open. | Ask Swift for a level query if iOS needs one. | Done |
+| D29 | Open, found on 2026-12-23 in Swift `cedc26d`. `CryptoVaultKeychainManager` now saves under the service `com.fadlurahmanfdev.cryptovault`, so iOS keys saved by an older build are not found (`keyNotFound`). `messageTooLarge` is gone and `keyLocked` is new (mapped to `userNotAuthenticated`). Swift can now delete a Secure Enclave key, so ECDH and ECDSA `deleteKey` can be implemented on iOS. | Make new keys. Implement the delete. | none |
 
 ## 7. Phases
 

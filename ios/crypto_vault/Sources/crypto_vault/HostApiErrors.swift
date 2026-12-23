@@ -15,6 +15,16 @@ func checkAlias(_ alias: String) throws {
   }
 }
 
+/// Opens a stored key with the enclave key `tag`. Saved bytes that can no longer
+/// be opened mean the key is lost.
+func openStoredKey(_ encrypted: Data, tag: String) throws -> Data {
+  do {
+    return try CryptoVaultECIES().decrypt(encrypted, tag: tag)
+  } catch CryptoVaultError.keyUnavailable, CryptoVaultError.decryptionFailed {
+    throw pigeonFail("KEY_PERMANENTLY_INVALIDATED", "The stored key can no longer be opened")
+  }
+}
+
 /// Sends the library's error to Dart under the plugin code of the table in
 /// section 5 of `doc/grand_design.md`. `subject` names the scheme in the message
 /// ("AES", "Ed25519"). Failures on untrusted input carry no detail, as in the
@@ -37,8 +47,6 @@ func pigeonError(_ error: Error, subject: String) -> CryptoVaultPigeonError {
     return pigeonFail("INTEGRITY_CHECK_FAILED", "Failed to decrypt with \(subject)")
   case .invalidConfiguration:
     return pigeonFail("INVALID_ARGUMENT", "The alias is empty or longer than 128 bytes")
-  case .messageTooLarge:
-    return pigeonFail("INVALID_ARGUMENT", "The message is too large")
   case .keyAlreadyExists:
     return pigeonFail(
       "KEY_ALREADY_EXISTS", "A key already exists for this alias. Delete it first to replace it.")
@@ -46,6 +54,8 @@ func pigeonError(_ error: Error, subject: String) -> CryptoVaultPigeonError {
     return pigeonFail("KEY_NOT_FOUND", "No key is available for this alias")
   case .userAuthenticationFailed:
     return pigeonFail("USER_NOT_AUTHENTICATED", "The user did not authenticate")
+  case .keyLocked:
+    return pigeonFail("USER_NOT_AUTHENTICATED", "The device is locked. Unlock it and try again")
   case .hardwareUnavailable:
     return pigeonFail(
       "ALGORITHM_NOT_SUPPORTED",

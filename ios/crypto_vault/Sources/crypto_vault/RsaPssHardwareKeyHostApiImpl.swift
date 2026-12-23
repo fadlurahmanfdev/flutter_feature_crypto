@@ -53,6 +53,6 @@ final class RsaPssHardwareKeyHostApiImpl: RsaPssHardwareKeyHostApi {
     guard let encrypted = try CryptoVaultKeychainManager().load(account: identifier) else {
       throw pigeonFail("KEY_NOT_FOUND", "No key is stored under identifier \"\(identifier)\"")
     }
-    return try CryptoVaultECIES().decrypt(encrypted, tag: identifier)
+    return try openStoredKey(encrypted, tag: identifier)
   }
 }

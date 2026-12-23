@@ -8,9 +8,8 @@ internal class KeyManagerHostApiImpl(
     private val context: Context,
     private val keyManager: CryptoVaultKeyStoreManager = CryptoVaultKeyStoreManager.create(),
 ) : KeyManagerHostApi {
-    /** StrongBox is asked first, because the TEE check makes and deletes a probe key. */
     override fun isHardwareKeySupported(): Boolean =
-        forwardErrors { keyManager.isStrongBoxSupported(context) || keyManager.isTeeSupported() }
+        forwardErrors { keyManager.isHardwareKeySupported(context) }
 
     override fun getKeyProtectionLevel(identifier: String): KeyProtectionLevelMessage = forwardErrors {
         when (keyManager.getKeyProtectionLevel(identifier)) {

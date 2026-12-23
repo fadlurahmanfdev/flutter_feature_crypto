@@ -39,7 +39,7 @@ final class Ed25519HardwareKeyHostApiImpl: Ed25519HardwareKeyHostApi {
       guard let encrypted = try CryptoVaultKeychainManager().load(account: identifier) else {
         throw pigeonFail("KEY_NOT_FOUND", "No key is stored under identifier \"\(identifier)\"")
       }
-      let privateKey = try CryptoVaultECIES().decrypt(encrypted, tag: identifier)
+      let privateKey = try openStoredKey(encrypted, tag: identifier)
       return FlutterStandardTypedData(
         bytes: try CryptoVaultEd25519().sign(data.data, privateKey: privateKey))
     } catch {
