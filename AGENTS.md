@@ -141,7 +141,7 @@ An adapter must not:
 - retry, cache keys, or keep state between calls
 - turn a thrown error into `null`, `false` or an empty value
 
-One adapter chains Swift library parts: `AesHardwareKeyHostApiImpl.swift` runs `AESGCMCipher.generateKey`, `WrappingKey.wrap`, `KeychainDataStore.save` and the matching unwrap in one file (D3). It uses library types only, never raw Security calls, and saves the wrapped bytes with no version or header. No other adapter chains library parts.
+One adapter chains Swift library parts: `AesHardwareKeyHostApiImpl.swift` runs `AESGCMCipher.generateKey`, `WrappingKey.wrap`, `KeychainManager.save` and the matching unwrap in one file (D3). It uses library types only, never raw Security calls, and saves the wrapped bytes with no version or header. No other adapter chains library parts.
 
 One adapter keeps state between calls: `HpkeHostApiImpl.swift` holds the live `HPKEKeyPair` objects by id (D22), because the Swift library gives no stored form for the private key. `decrypt` removes the pair before it opens. No other adapter keeps state.
 

@@ -11,7 +11,7 @@ final class AesHardwareKeyHostApiImpl: AesHardwareKeyHostApi {
   /// 1. `CryptoVaultECIES.generateSecureEnclaveKey` makes a P-256 key in the Secure Enclave.
   /// 2. `CryptoVaultAES.generateKey` makes the AES key in software.
   /// 3. `CryptoVaultECIES.encrypt` encrypts the AES key with the P-256 key.
-  /// 4. `CryptoVaultKeychainDataStore.save` keeps the encrypted bytes.
+  /// 4. `CryptoVaultKeychainManager.save` keeps the encrypted bytes.
   func generateKey(identifier: String, options: AesKeyOptionsMessage) throws {
     try checkAlias(identifier)
     do {
@@ -19,7 +19,7 @@ final class AesHardwareKeyHostApiImpl: AesHardwareKeyHostApi {
       _ = try ecies.generateSecureEnclaveKey(tag: identifier)
       let key = CryptoVaultAES.generateKey()
       let encrypted = try ecies.encrypt(key.withUnsafeBytes { Data($0) }, tag: identifier)
-      try CryptoVaultKeychainDataStore().save(encrypted, account: identifier)
+      try CryptoVaultKeychainManager().save(encrypted, account: identifier)
     } catch {
       throw pigeonError(error, subject: "AES")
     }
@@ -55,10 +55,10 @@ final class AesHardwareKeyHostApiImpl: AesHardwareKeyHostApi {
     }
   }
 
-  /// 1. `CryptoVaultKeychainDataStore.load` reads the encrypted AES key.
+  /// 1. `CryptoVaultKeychainManager.load` reads the encrypted AES key.
   /// 2. `CryptoVaultECIES.decrypt` opens it with the P-256 key in the enclave.
   private func loadKey(_ identifier: String) throws -> SymmetricKey {
-    guard let encrypted = try CryptoVaultKeychainDataStore().load(account: identifier) else {
+    guard let encrypted = try CryptoVaultKeychainManager().load(account: identifier) else {
       throw pigeonFail("KEY_NOT_FOUND", "No key is stored under identifier \"\(identifier)\"")
     }
     return SymmetricKey(data: try CryptoVaultECIES().decrypt(encrypted, tag: identifier))
