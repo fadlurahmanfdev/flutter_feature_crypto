@@ -112,7 +112,7 @@ The plugin provides functions. The example app shows the best practice and owns 
 - A key kept by the platform for RSA (`...RsaKeyStore`) may be wrapped by a software key and must report its protection level. D13 may rename it.
 - Every scheme has a software class (`CryptoVaultAes`, `CryptoVaultRsa`, ...) that runs in Dart, takes key bytes and holds every public-key-only operation. The second class takes an alias, never returns a private key, and is the default that the README and the example lead with.
 - Both classes use the same operation names and byte forms. A platform that cannot offer the second class throws `algorithmNotSupported`.
-- One key serves one purpose, so signing and agreement are separate classes (`CryptoVaultEcdsa`, `CryptoVaultP256`).
+- One key serves one purpose, so signing and agreement are separate classes (`CryptoVaultEcdsa`, `CryptoVaultEcdh`).
 - A platform word is correct in a name when the function exists on that platform only.
 
 ## Pigeon

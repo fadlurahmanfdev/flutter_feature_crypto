@@ -4,7 +4,7 @@ import 'package:pointycastle/asn1.dart';
 import 'package:pointycastle/export.dart';
 
 /// DER encoding of P-256 keys (X.509 for public keys, PKCS#8 for private keys)
-/// and of ECDSA signatures.
+/// and of ECDSA signatures (`r | s`).
 ///
 /// The decoders throw when the bytes are not such a value.
 class CryptoVaultEcKeyCodec {
@@ -90,20 +90,41 @@ class CryptoVaultEcKeyCodec {
     return ECPrivateKey(d, domain);
   }
 
-  static Uint8List encodeSignature(ECSignature signature) {
-    return ASN1Sequence(elements: [
-      ASN1Integer(signature.r),
-      ASN1Integer(signature.s),
-    ]).encode();
+  /// `r | s`, 64 bytes, each number padded to 32 bytes.
+  static Uint8List encodeSignature(ECSignature signature) => Uint8List.fromList(
+        [...toFixedBytes(signature.r), ...toFixedBytes(signature.s)],
+      );
+
+  /// Returns `null` unless [raw] is 64 bytes with `r` and `s` in range.
+  static ECSignature? decodeSignature(Uint8List raw) {
+    if (raw.length != 2 * coordinateLength) return null;
+    final r = toBigInt(raw.sublist(0, coordinateLength));
+    final s = toBigInt(raw.sublist(coordinateLength));
+    for (final value in [r, s]) {
+      if (value <= BigInt.zero || value >= domain.n) return null;
+    }
+    return ECSignature(r, s);
   }
 
-  static ECSignature decodeSignature(Uint8List der) {
-    final values = _sequence(der);
-    return ECSignature(
-      (values[0] as ASN1Integer).integer!,
-      (values[1] as ASN1Integer).integer!,
+  /// Writes a DER signature, as iOS makes it, as `r | s`. Raw input is
+  /// returned unchanged.
+  static Uint8List toRawSignature(Uint8List signature) {
+    if (signature.length == 2 * coordinateLength) return signature;
+    final values = _sequence(signature);
+    return encodeSignature(
+      ECSignature(
+        (values[0] as ASN1Integer).integer!,
+        (values[1] as ASN1Integer).integer!,
+      ),
     );
   }
+
+  /// Writes the 65-byte point, as iOS returns it, as X.509. Any other input is
+  /// returned unchanged.
+  static Uint8List toSubjectPublicKeyInfo(Uint8List publicKey) =>
+      publicKey.length == _pointLength
+          ? Uint8List.fromList([..._spkiHeader, ...publicKey])
+          : publicKey;
 
   static BigInt toBigInt(List<int> bytes) => bytes.fold(
         BigInt.zero,

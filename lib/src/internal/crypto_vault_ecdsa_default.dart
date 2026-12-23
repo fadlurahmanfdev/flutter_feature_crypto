@@ -4,12 +4,11 @@ import 'dart:typed_data';
 import 'package:crypto_vault/src/common/crypto_vault_key_pair.dart';
 import 'package:crypto_vault/src/core/crypto_vault_error_code.dart';
 import 'package:crypto_vault/src/core/crypto_vault_exception.dart';
-import 'package:crypto_vault/src/api/unknown/crypto_vault_ec.dart';
-import 'package:crypto_vault/src/api/unknown/crypto_vault_ec_key_codec.dart';
-import 'package:flutter/foundation.dart' show listEquals;
+import 'package:crypto_vault/src/api/signing/crypto_vault_ecdsa.dart';
+import 'package:crypto_vault/src/internal/crypto_vault_ec_key_codec.dart';
 import 'package:pointycastle/export.dart';
 
-class CryptoVaultEcDefault implements CryptoVaultEc {
+class CryptoVaultEcdsaDefault implements CryptoVaultEcdsa {
   @override
   Future<CryptoVaultKeyPair> generateKey() async {
     return _run('generate a key pair', () {
@@ -51,19 +50,8 @@ class CryptoVaultEcDefault implements CryptoVaultEc {
     required Uint8List signature,
   }) async {
     final key = _publicKey(publicKey);
-    final ECSignature decoded;
-    try {
-      decoded = CryptoVaultEcKeyCodec.decodeSignature(signature);
-      // Only the exact DER encoding is accepted, as on Android.
-      if (!listEquals(
-        CryptoVaultEcKeyCodec.encodeSignature(decoded),
-        signature,
-      )) {
-        return false;
-      }
-    } catch (_) {
-      return false;
-    }
+    final decoded = CryptoVaultEcKeyCodec.decodeSignature(signature);
+    if (decoded == null) return false;
     return _run('verify', () {
       final signer = _signer()..init(false, PublicKeyParameter(key));
       return signer.verifySignature(data, decoded);
@@ -100,7 +88,7 @@ class CryptoVaultEcDefault implements CryptoVaultEc {
     } catch (error, stackTrace) {
       throw CryptoVaultException(
         code: CryptoVaultErrorCode.unknown,
-        message: 'Failed to $action with EC: $error',
+        message: 'Failed to $action with ECDSA: $error',
         trace: stackTrace.toString(),
       );
     }

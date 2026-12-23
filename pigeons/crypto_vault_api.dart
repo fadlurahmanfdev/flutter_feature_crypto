@@ -169,8 +169,8 @@ abstract class X25519HardwareKeyHostApi {
 /// The Dart class maps `hardwareLevel` to `strongBoxBacked`. `trustedEnvironment`
 /// never reaches native code, because Kotlin cannot enforce it yet (D12). iOS
 /// has no setting that the app can set, so there is no iOS message.
-class AndroidP256KeyOptionsMessage {
-  AndroidP256KeyOptionsMessage({
+class AndroidEcdhKeyOptionsMessage {
+  AndroidEcdhKeyOptionsMessage({
     required this.strongBoxBacked,
     this.unlockedDeviceRequired,
     this.userAuthenticationValiditySeconds,
@@ -181,16 +181,16 @@ class AndroidP256KeyOptionsMessage {
   int? userAuthenticationValiditySeconds;
 }
 
-class P256KeyOptionsMessage {
-  P256KeyOptionsMessage({required this.android});
+class EcdhKeyOptionsMessage {
+  EcdhKeyOptionsMessage({required this.android});
 
-  AndroidP256KeyOptionsMessage android;
+  AndroidEcdhKeyOptionsMessage android;
 }
 
 @HostApi()
-abstract class P256HardwareKeyHostApi {
+abstract class EcdhHardwareKeyHostApi {
   @TaskQueue(type: TaskQueueType.serialBackgroundThread)
-  Uint8List generateKey(String alias, P256KeyOptionsMessage options);
+  Uint8List generateKey(String alias, EcdhKeyOptionsMessage options);
 
   @TaskQueue(type: TaskQueueType.serialBackgroundThread)
   Uint8List getPublicKey(String alias);
@@ -199,6 +199,7 @@ abstract class P256HardwareKeyHostApi {
   Uint8List deriveAesKey(
     String alias,
     Uint8List peerPublicKey,
+    Uint8List peerPoint,
     Uint8List info,
     Uint8List salt,
   );
@@ -257,27 +258,40 @@ abstract class HpkeHostApi {
   void releaseKey(HpkeKeyMessage key);
 }
 
+/// The Dart class maps `hardwareLevel` to `strongBoxBacked`. iOS has no setting
+/// that the app can set, so there is no iOS message.
+class AndroidEcdsaKeyOptionsMessage {
+  AndroidEcdsaKeyOptionsMessage({
+    required this.strongBoxBacked,
+    this.unlockedDeviceRequired,
+    this.userAuthenticationValiditySeconds,
+  });
+
+  bool strongBoxBacked;
+  bool? unlockedDeviceRequired;
+  int? userAuthenticationValiditySeconds;
+}
+
+class EcdsaKeyOptionsMessage {
+  EcdsaKeyOptionsMessage({required this.android});
+
+  AndroidEcdsaKeyOptionsMessage android;
+}
+
 @HostApi()
-abstract class EcKeyStoreHostApi {
+abstract class EcdsaHardwareKeyHostApi {
   @TaskQueue(type: TaskQueueType.serialBackgroundThread)
-  Uint8List generateKey(
-    String alias,
-    bool strongBoxBacked,
-    int? userAuthenticationValiditySeconds,
-  );
+  Uint8List generateKey(String identifier, EcdsaKeyOptionsMessage options);
 
   @TaskQueue(type: TaskQueueType.serialBackgroundThread)
-  Uint8List getPublicKey(String alias);
+  Uint8List getPublicKey(String identifier);
 
   @TaskQueue(type: TaskQueueType.serialBackgroundThread)
-  Uint8List sign(String alias, Uint8List data);
+  Uint8List sign(String identifier, Uint8List data);
 
   @TaskQueue(type: TaskQueueType.serialBackgroundThread)
-  bool verify(String alias, Uint8List data, Uint8List signature);
+  bool isKeyExist(String identifier);
 
   @TaskQueue(type: TaskQueueType.serialBackgroundThread)
-  bool isKeyExist(String alias);
-
-  @TaskQueue(type: TaskQueueType.serialBackgroundThread)
-  void deleteKey(String alias);
+  void deleteKey(String identifier);
 }

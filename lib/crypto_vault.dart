@@ -10,9 +10,13 @@ export 'src/config/crypto_vault_aes_key_options.dart'
 export 'src/common/crypto_vault_key_pair.dart';
 export 'src/core/crypto_vault_error_code.dart';
 export 'src/core/crypto_vault_exception.dart';
-export 'src/api/unknown/crypto_vault_ec.dart';
-export 'src/api/unknown/crypto_vault_ec_key_options.dart';
-export 'src/api/unknown/crypto_vault_ec_key_store.dart';
+export 'src/api/signing/crypto_vault_ecdsa.dart' show CryptoVaultEcdsa;
+export 'src/api/signing/crypto_vault_ecdsa_hardware_key.dart'
+    show CryptoVaultEcdsaHardwareKey;
+export 'src/config/crypto_vault_ecdsa_android_key_options.dart'
+    show CryptoVaultEcdsaAndroidKeyOptions;
+export 'src/config/crypto_vault_ecdsa_key_options.dart'
+    show CryptoVaultEcdsaKeyOptions;
 export 'src/api/signing/crypto_vault_ed25519.dart' show CryptoVaultEd25519;
 export 'src/api/signing/crypto_vault_ed25519_hardware_key.dart'
     show CryptoVaultEd25519HardwareKey;
@@ -34,18 +38,18 @@ export 'src/config/crypto_vault_rsa_android_key_options.dart'
     show CryptoVaultRsaAndroidKeyOptions;
 export 'src/config/crypto_vault_rsa_key_options.dart'
     show CryptoVaultRsaKeyOptions;
-export 'src/api/unknown/crypto_vault_p256.dart' show CryptoVaultP256;
-export 'src/api/unknown/crypto_vault_p256_hardware_key.dart'
-    show CryptoVaultP256HardwareKey;
+export 'src/api/key_agreement/crypto_vault_ecdh.dart' show CryptoVaultEcdh;
+export 'src/api/key_agreement/crypto_vault_ecdh_hardware_key.dart'
+    show CryptoVaultEcdhHardwareKey;
 export 'src/api/key_agreement/crypto_vault_x25519.dart' show CryptoVaultX25519;
 export 'src/api/key_agreement/crypto_vault_x25519_hardware_key.dart'
     show CryptoVaultX25519HardwareKey;
 export 'src/config/crypto_vault_android_hardware_level.dart'
     show CryptoVaultAndroidHardwareLevel;
-export 'src/config/crypto_vault_p256_android_key_options.dart'
-    show CryptoVaultP256AndroidKeyOptions;
-export 'src/config/crypto_vault_p256_key_options.dart'
-    show CryptoVaultP256KeyOptions;
+export 'src/config/crypto_vault_ecdh_android_key_options.dart'
+    show CryptoVaultEcdhAndroidKeyOptions;
+export 'src/config/crypto_vault_ecdh_key_options.dart'
+    show CryptoVaultEcdhKeyOptions;
 export 'src/config/crypto_vault_x25519_android_key_options.dart'
     show CryptoVaultX25519AndroidKeyOptions;
 export 'src/config/crypto_vault_x25519_key_options.dart'

@@ -4,162 +4,96 @@ import 'dart:typed_data';
 import 'package:crypto_vault/crypto_vault.dart';
 import 'package:example/data/dto/model/example_log.dart';
 import 'package:example/domain/contract/ecdh_contract.dart';
-import 'package:example/domain/flow/ecdh_flow.dart';
-import 'package:example/domain/recipient/ecdh_recipient.dart';
-import 'package:flutter/foundation.dart' show listEquals;
 
 const _message = 'Passw0rd!';
-const _identifier = 'user-42';
 
-/// P-256 demos. "Flow:" is the plain plugin call. "Best practice:" is the same
-/// call inside the contract and the recipient.
-/// P-256 with software keys on both sides.
-Future<void> ecdhP256SoftwareRunner(ExampleLog out) async {
-  final p256 = CryptoVaultP256();
-  await _run(
-    out,
-    newRecipientKey: () async {
-      final pair = await p256.generateKey();
-      return EcdhRecipientKey(
-        publicKey: pair.publicKeyBytes,
-        derive: (peer, info, salt) => p256.deriveAesKey(
-          privateKey: pair.privateKeyBytes,
-          peerPublicKey: peer,
-          info: info,
-          salt: salt,
-        ),
-      );
-    },
+/// Two parties with keys held by the app. Each agrees with the public key of the
+/// other, so both get the same AES key.
+Future<void> ecdhSoftwareRunner(ExampleLog out) async {
+  final ecdh = CryptoVaultEcdh();
+  final alice = await ecdh.generateKey();
+  final bob = await ecdh.generateKey();
+  out.bytes('Alice public key', alice.publicKeyBytes);
+  out.bytes('Bob public key', bob.publicKeyBytes);
+
+  final aliceKey = await ecdh.deriveAesKey(
+    privateKey: alice.privateKeyBytes,
+    peerPublicKey: bob.publicKeyBytes,
+    info: EcdhContract.info,
+    salt: EcdhContract.salt,
   );
+  final bobKey = await ecdh.deriveAesKey(
+    privateKey: bob.privateKeyBytes,
+    peerPublicKey: alice.publicKeyBytes,
+    info: EcdhContract.info,
+    salt: EcdhContract.salt,
+  );
+
+  await _sendMessage(out, senderKey: aliceKey, receiverKey: bobKey);
 }
 
-/// P-256 where the recipient key lives in secure hardware. The sender is a
-/// software key. Needs Android 12 or newer with StrongBox, or an iPhone with a
-/// Secure Enclave.
-Future<void> ecdhP256HardwareKeyRunner(ExampleLog out) async {
-  final hardwareKey = CryptoVaultP256HardwareKey();
-  const alias = 'example.ecdh.p256';
-  if (await hardwareKey.isKeyExist(alias)) await hardwareKey.deleteKey(alias);
-  // The Android library has no default for the level, so the app chooses.
-  final publicKey = await hardwareKey.generateKey(
-    alias,
-    options: const CryptoVaultP256KeyOptions(
-      android: CryptoVaultP256AndroidKeyOptions(
-        hardwareLevel: CryptoVaultAndroidHardwareLevel.strongBox,
-      ),
-    ),
-  );
-  out.text('Recipient private key', 'Cannot be read out of the platform');
+/// Bob's private key stays in secure hardware. Alice uses a software key. A key
+/// from an earlier run is reused. Needs Android 12 or newer with StrongBox, or an
+/// iPhone with a Secure Enclave.
+Future<void> ecdhHardwareKeyRunner(ExampleLog out) async {
+  final hardwareKey = CryptoVaultEcdhHardwareKey();
+  final ecdh = CryptoVaultEcdh();
+  const alias = 'example.ecdh.hardware';
+
   try {
-    await _run(
-      out,
-      newRecipientKey: () async => EcdhRecipientKey(
-        publicKey: publicKey,
-        derive: (peer, info, salt) => hardwareKey.deriveAesKey(
-          alias: alias,
-          peerPublicKey: peer,
-          info: info,
-          salt: salt,
+    await hardwareKey.generateKey(
+      alias,
+      // The Android library has no default for the level, so the app chooses.
+      options: const CryptoVaultEcdhKeyOptions(
+        android: CryptoVaultEcdhAndroidKeyOptions(
+          hardwareLevel: CryptoVaultAndroidHardwareLevel.strongBox,
         ),
       ),
     );
-  } finally {
-    await hardwareKey.deleteKey(alias);
+    out.text('Key', 'Generated now');
+  } on CryptoVaultException catch (error) {
+    if (error.code != CryptoVaultErrorCode.keyAlreadyExists) rethrow;
+    out.text('Key', 'Already on this device');
   }
+  final bobPublicKey = await hardwareKey.getPublicKey(alias);
+  final alice = await ecdh.generateKey();
+  out.bytes('Alice public key', alice.publicKeyBytes);
+  out.bytes('Bob public key', bobPublicKey);
+
+  final aliceKey = await ecdh.deriveAesKey(
+    privateKey: alice.privateKeyBytes,
+    peerPublicKey: bobPublicKey,
+    info: EcdhContract.info,
+    salt: EcdhContract.salt,
+  );
+  final bobKey = await hardwareKey.deriveAesKey(
+    alias: alias,
+    peerPublicKey: alice.publicKeyBytes,
+    info: EcdhContract.info,
+    salt: EcdhContract.salt,
+  );
+
+  await _sendMessage(out, senderKey: aliceKey, receiverKey: bobKey);
 }
 
-Future<void> _run(
+Future<void> _sendMessage(
   ExampleLog out, {
-  required Future<EcdhRecipientKey> Function() newRecipientKey,
+  required Uint8List senderKey,
+  required Uint8List receiverKey,
 }) async {
+  final aes = CryptoVaultAes();
   out.text('Plain text', _message);
+  final encrypted = await aes.encrypt(
+    key: senderKey,
+    plainText: utf8.encode(_message),
+    aad: EcdhContract.info,
+  );
+  out.bytes('Encrypted by Alice', encrypted);
 
-  // Flow: the plugin call alone. Both sides pass the same `info` and `salt`, and
-  // the app still decides what those bytes hold.
-  final recipientKey = await newRecipientKey();
-  final sender = await CryptoVaultP256().generateKey();
-  final info = Uint8List.fromList(utf8.encode('com.example.raw/session-key'));
-  final salt = Uint8List.fromList(utf8.encode('com.example.raw/salt'));
-  out.bytes('Flow: recipient public key', recipientKey.publicKey);
-  out.bytes('Flow: sender public key', sender.publicKeyBytes);
-  final recipientSide = await recipientKey.derive(
-    sender.publicKeyBytes,
-    info,
-    salt,
+  final decrypted = await aes.decrypt(
+    key: receiverKey,
+    payload: encrypted,
+    aad: EcdhContract.info,
   );
-  final senderSide = await CryptoVaultP256().deriveAesKey(
-    privateKey: sender.privateKeyBytes,
-    peerPublicKey: recipientKey.publicKey,
-    info: info,
-    salt: salt,
-  );
-  out.bytes('Flow: recipient AES key', recipientSide);
-  out.bytes('Flow: sender AES key', senderSide);
-  out.text('Flow: keys match', listEquals(recipientSide, senderSide));
-
-  // Best practice: the same agreement inside the contract. The recipient issues
-  // a single-use challenge, the sender signs the transcript, and each direction
-  // has its own key.
-  var clock = DateTime.now();
-  final recipient = EcdhRecipient(
-    suite: EcdhSuite.p256,
-    newKey: newRecipientKey,
-    now: () => clock,
-  );
-  final flow = EcdhFlow.p256(recipient);
-  await flow.register(_identifier);
-
-  Future<bool> refused(Future<Object?> Function() action) async {
-    try {
-      await action();
-      return false;
-    } on CryptoVaultException {
-      return true;
-    }
-  }
-
-  final request = await flow.start(identifier: _identifier, message: _message);
-  out.bytes('Best practice: sealed message', request.payload);
-  final accepted = await flow.submit(request);
-  out.text('Best practice: recipient received', accepted.message);
-  out.text(
-    'Best practice: sender opens the reply',
-    await flow.open(request, accepted.reply),
-  );
-  out.text(
-    'Best practice: reply opens under the other direction key',
-    await refused(
-      () => flow.open(
-        request,
-        accepted.reply,
-        purpose: EcdhContract.senderToRecipient,
-      ),
-    ),
-  );
-
-  out.text(
-    'Best practice: replay accepted',
-    !await refused(() => flow.submit(request)),
-  );
-  final otherFlow = await flow.start(
-    identifier: _identifier,
-    message: _message,
-    flow: 'transfer',
-  );
-  out.text(
-    'Best practice: another flow label accepted',
-    !await refused(() => flow.submit(otherFlow)),
-  );
-  final stranger = await flow.start(identifier: 'user-99', message: _message);
-  out.text(
-    'Best practice: unregistered sender accepted',
-    !await refused(() => flow.submit(stranger)),
-  );
-  final late = await flow.start(identifier: _identifier, message: _message);
-  clock =
-      clock.add(EcdhContract.challengeLifetime + const Duration(seconds: 1));
-  out.text(
-    'Best practice: expired challenge accepted',
-    !await refused(() => flow.submit(late)),
-  );
+  out.text('Decrypted', utf8.decode(decrypted));
 }

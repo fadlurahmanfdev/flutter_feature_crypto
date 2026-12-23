@@ -15,7 +15,7 @@ void main() {
   final file = jsonDecode(
     File('test/vectors/ecdh-p256-v1.json').readAsStringSync(),
   ) as Map<String, dynamic>;
-  final p256 = CryptoVaultP256();
+  final p256 = CryptoVaultEcdh();
 
   // The fixed 26-byte header of an X.509 P-256 public key (RFC 5480).
   final spkiHeader = hex(

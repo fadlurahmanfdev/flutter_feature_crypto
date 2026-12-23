@@ -19,7 +19,7 @@ const javaDerivedKey =
     '77c13e00b19cdc0b7782222cac0d76dd6222340bd480050aea19fd9a8811075e';
 
 void main() {
-  final p256 = CryptoVaultP256();
+  final p256 = CryptoVaultEcdh();
   final info = Uint8List.fromList(utf8.encode('com.example/v1/session-key'));
   final salt = Uint8List.fromList(utf8.encode('com.example/v1/salt'));
 

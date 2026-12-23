@@ -12,11 +12,11 @@ public class CryptoVaultPlugin: NSObject, FlutterPlugin {
       binaryMessenger: messenger, api: Ed25519HardwareKeyHostApiImpl())
     X25519HardwareKeyHostApiSetup.setUp(
       binaryMessenger: messenger, api: X25519HardwareKeyHostApiImpl())
-    P256HardwareKeyHostApiSetup.setUp(
-      binaryMessenger: messenger, api: P256HardwareKeyHostApiImpl())
+    EcdhHardwareKeyHostApiSetup.setUp(
+      binaryMessenger: messenger, api: EcdhHardwareKeyHostApiImpl())
     HpkeHostApiSetup.setUp(binaryMessenger: messenger, api: HpkeHostApiImpl())
-    EcKeyStoreHostApiSetup.setUp(
-      binaryMessenger: messenger, api: EcKeyStoreHostApiImpl())
+    EcdsaHardwareKeyHostApiSetup.setUp(
+      binaryMessenger: messenger, api: EcdsaHardwareKeyHostApiImpl())
     KeyManagerHostApiSetup.setUp(binaryMessenger: messenger, api: KeyManagerHostApiImpl())
   }
 }
@@ -28,36 +28,6 @@ private func unimplemented(_ method: String) -> CryptoVaultPigeonError {
     message: "\(method) is not implemented on iOS yet",
     details: nil
   )
-}
-
-private class EcKeyStoreHostApiImpl: EcKeyStoreHostApi {
-  func generateKey(
-    alias: String, strongBoxBacked: Bool, userAuthenticationValiditySeconds: Int64?
-  ) throws -> FlutterStandardTypedData {
-    throw unimplemented("generateKey")
-  }
-
-  func getPublicKey(alias: String) throws -> FlutterStandardTypedData {
-    throw unimplemented("getPublicKey")
-  }
-
-  func sign(alias: String, data: FlutterStandardTypedData) throws -> FlutterStandardTypedData {
-    throw unimplemented("sign")
-  }
-
-  func verify(alias: String, data: FlutterStandardTypedData, signature: FlutterStandardTypedData)
-    throws -> Bool
-  {
-    throw unimplemented("verify")
-  }
-
-  func isKeyExist(alias: String) throws -> Bool {
-    throw unimplemented("isKeyExist")
-  }
-
-  func deleteKey(alias: String) throws {
-    throw unimplemented("deleteKey")
-  }
 }
 
 private class KeyManagerHostApiImpl: KeyManagerHostApi {

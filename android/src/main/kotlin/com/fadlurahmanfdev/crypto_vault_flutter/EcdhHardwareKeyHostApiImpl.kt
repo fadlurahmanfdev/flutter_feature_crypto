@@ -7,10 +7,10 @@ import com.fadlurahmanfdev.crypto_vault.model.KeyProtection
 
 // The library needs Android 12 and throws ALGORITHM_NOT_SUPPORTED below it, so this class adds no check.
 @SuppressLint("NewApi")
-internal class P256HardwareKeyHostApiImpl(
+internal class EcdhHardwareKeyHostApiImpl(
     private val vault: CryptoVaultECDHAndroidKeyStore = CryptoVaultECDHAndroidKeyStore.create(),
-) : P256HardwareKeyHostApi {
-    override fun generateKey(alias: String, options: P256KeyOptionsMessage): ByteArray = forwardErrors {
+) : EcdhHardwareKeyHostApi {
+    override fun generateKey(alias: String, options: EcdhKeyOptionsMessage): ByteArray = forwardErrors {
         // A setting left null keeps the library default.
         val default = KeyProtection()
         val android = options.android
@@ -30,7 +30,13 @@ internal class P256HardwareKeyHostApiImpl(
 
     override fun getPublicKey(alias: String): ByteArray = forwardErrors { vault.getPublicKey(alias) }
 
-    override fun deriveAesKey(alias: String, peerPublicKey: ByteArray, info: ByteArray, salt: ByteArray): ByteArray =
+    override fun deriveAesKey(
+        alias: String,
+        peerPublicKey: ByteArray,
+        peerPoint: ByteArray,
+        info: ByteArray,
+        salt: ByteArray,
+    ): ByteArray =
         forwardErrors { vault.deriveAESKey(alias, peerPublicKey, info, salt) }
 
     override fun isKeyExist(alias: String): Boolean = forwardErrors { vault.isKeyExist(alias) }

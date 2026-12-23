@@ -2,16 +2,16 @@ import 'dart:async';
 import 'dart:math';
 import 'dart:typed_data';
 
-import 'package:crypto_vault/src/api/unknown/crypto_vault_p256.dart';
+import 'package:crypto_vault/src/api/key_agreement/crypto_vault_ecdh.dart';
 import 'package:crypto_vault/src/common/crypto_vault_key_pair.dart';
 import 'package:crypto_vault/src/core/crypto_vault_error_code.dart';
 import 'package:crypto_vault/src/core/crypto_vault_exception.dart';
-import 'package:crypto_vault/src/api/unknown/crypto_vault_ec_key_codec.dart';
+import 'package:crypto_vault/src/internal/crypto_vault_ec_key_codec.dart';
 import 'package:cryptography/cryptography.dart' as cryptography
     show Hkdf, Hmac, SecretKey;
 import 'package:pointycastle/export.dart';
 
-class CryptoVaultP256Default implements CryptoVaultP256 {
+class CryptoVaultEcdhDefault implements CryptoVaultEcdh {
   static const _keyLength = 32;
 
   final _hkdf = cryptography.Hkdf(
