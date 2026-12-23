@@ -10,7 +10,7 @@ final class RsaPssHardwareKeyHostApiImpl: RsaPssHardwareKeyHostApi {
   /// 1. `CryptoVaultECIES.generateSecureEnclaveKey` makes a P-256 key.
   /// 2. `CryptoVaultRSAPSS.generateKeyPair` makes the RSA key in software.
   /// 3. `CryptoVaultECIES.encrypt` encrypts the private key with the P-256 key.
-  /// 4. `CryptoVaultKeychainDataStore.save` keeps the encrypted bytes.
+  /// 4. `CryptoVaultKeychainManager.save` keeps the encrypted bytes.
   ///
   /// Returns the public key, PKCS#1 DER.
   func generateKey(identifier: String, options: RsaKeyOptionsMessage) throws
@@ -22,7 +22,7 @@ final class RsaPssHardwareKeyHostApiImpl: RsaPssHardwareKeyHostApi {
       _ = try ecies.generateSecureEnclaveKey(tag: identifier)
       let keyPair = try CryptoVaultRSAPSS().generateKeyPair()
       let encrypted = try ecies.encrypt(keyPair.privateKey, tag: identifier)
-      try CryptoVaultKeychainDataStore().save(encrypted, account: identifier)
+      try CryptoVaultKeychainManager().save(encrypted, account: identifier)
       return FlutterStandardTypedData(bytes: keyPair.publicKey)
     } catch {
       throw pigeonError(error, subject: "RSA-PSS")
@@ -50,7 +50,7 @@ final class RsaPssHardwareKeyHostApiImpl: RsaPssHardwareKeyHostApi {
   }
 
   private func loadKey(_ identifier: String) throws -> Data {
-    guard let encrypted = try CryptoVaultKeychainDataStore().load(account: identifier) else {
+    guard let encrypted = try CryptoVaultKeychainManager().load(account: identifier) else {
       throw pigeonFail("KEY_NOT_FOUND", "No key is stored under identifier \"\(identifier)\"")
     }
     return try CryptoVaultECIES().decrypt(encrypted, tag: identifier)
