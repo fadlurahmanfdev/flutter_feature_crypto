@@ -9,7 +9,7 @@ import 'package:crypto_vault/src/internal/crypto_vault_x25519_default.dart';
 /// Both keys are 32 raw bytes. Both sides get the same 32-byte AES key. Use it
 /// with `CryptoVaultAes`. Use HPKE instead when you only need to encrypt one
 /// message to a public key. Prefer a key that stays on the device when the
-/// platform can keep one (see `CryptoVaultP256HardwareKey`). Here the keys are
+/// platform can keep one (see `CryptoVaultEcdhHardwareKey`). Here the keys are
 /// plain bytes in your app, and Dart cannot erase copies of a `Uint8List`, not
 /// even of the derived key. Every failure is thrown as a
 /// `CryptoVaultException`.

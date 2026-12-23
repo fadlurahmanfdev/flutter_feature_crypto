@@ -20,7 +20,8 @@ Major release for AES, Ed25519 and key agreement. No compatibility with 1.x for 
 - Removed: `CryptoVaultRsa`, PKCS#1 v1.5, `CryptoVaultRsaKeyStore` and the RSA padding enums
 - `CryptoVaultRsaOaepHardwareKey` (Android 15+, iOS) and `CryptoVaultRsaPssHardwareKey`
 - RSA-OAEP uses MGF1 with SHA-256. Data encrypted with MGF1 SHA-1 does not open
-- On iOS `CryptoVaultP256HardwareKey` is not implemented until the Swift library has the X.509 public key form and a delete
+- `CryptoVaultEc` is renamed `CryptoVaultEcdsa`, and its signatures are raw `r | s` (64 bytes) instead of DER. `CryptoVaultEcKeyStore` is replaced by `CryptoVaultEcdsaHardwareKey`
+- `CryptoVaultP256` and `CryptoVaultP256HardwareKey` are renamed `CryptoVaultEcdh` and `CryptoVaultEcdhHardwareKey`, and their option classes follow. On iOS `deleteKey` is not implemented
 
 ### Changed
 - AES is AES-256-GCM only; `encrypt` returns the payload and `decrypt` takes it

@@ -9,9 +9,9 @@ class CryptoVaultPlugin : FlutterPlugin {
         RsaPssHardwareKeyHostApi.setUp(binding.binaryMessenger, RsaPssHardwareKeyHostApiImpl())
         Ed25519HardwareKeyHostApi.setUp(binding.binaryMessenger, Ed25519HardwareKeyHostApiImpl())
         X25519HardwareKeyHostApi.setUp(binding.binaryMessenger, X25519HardwareKeyHostApiImpl())
-        P256HardwareKeyHostApi.setUp(binding.binaryMessenger, P256HardwareKeyHostApiImpl())
+        EcdhHardwareKeyHostApi.setUp(binding.binaryMessenger, EcdhHardwareKeyHostApiImpl())
         HpkeHostApi.setUp(binding.binaryMessenger, HpkeHostApiImpl())
-        EcKeyStoreHostApi.setUp(binding.binaryMessenger, EcKeyStoreHostApiImpl())
+        EcdsaHardwareKeyHostApi.setUp(binding.binaryMessenger, EcdsaHardwareKeyHostApiImpl())
         KeyManagerHostApi.setUp(binding.binaryMessenger, KeyManagerHostApiImpl(binding.applicationContext))
     }
 
@@ -21,9 +21,9 @@ class CryptoVaultPlugin : FlutterPlugin {
         RsaPssHardwareKeyHostApi.setUp(binding.binaryMessenger, null)
         Ed25519HardwareKeyHostApi.setUp(binding.binaryMessenger, null)
         X25519HardwareKeyHostApi.setUp(binding.binaryMessenger, null)
-        P256HardwareKeyHostApi.setUp(binding.binaryMessenger, null)
+        EcdhHardwareKeyHostApi.setUp(binding.binaryMessenger, null)
         HpkeHostApi.setUp(binding.binaryMessenger, null)
-        EcKeyStoreHostApi.setUp(binding.binaryMessenger, null)
+        EcdsaHardwareKeyHostApi.setUp(binding.binaryMessenger, null)
         KeyManagerHostApi.setUp(binding.binaryMessenger, null)
     }
 }

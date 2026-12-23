@@ -1,6 +1,6 @@
 import 'package:example/data/dto/model/feature_model.dart';
 import 'package:example/domain/runner/aes_runner.dart';
-import 'package:example/examples/ec_example.dart';
+import 'package:example/domain/runner/ecdsa_runner.dart';
 import 'package:example/domain/runner/ed25519_runner.dart';
 import 'package:example/domain/runner/hpke_runner.dart';
 import 'package:example/domain/runner/rsa_runner.dart';
@@ -85,35 +85,34 @@ const featureCatalog = [
     ],
   ),
   CategoryModel(
-    title: 'P-256 key agreement',
-    desc: 'Agree on a shared key with a P-256 key',
+    title: 'ECDH P-256',
+    desc: 'Agree on a shared key',
     features: [
       FeatureModel(
         title: 'Software key',
-        desc:
-            'Key agreement with keys held by the app, as Flow and Best practice',
-        run: ecdhP256SoftwareRunner,
+        desc: 'Two parties agree on a key, then use AES',
+        run: ecdhSoftwareRunner,
       ),
       FeatureModel(
         title: 'Hardware key',
-        desc: 'Key agreement with a key kept by secure hardware',
-        run: ecdhP256HardwareKeyRunner,
+        desc: 'The same with a key kept in secure hardware',
+        run: ecdhHardwareKeyRunner,
       ),
     ],
   ),
   CategoryModel(
-    title: 'EC P-256 signing',
+    title: 'ECDSA P-256',
     desc: 'Sign and verify',
     features: [
       FeatureModel(
         title: 'Software key',
-        desc: 'Keys held by the app',
-        run: ecSoftwareExample,
+        desc: 'Signing with a key held by the app',
+        run: ecdsaSoftwareRunner,
       ),
       FeatureModel(
-        title: 'Keystore key',
-        desc: 'Sign in Android Keystore',
-        run: ecKeyStoreExample,
+        title: 'Hardware key',
+        desc: 'Signing with a key kept in secure hardware',
+        run: ecdsaHardwareKeyRunner,
       ),
     ],
   ),

@@ -1,7 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:crypto_vault/src/common/crypto_vault_key_pair.dart';
-import 'package:crypto_vault/src/internal/crypto_vault_p256_default.dart';
+import 'package:crypto_vault/src/internal/crypto_vault_ecdh_default.dart';
 
 /// ECDH key agreement on NIST P-256 followed by HKDF-SHA256, with keys held by
 /// your code. Works on every platform.
@@ -9,7 +9,7 @@ import 'package:crypto_vault/src/internal/crypto_vault_p256_default.dart';
 /// A public key is X.509 SubjectPublicKeyInfo DER (91 bytes) and a private key
 /// is PKCS#8 DER. Both sides get the same 32-byte AES key. Use it with
 /// `CryptoVaultAes`. Use `CryptoVaultX25519` when no peer requires P-256, and
-/// `CryptoVaultP256HardwareKey` when the private key must stay in secure
+/// `CryptoVaultEcdhHardwareKey` when the private key must stay in secure
 /// hardware. Here the keys are plain bytes in your app, and Dart cannot erase
 /// copies of a `Uint8List`, not even of the derived key. This Dart
 /// implementation is not constant time. Every failure is thrown as a
@@ -41,8 +41,8 @@ import 'package:crypto_vault/src/internal/crypto_vault_p256_default.dart';
 ///   secrecy.
 /// - Using one key pair for agreement only, and each derived key for one
 ///   purpose, with a message limit and a lifetime that you set.
-abstract class CryptoVaultP256 {
-  factory CryptoVaultP256() = CryptoVaultP256Default;
+abstract class CryptoVaultEcdh {
+  factory CryptoVaultEcdh() = CryptoVaultEcdhDefault;
 
   /// Creates a key pair from a secure random source.
   Future<CryptoVaultKeyPair> generateKey();

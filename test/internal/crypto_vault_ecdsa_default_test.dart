@@ -2,11 +2,11 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:crypto_vault/crypto_vault.dart';
-import 'package:crypto_vault/src/api/unknown/crypto_vault_ec_key_codec.dart';
+import 'package:crypto_vault/src/internal/crypto_vault_ec_key_codec.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pointycastle/export.dart';
 
-import 'crypto_vault_test_helpers.dart';
+import '../crypto_vault_test_helpers.dart';
 
 // Made with the JDK, following the Android library's code.
 const javaPrivateKey =
@@ -23,7 +23,7 @@ const javaSignature =
     '2ffe899a100d';
 
 void main() {
-  final ec = CryptoVaultEc();
+  final ec = CryptoVaultEcdsa();
   final plainText = utf8.encode('Plain Text Interop');
 
   test('RFC 6979 signatures for P-256 and SHA-256', () async {
@@ -74,7 +74,8 @@ void main() {
       await ec.verify(
         publicKey: hex(javaPublicKey),
         data: plainText,
-        signature: hex(javaSignature),
+        // Java writes DER.
+        signature: CryptoVaultEcKeyCodec.toRawSignature(hex(javaSignature)),
       ),
       true,
     );

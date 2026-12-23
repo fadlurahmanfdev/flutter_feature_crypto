@@ -1,14 +1,15 @@
 import 'package:crypto_vault/crypto_vault.dart';
-import 'package:crypto_vault/src/internal/crypto_vault_p256_hardware_key_default.dart';
+import 'package:crypto_vault/src/internal/crypto_vault_ecdh_hardware_key_default.dart';
 import 'package:crypto_vault/src/platform/messages.g.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../crypto_vault_test_helpers.dart';
 
-class FakeP256Api extends Fake implements P256HardwareKeyHostApi {
+class FakeEcdhApi extends Fake implements EcdhHardwareKeyHostApi {
   PlatformException? error;
   List<Object?> lastCall = [];
+  Uint8List? publicKey;
 
   Future<T> _answer<T>(List<Object?> call, T value) async {
     lastCall = call;
@@ -20,21 +21,23 @@ class FakeP256Api extends Fake implements P256HardwareKeyHostApi {
   Uint8List _bytes(int value) => Uint8List.fromList([value]);
 
   @override
-  Future<Uint8List> generateKey(String alias, P256KeyOptionsMessage options) =>
+  Future<Uint8List> generateKey(String alias, EcdhKeyOptionsMessage options) =>
       _answer(['generateKey', alias, options], _bytes(1));
 
   @override
   Future<Uint8List> getPublicKey(String alias) =>
-      _answer(['getPublicKey', alias], _bytes(2));
+      _answer(['getPublicKey', alias], publicKey ?? _bytes(2));
 
   @override
   Future<Uint8List> deriveAesKey(
     String alias,
     Uint8List peerPublicKey,
+    Uint8List peerPoint,
     Uint8List info,
     Uint8List salt,
   ) =>
-      _answer(['deriveAesKey', alias, peerPublicKey, info, salt], _bytes(3));
+      _answer(['deriveAesKey', alias, peerPublicKey, peerPoint, info, salt],
+          _bytes(3));
 
   @override
   Future<bool> isKeyExist(String alias) => _answer(['isKeyExist', alias], true);
@@ -46,17 +49,17 @@ class FakeP256Api extends Fake implements P256HardwareKeyHostApi {
 void main() {
   final data = Uint8List.fromList([9]);
   final salt = Uint8List.fromList([7]);
-  const strongBox = CryptoVaultP256KeyOptions(
-    android: CryptoVaultP256AndroidKeyOptions(
+  const strongBox = CryptoVaultEcdhKeyOptions(
+    android: CryptoVaultEcdhAndroidKeyOptions(
       hardwareLevel: CryptoVaultAndroidHardwareLevel.strongBox,
     ),
   );
-  late FakeP256Api api;
-  late CryptoVaultP256HardwareKey hardwareKey;
+  late FakeEcdhApi api;
+  late CryptoVaultEcdhHardwareKey hardwareKey;
 
   setUp(() {
-    api = FakeP256Api();
-    hardwareKey = CryptoVaultP256HardwareKeyDefault(api: api);
+    api = FakeEcdhApi();
+    hardwareKey = CryptoVaultEcdhHardwareKeyDefault(api: api);
   });
 
   test('passes arguments and results through', () async {
@@ -72,7 +75,7 @@ void main() {
       ),
       [3],
     );
-    expect(api.lastCall, ['deriveAesKey', 'a', data, data, salt]);
+    expect(api.lastCall, ['deriveAesKey', 'a', data, data, data, salt]);
     expect(await hardwareKey.isKeyExist('a'), true);
     await hardwareKey.deleteKey('a');
     expect(api.lastCall, ['deleteKey', 'a']);
@@ -82,7 +85,7 @@ void main() {
       () async {
     await hardwareKey.generateKey('a', options: strongBox);
 
-    final options = api.lastCall[2]! as P256KeyOptionsMessage;
+    final options = api.lastCall[2]! as EcdhKeyOptionsMessage;
     expect(options.android.strongBoxBacked, true);
     expect(options.android.unlockedDeviceRequired, isNull);
     expect(options.android.userAuthenticationValiditySeconds, isNull);
@@ -91,8 +94,8 @@ void main() {
   test('sends the Android values the app gave', () async {
     await hardwareKey.generateKey(
       'a',
-      options: const CryptoVaultP256KeyOptions(
-        android: CryptoVaultP256AndroidKeyOptions(
+      options: const CryptoVaultEcdhKeyOptions(
+        android: CryptoVaultEcdhAndroidKeyOptions(
           hardwareLevel: CryptoVaultAndroidHardwareLevel.strongBox,
           unlockedDeviceRequired: true,
           userAuthenticationValiditySeconds: 30,
@@ -100,7 +103,7 @@ void main() {
       ),
     );
 
-    final options = api.lastCall[2]! as P256KeyOptionsMessage;
+    final options = api.lastCall[2]! as EcdhKeyOptionsMessage;
     expect(options.android.unlockedDeviceRequired, true);
     expect(options.android.userAuthenticationValiditySeconds, 30);
   });
@@ -109,8 +112,8 @@ void main() {
     await expectLater(
       hardwareKey.generateKey(
         'a',
-        options: const CryptoVaultP256KeyOptions(
-          android: CryptoVaultP256AndroidKeyOptions(
+        options: const CryptoVaultEcdhKeyOptions(
+          android: CryptoVaultEcdhAndroidKeyOptions(
             hardwareLevel: CryptoVaultAndroidHardwareLevel.trustedEnvironment,
           ),
         ),
@@ -156,5 +159,23 @@ void main() {
       hardwareKey.getPublicKey('a'),
       throwsUnimplementedError,
     );
+  });
+
+  test('writes the 65-byte point of iOS as X.509, and sends both forms',
+      () async {
+    final pair = await CryptoVaultEcdh().generateKey();
+    final point = pair.publicKeyBytes.sublist(26);
+
+    await hardwareKey.deriveAesKey(
+      alias: 'a',
+      peerPublicKey: pair.publicKeyBytes,
+      info: data,
+      salt: data,
+    );
+
+    expect(api.lastCall[2], pair.publicKeyBytes);
+    expect(api.lastCall[3], point);
+    api.publicKey = point;
+    expect(await hardwareKey.getPublicKey('a'), pair.publicKeyBytes);
   });
 }

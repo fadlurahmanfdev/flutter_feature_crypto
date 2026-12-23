@@ -4,7 +4,7 @@ import 'package:example/domain/runner/ecdh_runner.dart';
 import 'package:example/domain/runner/ed25519_runner.dart';
 import 'package:example/domain/runner/rsa_runner.dart';
 import 'package:example/domain/runner/x25519_runner.dart';
-import 'package:example/examples/ec_example.dart';
+import 'package:example/domain/runner/ecdsa_runner.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Future<ExampleLog> run(Future<void> Function(ExampleLog) example) async {
@@ -42,34 +42,13 @@ void main() {
     expect(out.valueOf('Decrypted'), 'Passw0rd!');
   });
 
-  for (final entry in {'P-256': ecdhP256SoftwareRunner}.entries) {
-    test('ECDH ${entry.key}', () async {
-      final out = await run(entry.value);
-      expect(out.valueOf('Flow: keys match'), 'true');
-      expect(out.valueOf('Best practice: recipient received'), 'Passw0rd!');
-      expect(
-        out.valueOf('Best practice: sender opens the reply'),
-        'received',
-      );
-      expect(
-        out.valueOf(
-          'Best practice: reply opens under the other direction key',
-        ),
-        'true',
-      );
-      expect(out.valueOf('Best practice: replay accepted'), 'false');
-      expect(
-          out.valueOf('Best practice: another flow label accepted'), 'false');
-      expect(
-        out.valueOf('Best practice: unregistered sender accepted'),
-        'false',
-      );
-      expect(out.valueOf('Best practice: expired challenge accepted'), 'false');
-    });
-  }
+  test('ECDH', () async {
+    final out = await run(ecdhSoftwareRunner);
+    expect(out.valueOf('Decrypted'), 'Passw0rd!');
+  });
 
-  test('EC signing', () async {
-    final out = await run(ecSoftwareExample);
+  test('ECDSA', () async {
+    final out = await run(ecdsaSoftwareRunner);
     expect(out.valueOf('Signature verified'), 'true');
   });
 

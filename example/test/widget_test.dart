@@ -17,8 +17,8 @@ void main() {
         'RSA',
         'Ed25519',
         'X25519',
-        'P-256 key agreement',
-        'EC P-256 signing',
+        'ECDH P-256',
+        'ECDSA P-256',
         'HPKE',
       ],
     );

@@ -3,7 +3,7 @@ import 'package:crypto_vault/src/config/crypto_vault_android_hardware_level.dart
 /// P-256 agreement key settings that only Android has. A field left `null` uses
 /// the default of the Android library. [hardwareLevel] has no default and is
 /// required.
-class CryptoVaultP256AndroidKeyOptions {
+class CryptoVaultEcdhAndroidKeyOptions {
   /// The level of secure hardware the key must live in.
   final CryptoVaultAndroidHardwareLevel hardwareLevel;
 
@@ -15,7 +15,7 @@ class CryptoVaultP256AndroidKeyOptions {
   /// shows no prompt.
   final int? userAuthenticationValiditySeconds;
 
-  const CryptoVaultP256AndroidKeyOptions({
+  const CryptoVaultEcdhAndroidKeyOptions({
     required this.hardwareLevel,
     this.unlockedDeviceRequired,
     this.userAuthenticationValiditySeconds,
