@@ -23,12 +23,14 @@ class FakeEd25519Api extends Fake implements Ed25519HardwareKeyHostApi {
   @override
   Future<Uint8List> generateKey(
     String identifier,
+    String? iosService,
     Ed25519KeyOptionsMessage options,
   ) =>
       _answer(['generateKey', identifier, options], _bytes(1));
 
   @override
-  Future<Uint8List> sign(String identifier, Uint8List data) =>
+  Future<Uint8List> sign(
+          String identifier, String? iosService, Uint8List data) =>
       _answer(['sign', identifier, data], _bytes(3));
 }
 

@@ -5,12 +5,12 @@ import com.fadlurahmanfdev.crypto_vault.api.signing.CryptoVaultRSAPSSAndroidKeyS
 internal class RsaPssHardwareKeyHostApiImpl(
     private val vault: CryptoVaultRSAPSSAndroidKeyStore = CryptoVaultRSAPSSAndroidKeyStore.create(),
 ) : RsaPssHardwareKeyHostApi {
-    override fun generateKey(identifier: String, options: RsaKeyOptionsMessage): ByteArray = forwardErrors {
+    override fun generateKey(identifier: String, iosService: String?, options: RsaKeyOptionsMessage): ByteArray = forwardErrors {
         vault.generateKey(identifier, options.toLibrary())
     }
 
-    override fun getPublicKey(identifier: String): ByteArray = forwardErrors { vault.getPublicKey(identifier) }
+    override fun getPublicKey(identifier: String, iosService: String?): ByteArray = forwardErrors { vault.getPublicKey(identifier) }
 
-    override fun sign(identifier: String, data: ByteArray): ByteArray =
+    override fun sign(identifier: String, iosService: String?, data: ByteArray): ByteArray =
         forwardErrors { vault.sign(identifier, data) }
 }

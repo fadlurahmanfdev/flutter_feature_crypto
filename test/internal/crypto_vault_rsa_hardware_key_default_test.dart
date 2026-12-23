@@ -16,10 +16,12 @@ class FakeOaepApi extends Fake implements RsaOaepHardwareKeyHostApi {
   final Uint8List publicKey;
 
   @override
-  Future<Uint8List> getPublicKey(String identifier) async => publicKey;
+  Future<Uint8List> getPublicKey(String identifier, String? iosService) async =>
+      publicKey;
 
   @override
-  Future<Uint8List> decrypt(String identifier, Uint8List encrypted) =>
+  Future<Uint8List> decrypt(
+          String identifier, String? iosService, Uint8List encrypted) =>
       CryptoVaultRsaOaep().decrypt(
         privateKey: keyPair.privateKeyBytes,
         encrypted: encrypted,
@@ -33,23 +35,25 @@ class FakePssApi extends Fake implements RsaPssHardwareKeyHostApi {
   RsaKeyOptionsMessage? options;
 
   @override
-  Future<Uint8List> generateKey(String identifier, RsaKeyOptionsMessage o) {
+  Future<Uint8List> generateKey(
+      String identifier, String? iosService, RsaKeyOptionsMessage o) {
     options = o;
-    return getPublicKey(identifier);
+    return getPublicKey(identifier, iosService);
   }
 
   @override
-  Future<Uint8List> getPublicKey(String identifier) async =>
+  Future<Uint8List> getPublicKey(String identifier, String? iosService) async =>
       keyPair.publicKeyBytes;
 
   @override
-  Future<Uint8List> sign(String identifier, Uint8List data) =>
+  Future<Uint8List> sign(
+          String identifier, String? iosService, Uint8List data) =>
       CryptoVaultRsaPss().sign(privateKey: keyPair.privateKeyBytes, data: data);
 }
 
 class MissingKeyApi extends Fake implements RsaPssHardwareKeyHostApi {
   @override
-  Future<Uint8List> getPublicKey(String identifier) async =>
+  Future<Uint8List> getPublicKey(String identifier, String? iosService) async =>
       throw PlatformException(code: 'KEY_NOT_FOUND');
 }
 

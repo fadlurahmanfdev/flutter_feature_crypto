@@ -22,17 +22,19 @@ class FakeX25519Api extends Fake implements X25519HardwareKeyHostApi {
   @override
   Future<Uint8List> generateKey(
     String identifier,
+    String? iosService,
     X25519KeyOptionsMessage options,
   ) =>
       _answer(['generateKey', identifier, options], _bytes(1));
 
   @override
-  Future<Uint8List> getPublicKey(String identifier) =>
+  Future<Uint8List> getPublicKey(String identifier, String? iosService) =>
       _answer(['getPublicKey', identifier], _bytes(2));
 
   @override
   Future<Uint8List> deriveAesKey(
     String identifier,
+    String? iosService,
     Uint8List peerPublicKey,
     Uint8List info,
     Uint8List salt,
@@ -41,12 +43,8 @@ class FakeX25519Api extends Fake implements X25519HardwareKeyHostApi {
           ['deriveAesKey', identifier, peerPublicKey, info, salt], _bytes(3));
 
   @override
-  Future<bool> isKeyExist(String identifier) =>
+  Future<bool> isKeyExist(String identifier, String? iosService) =>
       _answer(['isKeyExist', identifier], true);
-
-  @override
-  Future<void> deleteKey(String identifier) =>
-      _answer(['deleteKey', identifier], null);
 }
 
 void main() {
@@ -74,8 +72,6 @@ void main() {
     );
     expect(api.lastCall, ['deriveAesKey', 'a', data, data, salt]);
     expect(await hardwareKey.isKeyExist('a'), true);
-    await hardwareKey.deleteKey('a');
-    expect(api.lastCall, ['deleteKey', 'a']);
   });
 
   test('sends no Android value the app did not give', () async {

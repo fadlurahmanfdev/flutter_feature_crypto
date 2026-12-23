@@ -38,7 +38,11 @@ import 'package:crypto_vault/src/internal/crypto_vault_ed25519_hardware_key_defa
 /// - What happens when the key is gone. Keys do not survive an app reinstall or
 ///   a device restore.
 abstract class CryptoVaultEd25519HardwareKey {
-  factory CryptoVaultEd25519HardwareKey() =
+  /// [iosService] is the Keychain service that iOS saves the key under. Leave
+  /// it out to use the default of the Swift library. Pass the same value on
+  /// every use of a key. Android ignores it. It does not separate identifiers,
+  /// so an identifier must be unique across services.
+  factory CryptoVaultEd25519HardwareKey({String? iosService}) =
       CryptoVaultEd25519HardwareKeyDefault;
 
   /// Creates a key under [identifier] and returns its 32-byte public key. The

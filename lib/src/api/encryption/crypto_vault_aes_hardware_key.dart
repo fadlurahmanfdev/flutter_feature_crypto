@@ -33,7 +33,12 @@ import 'package:crypto_vault/src/internal/crypto_vault_aes_hardware_key_default.
 /// Keys do not survive an app reinstall or a device restore. Never keep data
 /// encrypted with such a key as the only copy.
 abstract class CryptoVaultAesHardwareKey {
-  factory CryptoVaultAesHardwareKey() = CryptoVaultAesHardwareKeyDefault;
+  /// [iosService] is the Keychain service that iOS saves the key under. Leave
+  /// it out to use the default of the Swift library. Pass the same value on
+  /// every use of a key. Android ignores it. It does not separate identifiers,
+  /// so an identifier must be unique across services.
+  factory CryptoVaultAesHardwareKey({String? iosService}) =
+      CryptoVaultAesHardwareKeyDefault;
 
   /// Creates a key under [identifier]. Completes when the key is stored.
   Future<void> generateKey(

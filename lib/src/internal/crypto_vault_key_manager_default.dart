@@ -14,6 +14,10 @@ class CryptoVaultKeyManagerDefault implements CryptoVaultKeyManager {
       platformCall(_api.isHardwareKeySupported);
 
   @override
+  Future<void> deleteKey(String identifier, {String? iosService}) =>
+      platformCall(() => _api.deleteKey(identifier, iosService));
+
+  @override
   Future<CryptoVaultKeyProtectionLevel> getKeyProtectionLevel(
     String identifier,
   ) async {

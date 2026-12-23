@@ -31,6 +31,4 @@ internal class EcdsaHardwareKeyHostApiImpl(
         forwardErrors { vault.sign(identifier, data) }
 
     override fun isKeyExist(identifier: String): Boolean = forwardErrors { vault.isKeyExist(identifier) }
-
-    override fun deleteKey(identifier: String) = forwardErrors { vault.deleteKey(identifier) }
 }

@@ -13,7 +13,7 @@ final class RsaPssHardwareKeyHostApiImpl: RsaPssHardwareKeyHostApi {
   /// 4. `CryptoVaultKeychainManager.save` keeps the encrypted bytes.
   ///
   /// Returns the public key, PKCS#1 DER.
-  func generateKey(identifier: String, options: RsaKeyOptionsMessage) throws
+  func generateKey(identifier: String, iosService: String?, options: RsaKeyOptionsMessage) throws
     -> FlutterStandardTypedData
   {
     try checkAlias(identifier)
@@ -22,35 +22,35 @@ final class RsaPssHardwareKeyHostApiImpl: RsaPssHardwareKeyHostApi {
       _ = try ecies.generateSecureEnclaveKey(tag: identifier)
       let keyPair = try CryptoVaultRSAPSS().generateKeyPair()
       let encrypted = try ecies.encrypt(keyPair.privateKey, tag: identifier)
-      try CryptoVaultKeychainManager().save(encrypted, account: identifier)
+      try keychainManager(iosService).save(encrypted, account: identifier)
       return FlutterStandardTypedData(bytes: keyPair.publicKey)
     } catch {
       throw pigeonError(error, subject: "RSA-PSS")
     }
   }
 
-  func getPublicKey(identifier: String) throws -> FlutterStandardTypedData {
+  func getPublicKey(identifier: String, iosService: String?) throws -> FlutterStandardTypedData {
     try checkAlias(identifier)
     do {
       return FlutterStandardTypedData(
-        bytes: try CryptoVaultRSAPSS().publicKey(privateKey: try loadKey(identifier)))
+        bytes: try CryptoVaultRSAPSS().publicKey(privateKey: try loadKey(identifier, iosService: iosService)))
     } catch {
       throw pigeonError(error, subject: "RSA-PSS")
     }
   }
 
-  func sign(identifier: String, data: FlutterStandardTypedData) throws -> FlutterStandardTypedData {
+  func sign(identifier: String, iosService: String?, data: FlutterStandardTypedData) throws -> FlutterStandardTypedData {
     try checkAlias(identifier)
     do {
       return FlutterStandardTypedData(
-        bytes: try CryptoVaultRSAPSS().sign(data.data, privateKey: try loadKey(identifier)))
+        bytes: try CryptoVaultRSAPSS().sign(data.data, privateKey: try loadKey(identifier, iosService: iosService)))
     } catch {
       throw pigeonError(error, subject: "RSA-PSS")
     }
   }
 
-  private func loadKey(_ identifier: String) throws -> Data {
-    guard let encrypted = try CryptoVaultKeychainManager().load(account: identifier) else {
+  private func loadKey(_ identifier: String, iosService: String?) throws -> Data {
+    guard let encrypted = try keychainManager(iosService).load(account: identifier) else {
       throw pigeonFail("KEY_NOT_FOUND", "No key is stored under identifier \"\(identifier)\"")
     }
     return try openStoredKey(encrypted, tag: identifier)

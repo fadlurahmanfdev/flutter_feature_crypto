@@ -38,13 +38,16 @@ class AesKeyOptionsMessage {
 @HostApi()
 abstract class AesHardwareKeyHostApi {
   @TaskQueue(type: TaskQueueType.serialBackgroundThread)
-  void generateKey(String identifier, AesKeyOptionsMessage options);
+  void generateKey(
+      String identifier, String? iosService, AesKeyOptionsMessage options);
 
   @TaskQueue(type: TaskQueueType.serialBackgroundThread)
-  Uint8List encrypt(String identifier, Uint8List plainText, Uint8List aad);
+  Uint8List encrypt(String identifier, String? iosService, Uint8List plainText,
+      Uint8List aad);
 
   @TaskQueue(type: TaskQueueType.serialBackgroundThread)
-  Uint8List decrypt(String identifier, Uint8List payload, Uint8List aad);
+  Uint8List decrypt(
+      String identifier, String? iosService, Uint8List payload, Uint8List aad);
 }
 
 enum KeyProtectionLevelMessage {
@@ -62,6 +65,10 @@ abstract class KeyManagerHostApi {
 
   @TaskQueue(type: TaskQueueType.serialBackgroundThread)
   KeyProtectionLevelMessage getKeyProtectionLevel(String identifier);
+
+  /// [iosService] is read on iOS only.
+  @TaskQueue(type: TaskQueueType.serialBackgroundThread)
+  void deleteKey(String identifier, String? iosService);
 }
 
 /// Every field is optional because Kotlin has a default for each of them.
@@ -87,25 +94,27 @@ class RsaKeyOptionsMessage {
 @HostApi()
 abstract class RsaOaepHardwareKeyHostApi {
   @TaskQueue(type: TaskQueueType.serialBackgroundThread)
-  Uint8List generateKey(String identifier, RsaKeyOptionsMessage options);
+  Uint8List generateKey(
+      String identifier, String? iosService, RsaKeyOptionsMessage options);
 
   @TaskQueue(type: TaskQueueType.serialBackgroundThread)
-  Uint8List getPublicKey(String identifier);
+  Uint8List getPublicKey(String identifier, String? iosService);
 
   @TaskQueue(type: TaskQueueType.serialBackgroundThread)
-  Uint8List decrypt(String identifier, Uint8List encrypted);
+  Uint8List decrypt(String identifier, String? iosService, Uint8List encrypted);
 }
 
 @HostApi()
 abstract class RsaPssHardwareKeyHostApi {
   @TaskQueue(type: TaskQueueType.serialBackgroundThread)
-  Uint8List generateKey(String identifier, RsaKeyOptionsMessage options);
+  Uint8List generateKey(
+      String identifier, String? iosService, RsaKeyOptionsMessage options);
 
   @TaskQueue(type: TaskQueueType.serialBackgroundThread)
-  Uint8List getPublicKey(String identifier);
+  Uint8List getPublicKey(String identifier, String? iosService);
 
   @TaskQueue(type: TaskQueueType.serialBackgroundThread)
-  Uint8List sign(String identifier, Uint8List data);
+  Uint8List sign(String identifier, String? iosService, Uint8List data);
 }
 
 /// Every field is optional because Kotlin has a default for each of them.
@@ -130,10 +139,11 @@ class Ed25519KeyOptionsMessage {
 @HostApi()
 abstract class Ed25519HardwareKeyHostApi {
   @TaskQueue(type: TaskQueueType.serialBackgroundThread)
-  Uint8List generateKey(String identifier, Ed25519KeyOptionsMessage options);
+  Uint8List generateKey(
+      String identifier, String? iosService, Ed25519KeyOptionsMessage options);
 
   @TaskQueue(type: TaskQueueType.serialBackgroundThread)
-  Uint8List sign(String identifier, Uint8List data);
+  Uint8List sign(String identifier, String? iosService, Uint8List data);
 }
 
 /// Kotlin refuses StrongBox for X25519, so it is not a field.
@@ -157,24 +167,23 @@ class X25519KeyOptionsMessage {
 @HostApi()
 abstract class X25519HardwareKeyHostApi {
   @TaskQueue(type: TaskQueueType.serialBackgroundThread)
-  Uint8List generateKey(String identifier, X25519KeyOptionsMessage options);
+  Uint8List generateKey(
+      String identifier, String? iosService, X25519KeyOptionsMessage options);
 
   @TaskQueue(type: TaskQueueType.serialBackgroundThread)
-  Uint8List getPublicKey(String identifier);
+  Uint8List getPublicKey(String identifier, String? iosService);
 
   @TaskQueue(type: TaskQueueType.serialBackgroundThread)
   Uint8List deriveAesKey(
     String identifier,
+    String? iosService,
     Uint8List peerPublicKey,
     Uint8List info,
     Uint8List salt,
   );
 
   @TaskQueue(type: TaskQueueType.serialBackgroundThread)
-  bool isKeyExist(String identifier);
-
-  @TaskQueue(type: TaskQueueType.serialBackgroundThread)
-  void deleteKey(String identifier);
+  bool isKeyExist(String identifier, String? iosService);
 }
 
 /// The Dart class maps `hardwareLevel` to `strongBoxBacked`. `trustedEnvironment`
@@ -217,9 +226,6 @@ abstract class EcdhHardwareKeyHostApi {
 
   @TaskQueue(type: TaskQueueType.serialBackgroundThread)
   bool isKeyExist(String alias);
-
-  @TaskQueue(type: TaskQueueType.serialBackgroundThread)
-  void deleteKey(String alias);
 }
 
 enum HpkeSuiteMessage { x25519, xWing }
@@ -302,7 +308,4 @@ abstract class EcdsaHardwareKeyHostApi {
 
   @TaskQueue(type: TaskQueueType.serialBackgroundThread)
   bool isKeyExist(String identifier);
-
-  @TaskQueue(type: TaskQueueType.serialBackgroundThread)
-  void deleteKey(String identifier);
 }

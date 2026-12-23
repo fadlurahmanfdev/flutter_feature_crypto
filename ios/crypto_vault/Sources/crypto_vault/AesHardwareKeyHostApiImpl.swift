@@ -12,14 +12,14 @@ final class AesHardwareKeyHostApiImpl: AesHardwareKeyHostApi {
   /// 2. `CryptoVaultAES.generateKey` makes the AES key in software.
   /// 3. `CryptoVaultECIES.encrypt` encrypts the AES key with the P-256 key.
   /// 4. `CryptoVaultKeychainManager.save` keeps the encrypted bytes.
-  func generateKey(identifier: String, options: AesKeyOptionsMessage) throws {
+  func generateKey(identifier: String, iosService: String?, options: AesKeyOptionsMessage) throws {
     try checkAlias(identifier)
     do {
       let ecies = CryptoVaultECIES()
       _ = try ecies.generateSecureEnclaveKey(tag: identifier)
       let key = CryptoVaultAES.generateKey()
       let encrypted = try ecies.encrypt(key.withUnsafeBytes { Data($0) }, tag: identifier)
-      try CryptoVaultKeychainManager().save(encrypted, account: identifier)
+      try keychainManager(iosService).save(encrypted, account: identifier)
     } catch {
       throw pigeonError(error, subject: "AES")
     }
@@ -27,13 +27,13 @@ final class AesHardwareKeyHostApiImpl: AesHardwareKeyHostApi {
 
   /// Encrypts the plain text with the AES key. See `loadKey`.
   func encrypt(
-    identifier: String, plainText: FlutterStandardTypedData, aad: FlutterStandardTypedData
+    identifier: String, iosService: String?, plainText: FlutterStandardTypedData, aad: FlutterStandardTypedData
   ) throws
     -> FlutterStandardTypedData
   {
     try checkAlias(identifier)
     do {
-      let key = try loadKey(identifier)
+      let key = try loadKey(identifier, iosService: iosService)
       return FlutterStandardTypedData(bytes: try CryptoVaultAES.encrypt(plainText.data, using: key, authenticating: aad.data))
     } catch {
       throw pigeonError(error, subject: "AES")
@@ -42,13 +42,13 @@ final class AesHardwareKeyHostApiImpl: AesHardwareKeyHostApi {
 
   /// Decrypts the payload with the AES key and returns the plain text. See `loadKey`.
   func decrypt(
-    identifier: String, payload: FlutterStandardTypedData, aad: FlutterStandardTypedData
+    identifier: String, iosService: String?, payload: FlutterStandardTypedData, aad: FlutterStandardTypedData
   ) throws
     -> FlutterStandardTypedData
   {
     try checkAlias(identifier)
     do {
-      let key = try loadKey(identifier)
+      let key = try loadKey(identifier, iosService: iosService)
       return FlutterStandardTypedData(bytes: try CryptoVaultAES.decrypt(payload.data, using: key, authenticating: aad.data))
     } catch {
       throw pigeonError(error, subject: "AES")
@@ -57,8 +57,8 @@ final class AesHardwareKeyHostApiImpl: AesHardwareKeyHostApi {
 
   /// 1. `CryptoVaultKeychainManager.load` reads the encrypted AES key.
   /// 2. `CryptoVaultECIES.decrypt` opens it with the P-256 key in the enclave.
-  private func loadKey(_ identifier: String) throws -> SymmetricKey {
-    guard let encrypted = try CryptoVaultKeychainManager().load(account: identifier) else {
+  private func loadKey(_ identifier: String, iosService: String?) throws -> SymmetricKey {
+    guard let encrypted = try keychainManager(iosService).load(account: identifier) else {
       throw pigeonFail("KEY_NOT_FOUND", "No key is stored under identifier \"\(identifier)\"")
     }
     return SymmetricKey(data: try openStoredKey(encrypted, tag: identifier))

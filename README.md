@@ -443,7 +443,7 @@ final key = await hardwareKey.deriveAesKey(
 );
 
 await hardwareKey.isKeyExist('agreement');
-await hardwareKey.deleteKey('agreement');
+await CryptoVaultKeyManager().deleteKey('agreement');
 ```
 
 `getPublicKey` works on Android only. Use one identifier for one scheme.
@@ -468,7 +468,7 @@ The class accepts only the exact 91-byte form. A key with trailing bytes, anothe
 
 ### P-256, hardware key (Android 12+ and iOS)
 
-`CryptoVaultEcdhHardwareKey` keeps the private key in secure hardware. You refer to it by an alias. It has no software fallback. `deleteKey` works on Android only, because the Swift library cannot delete a Secure Enclave key.
+`CryptoVaultEcdhHardwareKey` keeps the private key in secure hardware. You refer to it by an alias. It has no software fallback.
 
 - Android: the app chooses `hardwareLevel` in `CryptoVaultEcdhAndroidKeyOptions`, and the field is required. `strongBox` asks for StrongBox, and a device without it throws `strongBoxNotSupported`. `trustedEnvironment` throws `algorithmNotSupported` until the Android library can enforce it. Key agreement in StrongBox is not tested on a device yet, so a StrongBox that cannot do it may report `unknown`.
 - iOS: the key is in the Secure Enclave. A device without one throws `algorithmNotSupported`.
@@ -495,7 +495,7 @@ final key = await hardwareKey.deriveAesKey(
 
 await hardwareKey.getPublicKey('session');
 await hardwareKey.isKeyExist('session');
-await hardwareKey.deleteKey('session');
+await CryptoVaultKeyManager().deleteKey('session');
 ```
 
 `generateKey` never replaces a key. Keys do not survive an app reinstall or a device restore, and then `deriveAesKey` throws `keyPermanentlyInvalidated`. A peer key that is not valid throws `invalidKey`.
@@ -549,7 +549,7 @@ final verified = await hardwareKey.verify(
 
 await hardwareKey.getPublicKey('identity');
 await hardwareKey.isKeyExist('identity');
-await hardwareKey.deleteKey('identity'); // Android only
+await CryptoVaultKeyManager().deleteKey('identity');
 ```
 
 ## Hardware support and key protection
@@ -565,6 +565,26 @@ final level = await keyManager.getKeyProtectionLevel('identity');
 ```
 
 `isHardwareKeySupported` can be `true` on an Android device without StrongBox. A class that takes `hardwareLevel: strongBox` still throws `strongBoxNotSupported` there. The level is what the device reports and is not a proof to a server.
+
+## Deleting hardware keys
+
+`CryptoVaultKeyManager.deleteKey` deletes the key of any `HardwareKey` class:
+
+```dart
+await CryptoVaultKeyManager().deleteKey('identity');
+```
+
+On Android it removes the Android Keystore entry. On iOS it removes the saved Keychain item and the Secure Enclave key. It does nothing when there is no key, and it cannot be undone. It removes whatever is kept under the identifier, so use one identifier for one class. Give `iosService` when the key was made with one.
+
+## iOS Keychain service
+
+On iOS, `CryptoVaultAesHardwareKey`, `CryptoVaultEd25519HardwareKey`, `CryptoVaultRsaOaepHardwareKey`, `CryptoVaultRsaPssHardwareKey` and `CryptoVaultX25519HardwareKey` save the key in the Keychain. The account is the identifier. The service defaults to the one of the Swift library, and you can set your own:
+
+```dart
+final aes = CryptoVaultAesHardwareKey(iosService: 'com.example.app.keys');
+```
+
+Pass the same value on every use of a key, or the key is not found. The service does not separate identifiers: the Secure Enclave key is stored by identifier alone, so keep identifiers unique, and call `CryptoVaultKeyManager.deleteKey` with the service that made the key. Android ignores this value.
 
 ## Errors
 

@@ -16,6 +16,14 @@ abstract class CryptoVaultKeyManager {
   /// strongBox` still throw `strongBoxNotSupported` on a device with a TEE only.
   Future<bool> isHardwareKeySupported();
 
+  /// Deletes the key under [identifier], whichever hardware key class made it.
+  /// Does nothing when there is none. This cannot be undone.
+  ///
+  /// Android removes the Keystore entry. iOS removes the Keychain item and the
+  /// Secure Enclave key. Give [iosService] when the key was made with one.
+  /// Android ignores it.
+  Future<void> deleteKey(String identifier, {String? iosService});
+
   /// Where the key under [identifier] is kept. Android only; iOS throws
   /// `algorithmNotSupported`. Throws `keyNotFound` when there is no such key.
   Future<CryptoVaultKeyProtectionLevel> getKeyProtectionLevel(

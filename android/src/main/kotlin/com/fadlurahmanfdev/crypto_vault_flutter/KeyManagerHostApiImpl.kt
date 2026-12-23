@@ -11,6 +11,9 @@ internal class KeyManagerHostApiImpl(
     override fun isHardwareKeySupported(): Boolean =
         forwardErrors { keyManager.isHardwareKeySupported(context) }
 
+    override fun deleteKey(identifier: String, iosService: String?) =
+        forwardErrors { keyManager.deleteKey(identifier) }
+
     override fun getKeyProtectionLevel(identifier: String): KeyProtectionLevelMessage = forwardErrors {
         when (keyManager.getKeyProtectionLevel(identifier)) {
             KeyProtectionLevel.SOFTWARE -> KeyProtectionLevelMessage.SOFTWARE
