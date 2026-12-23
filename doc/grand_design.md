@@ -195,7 +195,7 @@ Read from `refactor/4.0.0` (Kotlin) and `main` (Swift), 2026-12-21. Kotlin 4.0.0
 | P-256 agreement | `CryptoVaultP256` (bytes), `...AndroidKeyStore` (API 31) | `P256KeyPair` (software), `P256AgreementKey` (Secure Enclave). Since `ad65326` the public key form is the app's choice (`P256PublicKeyEncoding`, no default) | Yes. The plugin fixes X.509 (D20) |
 | HPKE | `CryptoVaultHPKE`: X25519 and X-Wing, key bytes, no `aad` input | `HPKECipher.seal` (has `aad`), `HPKEKeyPair.open` (the private key stays inside, opens once). X25519 only, iOS 17 | Yes, with an opaque key pair (D5, D22, D23) |
 | ECIES, own HKDF helper | No | No | Neither. Both removed from the plugin in Phase 5, except the HKDF helpers that HPKE still uses |
-| Certificate chain, StrongBox check | `CryptoVaultCertificateManager`, `CryptoVaultKeyManager` | No | Android only |
+| Certificate chain, StrongBox check | `CryptoVaultCertificateManager`, `CryptoVaultKeyStoreManager` | No | Android only |
 
 ## 4. What the plugin has today, against that rule
 
@@ -338,6 +338,7 @@ Each one blocks the phase named in the last column. The recommendation is mine a
 | D25 | Decided on 2026-12-23. `CryptoVaultP256` and `CryptoVaultP256HardwareKey` are renamed `CryptoVaultEcdh` and `CryptoVaultEcdhHardwareKey`. iOS uses `CryptoVaultECDH`, `CryptoVaultECIES.publicKey` and `CryptoVaultSEKeyManager`. Swift takes and returns the 65-byte point, so Dart sends the peer key in both forms and writes the returned point as X.509. Swift cannot delete a Secure Enclave key, so `deleteKey` reports `UNIMPLEMENTED` on iOS. Also: `CryptoVaultHPKE` now takes private key bytes, so the key registry of D22 is gone. | Ask Swift for a delete. | Done |
 | D26 | Decided on 2026-12-23. `CryptoVaultX25519AndroidKeyStore` is renamed `CryptoVaultX25519HardwareKey` and works on iOS: the adapter chains `CryptoVaultX25519`, `CryptoVaultECIES` and `CryptoVaultKeychainManager`. Swift cannot read the public key from an X25519 private key, so `getPublicKey` reports `UNIMPLEMENTED` on iOS. Android cannot promise hardware for this key. | Ask Swift for a public key function. | Done |
 | D27 | Decided on 2026-12-23. `CryptoVaultEc` and `CryptoVaultEcKeyStore` are replaced by `CryptoVaultEcdsa` and `CryptoVaultEcdsaHardwareKey`. Forms follow D4: raw 64-byte signatures and X.509 public keys. Swift returns DER signatures and 65-byte points, so Dart converts both. `deleteKey` reports `UNIMPLEMENTED` on iOS. | Ask Swift for a delete. | Done |
+| D28 | Open, found on 2026-12-23. Kotlin renamed `CryptoVaultKeyManager` to `CryptoVaultKeyStoreManager` (fixed in the plugin) and added `isTeeSupported()` and `getKeyProtectionLevel(alias)`. Swift has neither. Kotlin still cannot require the TEE when it makes a key, so D12 stays open. | Keep both out of the plugin until an app needs them. If so, add them as Android-only functions. | none |
 
 ## 7. Phases
 
