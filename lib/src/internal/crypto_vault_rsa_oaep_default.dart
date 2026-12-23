@@ -8,8 +8,6 @@ import 'package:crypto_vault/src/internal/crypto_vault_rsa_common.dart';
 import 'package:flutter/foundation.dart' show compute;
 import 'package:pointycastle/export.dart';
 
-const _hashLength = 32;
-
 class CryptoVaultRsaOaepDefault implements CryptoVaultRsaOaep {
   @override
   Future<CryptoVaultKeyPair> generateKey({int keySize = 2048}) =>
@@ -19,22 +17,8 @@ class CryptoVaultRsaOaepDefault implements CryptoVaultRsaOaep {
   Future<Uint8List> encrypt({
     required Uint8List publicKey,
     required Uint8List plainText,
-  }) async {
-    final key = rsaPublicKey(publicKey);
-    final limit = rsaLength(key.modulus!) - 2 * _hashLength - 2;
-    if (plainText.length > limit) {
-      throw CryptoVaultException(
-        code: CryptoVaultErrorCode.invalidArgument,
-        message: 'RSA-OAEP can encrypt at most $limit bytes with this key, '
-            'but got ${plainText.length}',
-      );
-    }
-    return rsaRun(
-      'encrypt',
-      () => _cipher(true, PublicKeyParameter<RSAPublicKey>(key))
-          .process(plainText),
-    );
-  }
+  }) async =>
+      rsaOaepEncrypt(publicKey, plainText);
 
   @override
   Future<Uint8List> decrypt({
@@ -56,17 +40,7 @@ Uint8List _decrypt((Uint8List, Uint8List) args) {
   }
   return rsaRun(
     'decrypt',
-    () => _cipher(false, PrivateKeyParameter<RSAPrivateKey>(key))
+    () => rsaOaepCipher(false, PrivateKeyParameter<RSAPrivateKey>(key))
         .process(encrypted),
   );
-}
-
-AsymmetricBlockCipher _cipher(
-  bool forEncryption,
-  AsymmetricKeyParameter key,
-) {
-  final cipher = OAEPEncoding.withSHA256(RSAEngine())
-    ..init(forEncryption, ParametersWithRandom(key, rsaSecureRandom()));
-  // init() sets MGF1 to the OAEP hash; Android Keystore uses SHA-1.
-  return cipher..mgf1Hash = SHA1Digest();
 }

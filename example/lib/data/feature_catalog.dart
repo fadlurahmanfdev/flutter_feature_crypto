@@ -39,6 +39,16 @@ const featureCatalog = [
         desc: 'RSA-2048 with a key held by the app',
         run: rsaPssRunner,
       ),
+      FeatureModel(
+        title: 'OAEP hardware key',
+        desc: 'Decrypt with a key protected by the platform',
+        run: rsaOaepHardwareKeyRunner,
+      ),
+      FeatureModel(
+        title: 'PSS hardware key',
+        desc: 'Sign with a key protected by the platform',
+        run: rsaPssHardwareKeyRunner,
+      ),
     ],
   ),
   CategoryModel(

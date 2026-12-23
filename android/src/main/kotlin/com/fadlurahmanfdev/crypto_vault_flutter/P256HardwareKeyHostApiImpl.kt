@@ -1,14 +1,14 @@
 package com.fadlurahmanfdev.crypto_vault_flutter
 
 import android.annotation.SuppressLint
-import com.fadlurahmanfdev.crypto_vault.api.ecdh.CryptoVaultP256AndroidKeyStore
+import com.fadlurahmanfdev.crypto_vault.api.keyagreement.CryptoVaultECDHAndroidKeyStore
 import com.fadlurahmanfdev.crypto_vault.model.ECKeyOptions
 import com.fadlurahmanfdev.crypto_vault.model.KeyProtection
 
 // The library needs Android 12 and throws ALGORITHM_NOT_SUPPORTED below it, so this class adds no check.
 @SuppressLint("NewApi")
 internal class P256HardwareKeyHostApiImpl(
-    private val vault: CryptoVaultP256AndroidKeyStore = CryptoVaultP256AndroidKeyStore.create(),
+    private val vault: CryptoVaultECDHAndroidKeyStore = CryptoVaultECDHAndroidKeyStore.create(),
 ) : P256HardwareKeyHostApi {
     override fun generateKey(alias: String, options: P256KeyOptionsMessage): ByteArray = forwardErrors {
         // A setting left null keeps the library default.

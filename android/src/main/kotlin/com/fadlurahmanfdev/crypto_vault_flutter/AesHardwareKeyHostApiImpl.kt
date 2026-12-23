@@ -1,6 +1,6 @@
 package com.fadlurahmanfdev.crypto_vault_flutter
 
-import com.fadlurahmanfdev.crypto_vault.api.aes.CryptoVaultAESAndroidKeyStore
+import com.fadlurahmanfdev.crypto_vault.api.encryption.CryptoVaultAESAndroidKeyStore
 import com.fadlurahmanfdev.crypto_vault.model.AESKeyOptions
 import com.fadlurahmanfdev.crypto_vault.model.KeyProtection
 

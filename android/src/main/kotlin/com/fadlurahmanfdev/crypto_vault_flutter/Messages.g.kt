@@ -192,28 +192,6 @@ class CryptoVaultFlutterError (
   val details: Any? = null
 ) : RuntimeException()
 
-enum class RsaEncryptionPaddingMessage(val raw: Int) {
-  OAEP_SHA256(0),
-  PKCS1(1);
-
-  companion object {
-    fun ofRaw(raw: Int): RsaEncryptionPaddingMessage? {
-      return values().firstOrNull { it.raw == raw }
-    }
-  }
-}
-
-enum class RsaSignaturePaddingMessage(val raw: Int) {
-  PSS(0),
-  PKCS1(1);
-
-  companion object {
-    fun ofRaw(raw: Int): RsaSignaturePaddingMessage? {
-      return values().firstOrNull { it.raw == raw }
-    }
-  }
-}
-
 enum class HpkeSuiteMessage(val raw: Int) {
   X25519(0),
   X_WING(1);
@@ -311,31 +289,29 @@ data class AesKeyOptionsMessage (
   }
 }
 
-/** Generated class from Pigeon that represents data sent in messages. */
-data class RsaKeyOptionsMessage (
-  val keySize: Long,
-  val encryptionPadding: RsaEncryptionPaddingMessage,
-  val signaturePadding: RsaSignaturePaddingMessage,
-  val strongBoxBacked: Boolean,
+/**
+ * Every field is optional because Kotlin has a default for each of them.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class AndroidRsaKeyOptionsMessage (
+  val strongBoxBacked: Boolean? = null,
+  val unlockedDeviceRequired: Boolean? = null,
   val userAuthenticationValiditySeconds: Long? = null
 )
  {
   companion object {
-    fun fromList(pigeonVar_list: List<Any?>): RsaKeyOptionsMessage {
-      val keySize = pigeonVar_list[0] as Long
-      val encryptionPadding = pigeonVar_list[1] as RsaEncryptionPaddingMessage
-      val signaturePadding = pigeonVar_list[2] as RsaSignaturePaddingMessage
-      val strongBoxBacked = pigeonVar_list[3] as Boolean
-      val userAuthenticationValiditySeconds = pigeonVar_list[4] as Long?
-      return RsaKeyOptionsMessage(keySize, encryptionPadding, signaturePadding, strongBoxBacked, userAuthenticationValiditySeconds)
+    fun fromList(pigeonVar_list: List<Any?>): AndroidRsaKeyOptionsMessage {
+      val strongBoxBacked = pigeonVar_list[0] as Boolean?
+      val unlockedDeviceRequired = pigeonVar_list[1] as Boolean?
+      val userAuthenticationValiditySeconds = pigeonVar_list[2] as Long?
+      return AndroidRsaKeyOptionsMessage(strongBoxBacked, unlockedDeviceRequired, userAuthenticationValiditySeconds)
     }
   }
   fun toList(): List<Any?> {
     return listOf(
-      keySize,
-      encryptionPadding,
-      signaturePadding,
       strongBoxBacked,
+      unlockedDeviceRequired,
       userAuthenticationValiditySeconds,
     )
   }
@@ -346,21 +322,60 @@ data class RsaKeyOptionsMessage (
     if (this === other) {
       return true
     }
-    val other = other as RsaKeyOptionsMessage
-    return MessagesPigeonUtils.deepEquals(this.keySize, other.keySize) && MessagesPigeonUtils.deepEquals(this.encryptionPadding, other.encryptionPadding) && MessagesPigeonUtils.deepEquals(this.signaturePadding, other.signaturePadding) && MessagesPigeonUtils.deepEquals(this.strongBoxBacked, other.strongBoxBacked) && MessagesPigeonUtils.deepEquals(this.userAuthenticationValiditySeconds, other.userAuthenticationValiditySeconds)
+    val other = other as AndroidRsaKeyOptionsMessage
+    return MessagesPigeonUtils.deepEquals(this.strongBoxBacked, other.strongBoxBacked) && MessagesPigeonUtils.deepEquals(this.unlockedDeviceRequired, other.unlockedDeviceRequired) && MessagesPigeonUtils.deepEquals(this.userAuthenticationValiditySeconds, other.userAuthenticationValiditySeconds)
   }
 
   override fun hashCode(): Int {
     var result = javaClass.hashCode()
-    result = 31 * result + MessagesPigeonUtils.deepHash(this.keySize)
-    result = 31 * result + MessagesPigeonUtils.deepHash(this.encryptionPadding)
-    result = 31 * result + MessagesPigeonUtils.deepHash(this.signaturePadding)
     result = 31 * result + MessagesPigeonUtils.deepHash(this.strongBoxBacked)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.unlockedDeviceRequired)
     result = 31 * result + MessagesPigeonUtils.deepHash(this.userAuthenticationValiditySeconds)
     return result
   }
   override fun toString(): String {
-    return "RsaKeyOptionsMessage(keySize=$keySize, encryptionPadding=$encryptionPadding, signaturePadding=$signaturePadding, strongBoxBacked=$strongBoxBacked, userAuthenticationValiditySeconds=$userAuthenticationValiditySeconds)"
+    return "AndroidRsaKeyOptionsMessage(strongBoxBacked=$strongBoxBacked, unlockedDeviceRequired=$unlockedDeviceRequired, userAuthenticationValiditySeconds=$userAuthenticationValiditySeconds)"
+  }
+}
+
+/**
+ * Swift has no setting that iOS needs from the app, so there is no iOS message.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class RsaKeyOptionsMessage (
+  val android: AndroidRsaKeyOptionsMessage
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): RsaKeyOptionsMessage {
+      val android = pigeonVar_list[0] as AndroidRsaKeyOptionsMessage
+      return RsaKeyOptionsMessage(android)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      android,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as RsaKeyOptionsMessage
+    return MessagesPigeonUtils.deepEquals(this.android, other.android)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.android)
+    return result
+  }
+  override fun toString(): String {
+    return "RsaKeyOptionsMessage(android=$android)"
   }
 }
 
@@ -645,60 +660,55 @@ private open class MessagesPigeonCodec : StandardMessageCodec() {
     return when (type) {
       129.toByte() -> {
         return (readValue(buffer) as Long?)?.let {
-          RsaEncryptionPaddingMessage.ofRaw(it.toInt())
-        }
-      }
-      130.toByte() -> {
-        return (readValue(buffer) as Long?)?.let {
-          RsaSignaturePaddingMessage.ofRaw(it.toInt())
-        }
-      }
-      131.toByte() -> {
-        return (readValue(buffer) as Long?)?.let {
           HpkeSuiteMessage.ofRaw(it.toInt())
         }
       }
-      132.toByte() -> {
+      130.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
           AndroidAesKeyOptionsMessage.fromList(it)
         }
       }
-      133.toByte() -> {
+      131.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
           AesKeyOptionsMessage.fromList(it)
         }
       }
-      134.toByte() -> {
+      132.toByte() -> {
+        return (readValue(buffer) as? List<Any?>)?.let {
+          AndroidRsaKeyOptionsMessage.fromList(it)
+        }
+      }
+      133.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
           RsaKeyOptionsMessage.fromList(it)
         }
       }
-      135.toByte() -> {
+      134.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
           AndroidEd25519KeyOptionsMessage.fromList(it)
         }
       }
-      136.toByte() -> {
+      135.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
           Ed25519KeyOptionsMessage.fromList(it)
         }
       }
-      137.toByte() -> {
+      136.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
           AndroidX25519KeyOptionsMessage.fromList(it)
         }
       }
-      138.toByte() -> {
+      137.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
           AndroidP256KeyOptionsMessage.fromList(it)
         }
       }
-      139.toByte() -> {
+      138.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
           P256KeyOptionsMessage.fromList(it)
         }
       }
-      140.toByte() -> {
+      139.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
           HpkeKeyMessage.fromList(it)
         }
@@ -708,52 +718,48 @@ private open class MessagesPigeonCodec : StandardMessageCodec() {
   }
   override fun writeValue(stream: ByteArrayOutputStream, value: Any?)   {
     when (value) {
-      is RsaEncryptionPaddingMessage -> {
+      is HpkeSuiteMessage -> {
         stream.write(129)
         writeValue(stream, value.raw.toLong())
       }
-      is RsaSignaturePaddingMessage -> {
-        stream.write(130)
-        writeValue(stream, value.raw.toLong())
-      }
-      is HpkeSuiteMessage -> {
-        stream.write(131)
-        writeValue(stream, value.raw.toLong())
-      }
       is AndroidAesKeyOptionsMessage -> {
-        stream.write(132)
+        stream.write(130)
         writeValue(stream, value.toList())
       }
       is AesKeyOptionsMessage -> {
-        stream.write(133)
+        stream.write(131)
+        writeValue(stream, value.toList())
+      }
+      is AndroidRsaKeyOptionsMessage -> {
+        stream.write(132)
         writeValue(stream, value.toList())
       }
       is RsaKeyOptionsMessage -> {
-        stream.write(134)
+        stream.write(133)
         writeValue(stream, value.toList())
       }
       is AndroidEd25519KeyOptionsMessage -> {
-        stream.write(135)
+        stream.write(134)
         writeValue(stream, value.toList())
       }
       is Ed25519KeyOptionsMessage -> {
-        stream.write(136)
+        stream.write(135)
         writeValue(stream, value.toList())
       }
       is AndroidX25519KeyOptionsMessage -> {
-        stream.write(137)
+        stream.write(136)
         writeValue(stream, value.toList())
       }
       is AndroidP256KeyOptionsMessage -> {
-        stream.write(138)
+        stream.write(137)
         writeValue(stream, value.toList())
       }
       is P256KeyOptionsMessage -> {
-        stream.write(139)
+        stream.write(138)
         writeValue(stream, value.toList())
       }
       is HpkeKeyMessage -> {
-        stream.write(140)
+        stream.write(139)
         writeValue(stream, value.toList())
       }
       else -> super.writeValue(stream, value)
@@ -870,35 +876,30 @@ interface KeyManagerHostApi {
   }
 }
 /** Generated interface from Pigeon that represents a handler of messages from Flutter. */
-interface RsaKeyStoreHostApi {
-  fun generateKey(alias: String, options: RsaKeyOptionsMessage): ByteArray
-  fun getPublicKey(alias: String): ByteArray
-  fun encrypt(alias: String, plainText: ByteArray, padding: RsaEncryptionPaddingMessage): ByteArray
-  fun decrypt(alias: String, encrypted: ByteArray, padding: RsaEncryptionPaddingMessage): ByteArray
-  fun sign(alias: String, data: ByteArray, padding: RsaSignaturePaddingMessage): ByteArray
-  fun verify(alias: String, data: ByteArray, signature: ByteArray, padding: RsaSignaturePaddingMessage): Boolean
-  fun isKeyExist(alias: String): Boolean
-  fun deleteKey(alias: String)
+interface RsaOaepHardwareKeyHostApi {
+  fun generateKey(identifier: String, options: RsaKeyOptionsMessage): ByteArray
+  fun getPublicKey(identifier: String): ByteArray
+  fun decrypt(identifier: String, encrypted: ByteArray): ByteArray
 
   companion object {
-    /** The codec used by RsaKeyStoreHostApi. */
+    /** The codec used by RsaOaepHardwareKeyHostApi. */
     val codec: MessageCodec<Any?> by lazy {
       MessagesPigeonCodec()
     }
-    /** Sets up an instance of `RsaKeyStoreHostApi` to handle messages through the `binaryMessenger`. */
+    /** Sets up an instance of `RsaOaepHardwareKeyHostApi` to handle messages through the `binaryMessenger`. */
     @JvmOverloads
-    fun setUp(binaryMessenger: BinaryMessenger, api: RsaKeyStoreHostApi?, messageChannelSuffix: String = "") {
+    fun setUp(binaryMessenger: BinaryMessenger, api: RsaOaepHardwareKeyHostApi?, messageChannelSuffix: String = "") {
       val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
       val taskQueue = binaryMessenger.makeBackgroundTaskQueue()
       run {
-        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.crypto_vault.RsaKeyStoreHostApi.generateKey$separatedMessageChannelSuffix", codec, taskQueue)
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.crypto_vault.RsaOaepHardwareKeyHostApi.generateKey$separatedMessageChannelSuffix", codec, taskQueue)
         if (api != null) {
           channel.setMessageHandler { message, reply ->
             val args = message as List<Any?>
-            val aliasArg = args[0] as String
+            val identifierArg = args[0] as String
             val optionsArg = args[1] as RsaKeyOptionsMessage
             val wrapped: List<Any?> = try {
-              listOf(api.generateKey(aliasArg, optionsArg))
+              listOf(api.generateKey(identifierArg, optionsArg))
             } catch (exception: Throwable) {
               MessagesPigeonUtils.wrapError(exception)
             }
@@ -909,13 +910,13 @@ interface RsaKeyStoreHostApi {
         }
       }
       run {
-        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.crypto_vault.RsaKeyStoreHostApi.getPublicKey$separatedMessageChannelSuffix", codec, taskQueue)
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.crypto_vault.RsaOaepHardwareKeyHostApi.getPublicKey$separatedMessageChannelSuffix", codec, taskQueue)
         if (api != null) {
           channel.setMessageHandler { message, reply ->
             val args = message as List<Any?>
-            val aliasArg = args[0] as String
+            val identifierArg = args[0] as String
             val wrapped: List<Any?> = try {
-              listOf(api.getPublicKey(aliasArg))
+              listOf(api.getPublicKey(identifierArg))
             } catch (exception: Throwable) {
               MessagesPigeonUtils.wrapError(exception)
             }
@@ -926,34 +927,51 @@ interface RsaKeyStoreHostApi {
         }
       }
       run {
-        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.crypto_vault.RsaKeyStoreHostApi.encrypt$separatedMessageChannelSuffix", codec, taskQueue)
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.crypto_vault.RsaOaepHardwareKeyHostApi.decrypt$separatedMessageChannelSuffix", codec, taskQueue)
         if (api != null) {
           channel.setMessageHandler { message, reply ->
             val args = message as List<Any?>
-            val aliasArg = args[0] as String
-            val plainTextArg = args[1] as ByteArray
-            val paddingArg = args[2] as RsaEncryptionPaddingMessage
-            val wrapped: List<Any?> = try {
-              listOf(api.encrypt(aliasArg, plainTextArg, paddingArg))
-            } catch (exception: Throwable) {
-              MessagesPigeonUtils.wrapError(exception)
-            }
-            reply.reply(wrapped)
-          }
-        } else {
-          channel.setMessageHandler(null)
-        }
-      }
-      run {
-        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.crypto_vault.RsaKeyStoreHostApi.decrypt$separatedMessageChannelSuffix", codec, taskQueue)
-        if (api != null) {
-          channel.setMessageHandler { message, reply ->
-            val args = message as List<Any?>
-            val aliasArg = args[0] as String
+            val identifierArg = args[0] as String
             val encryptedArg = args[1] as ByteArray
-            val paddingArg = args[2] as RsaEncryptionPaddingMessage
             val wrapped: List<Any?> = try {
-              listOf(api.decrypt(aliasArg, encryptedArg, paddingArg))
+              listOf(api.decrypt(identifierArg, encryptedArg))
+            } catch (exception: Throwable) {
+              MessagesPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+    }
+  }
+}
+/** Generated interface from Pigeon that represents a handler of messages from Flutter. */
+interface RsaPssHardwareKeyHostApi {
+  fun generateKey(identifier: String, options: RsaKeyOptionsMessage): ByteArray
+  fun getPublicKey(identifier: String): ByteArray
+  fun sign(identifier: String, data: ByteArray): ByteArray
+
+  companion object {
+    /** The codec used by RsaPssHardwareKeyHostApi. */
+    val codec: MessageCodec<Any?> by lazy {
+      MessagesPigeonCodec()
+    }
+    /** Sets up an instance of `RsaPssHardwareKeyHostApi` to handle messages through the `binaryMessenger`. */
+    @JvmOverloads
+    fun setUp(binaryMessenger: BinaryMessenger, api: RsaPssHardwareKeyHostApi?, messageChannelSuffix: String = "") {
+      val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
+      val taskQueue = binaryMessenger.makeBackgroundTaskQueue()
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.crypto_vault.RsaPssHardwareKeyHostApi.generateKey$separatedMessageChannelSuffix", codec, taskQueue)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val identifierArg = args[0] as String
+            val optionsArg = args[1] as RsaKeyOptionsMessage
+            val wrapped: List<Any?> = try {
+              listOf(api.generateKey(identifierArg, optionsArg))
             } catch (exception: Throwable) {
               MessagesPigeonUtils.wrapError(exception)
             }
@@ -964,70 +982,31 @@ interface RsaKeyStoreHostApi {
         }
       }
       run {
-        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.crypto_vault.RsaKeyStoreHostApi.sign$separatedMessageChannelSuffix", codec, taskQueue)
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.crypto_vault.RsaPssHardwareKeyHostApi.getPublicKey$separatedMessageChannelSuffix", codec, taskQueue)
         if (api != null) {
           channel.setMessageHandler { message, reply ->
             val args = message as List<Any?>
-            val aliasArg = args[0] as String
+            val identifierArg = args[0] as String
+            val wrapped: List<Any?> = try {
+              listOf(api.getPublicKey(identifierArg))
+            } catch (exception: Throwable) {
+              MessagesPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.crypto_vault.RsaPssHardwareKeyHostApi.sign$separatedMessageChannelSuffix", codec, taskQueue)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val identifierArg = args[0] as String
             val dataArg = args[1] as ByteArray
-            val paddingArg = args[2] as RsaSignaturePaddingMessage
             val wrapped: List<Any?> = try {
-              listOf(api.sign(aliasArg, dataArg, paddingArg))
-            } catch (exception: Throwable) {
-              MessagesPigeonUtils.wrapError(exception)
-            }
-            reply.reply(wrapped)
-          }
-        } else {
-          channel.setMessageHandler(null)
-        }
-      }
-      run {
-        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.crypto_vault.RsaKeyStoreHostApi.verify$separatedMessageChannelSuffix", codec, taskQueue)
-        if (api != null) {
-          channel.setMessageHandler { message, reply ->
-            val args = message as List<Any?>
-            val aliasArg = args[0] as String
-            val dataArg = args[1] as ByteArray
-            val signatureArg = args[2] as ByteArray
-            val paddingArg = args[3] as RsaSignaturePaddingMessage
-            val wrapped: List<Any?> = try {
-              listOf(api.verify(aliasArg, dataArg, signatureArg, paddingArg))
-            } catch (exception: Throwable) {
-              MessagesPigeonUtils.wrapError(exception)
-            }
-            reply.reply(wrapped)
-          }
-        } else {
-          channel.setMessageHandler(null)
-        }
-      }
-      run {
-        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.crypto_vault.RsaKeyStoreHostApi.isKeyExist$separatedMessageChannelSuffix", codec, taskQueue)
-        if (api != null) {
-          channel.setMessageHandler { message, reply ->
-            val args = message as List<Any?>
-            val aliasArg = args[0] as String
-            val wrapped: List<Any?> = try {
-              listOf(api.isKeyExist(aliasArg))
-            } catch (exception: Throwable) {
-              MessagesPigeonUtils.wrapError(exception)
-            }
-            reply.reply(wrapped)
-          }
-        } else {
-          channel.setMessageHandler(null)
-        }
-      }
-      run {
-        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.crypto_vault.RsaKeyStoreHostApi.deleteKey$separatedMessageChannelSuffix", codec, taskQueue)
-        if (api != null) {
-          channel.setMessageHandler { message, reply ->
-            val args = message as List<Any?>
-            val aliasArg = args[0] as String
-            val wrapped: List<Any?> = try {
-              api.deleteKey(aliasArg)
-              listOf(null)
+              listOf(api.sign(identifierArg, dataArg))
             } catch (exception: Throwable) {
               MessagesPigeonUtils.wrapError(exception)
             }

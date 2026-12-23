@@ -1,6 +1,6 @@
 package com.fadlurahmanfdev.crypto_vault_flutter
 
-import com.fadlurahmanfdev.crypto_vault.api.hpke.CryptoVaultHPKE
+import com.fadlurahmanfdev.crypto_vault.api.hybrid.CryptoVaultHPKE
 import com.fadlurahmanfdev.crypto_vault.model.CryptoVaultKeyPair
 import com.fadlurahmanfdev.crypto_vault.model.HPKESuite
 

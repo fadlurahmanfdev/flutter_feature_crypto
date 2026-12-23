@@ -15,6 +15,7 @@ import 'package:pigeon/pigeon.dart';
     swiftOptions: SwiftOptions(errorClassName: 'CryptoVaultPigeonError'),
   ),
 )
+
 /// Every field is optional because Kotlin has a default for each of them.
 class AndroidAesKeyOptionsMessage {
   AndroidAesKeyOptionsMessage({
@@ -52,68 +53,48 @@ abstract class KeyManagerHostApi {
   bool isStrongBoxSupported();
 }
 
-enum RsaEncryptionPaddingMessage { oaepSha256, pkcs1 }
-
-enum RsaSignaturePaddingMessage { pss, pkcs1 }
-
-class RsaKeyOptionsMessage {
-  RsaKeyOptionsMessage({
-    required this.keySize,
-    required this.encryptionPadding,
-    required this.signaturePadding,
-    required this.strongBoxBacked,
+/// Every field is optional because Kotlin has a default for each of them.
+class AndroidRsaKeyOptionsMessage {
+  AndroidRsaKeyOptionsMessage({
+    this.strongBoxBacked,
+    this.unlockedDeviceRequired,
     this.userAuthenticationValiditySeconds,
   });
 
-  int keySize;
-  RsaEncryptionPaddingMessage encryptionPadding;
-  RsaSignaturePaddingMessage signaturePadding;
-  bool strongBoxBacked;
+  bool? strongBoxBacked;
+  bool? unlockedDeviceRequired;
   int? userAuthenticationValiditySeconds;
 }
 
+/// Swift has no setting that iOS needs from the app, so there is no iOS message.
+class RsaKeyOptionsMessage {
+  RsaKeyOptionsMessage({required this.android});
+
+  AndroidRsaKeyOptionsMessage android;
+}
+
 @HostApi()
-abstract class RsaKeyStoreHostApi {
+abstract class RsaOaepHardwareKeyHostApi {
   @TaskQueue(type: TaskQueueType.serialBackgroundThread)
-  Uint8List generateKey(String alias, RsaKeyOptionsMessage options);
+  Uint8List generateKey(String identifier, RsaKeyOptionsMessage options);
 
   @TaskQueue(type: TaskQueueType.serialBackgroundThread)
-  Uint8List getPublicKey(String alias);
+  Uint8List getPublicKey(String identifier);
 
   @TaskQueue(type: TaskQueueType.serialBackgroundThread)
-  Uint8List encrypt(
-    String alias,
-    Uint8List plainText,
-    RsaEncryptionPaddingMessage padding,
-  );
+  Uint8List decrypt(String identifier, Uint8List encrypted);
+}
+
+@HostApi()
+abstract class RsaPssHardwareKeyHostApi {
+  @TaskQueue(type: TaskQueueType.serialBackgroundThread)
+  Uint8List generateKey(String identifier, RsaKeyOptionsMessage options);
 
   @TaskQueue(type: TaskQueueType.serialBackgroundThread)
-  Uint8List decrypt(
-    String alias,
-    Uint8List encrypted,
-    RsaEncryptionPaddingMessage padding,
-  );
+  Uint8List getPublicKey(String identifier);
 
   @TaskQueue(type: TaskQueueType.serialBackgroundThread)
-  Uint8List sign(
-    String alias,
-    Uint8List data,
-    RsaSignaturePaddingMessage padding,
-  );
-
-  @TaskQueue(type: TaskQueueType.serialBackgroundThread)
-  bool verify(
-    String alias,
-    Uint8List data,
-    Uint8List signature,
-    RsaSignaturePaddingMessage padding,
-  );
-
-  @TaskQueue(type: TaskQueueType.serialBackgroundThread)
-  bool isKeyExist(String alias);
-
-  @TaskQueue(type: TaskQueueType.serialBackgroundThread)
-  void deleteKey(String alias);
+  Uint8List sign(String identifier, Uint8List data);
 }
 
 /// Every field is optional because Kotlin has a default for each of them.

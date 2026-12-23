@@ -8,7 +8,7 @@ import Foundation
 /// `ALGORITHM_NOT_SUPPORTED`.
 final class Ed25519HardwareKeyHostApiImpl: Ed25519HardwareKeyHostApi {
 
-  /// 1. `CryptoVaultECIES.generateKey` makes a P-256 key in the Secure Enclave.
+  /// 1. `CryptoVaultECIES.generateSecureEnclaveKey` makes a P-256 key in the Secure Enclave.
   /// 2. `CryptoVaultEd25519.generateKeyPair` makes the Ed25519 key in software.
   /// 3. `CryptoVaultECIES.encrypt` encrypts the private key with the P-256 key.
   /// 4. `CryptoVaultKeychainDataStore.save` keeps the encrypted bytes.
@@ -20,7 +20,7 @@ final class Ed25519HardwareKeyHostApiImpl: Ed25519HardwareKeyHostApi {
     try checkAlias(identifier)
     do {
       let ecies = CryptoVaultECIES()
-      _ = try ecies.generateKey(tag: identifier)
+      _ = try ecies.generateSecureEnclaveKey(tag: identifier)
       let keyPair = CryptoVaultEd25519().generateKeyPair()
       let encrypted = try ecies.encrypt(keyPair.privateKey, tag: identifier)
       try CryptoVaultKeychainDataStore().save(encrypted, account: identifier)

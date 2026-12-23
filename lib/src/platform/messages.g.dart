@@ -97,16 +97,6 @@ int _deepHash(Object? value) {
 }
 
 
-enum RsaEncryptionPaddingMessage {
-  oaepSha256,
-  pkcs1,
-}
-
-enum RsaSignaturePaddingMessage {
-  pss,
-  pkcs1,
-}
-
 enum HpkeSuiteMessage {
   x25519,
   xWing,
@@ -213,32 +203,73 @@ class AesKeyOptionsMessage {
   }
 }
 
-class RsaKeyOptionsMessage {
-  RsaKeyOptionsMessage({
-    required this.keySize,
-    required this.encryptionPadding,
-    required this.signaturePadding,
-    required this.strongBoxBacked,
+/// Every field is optional because Kotlin has a default for each of them.
+class AndroidRsaKeyOptionsMessage {
+  AndroidRsaKeyOptionsMessage({
+    this.strongBoxBacked,
+    this.unlockedDeviceRequired,
     this.userAuthenticationValiditySeconds,
   });
 
-  int keySize;
+  bool? strongBoxBacked;
 
-  RsaEncryptionPaddingMessage encryptionPadding;
-
-  RsaSignaturePaddingMessage signaturePadding;
-
-  bool strongBoxBacked;
+  bool? unlockedDeviceRequired;
 
   int? userAuthenticationValiditySeconds;
 
   List<Object?> _toList() {
     return <Object?>[
-      keySize,
-      encryptionPadding,
-      signaturePadding,
       strongBoxBacked,
+      unlockedDeviceRequired,
       userAuthenticationValiditySeconds,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static AndroidRsaKeyOptionsMessage decode(Object result) {
+    result as List<Object?>;
+    return AndroidRsaKeyOptionsMessage(
+      strongBoxBacked: result[0] as bool?,
+      unlockedDeviceRequired: result[1] as bool?,
+      userAuthenticationValiditySeconds: result[2] as int?,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! AndroidRsaKeyOptionsMessage || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(strongBoxBacked, other.strongBoxBacked) && _deepEquals(unlockedDeviceRequired, other.unlockedDeviceRequired) && _deepEquals(userAuthenticationValiditySeconds, other.userAuthenticationValiditySeconds);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'AndroidRsaKeyOptionsMessage(strongBoxBacked: $strongBoxBacked, unlockedDeviceRequired: $unlockedDeviceRequired, userAuthenticationValiditySeconds: $userAuthenticationValiditySeconds)';
+  }
+}
+
+/// Swift has no setting that iOS needs from the app, so there is no iOS message.
+class RsaKeyOptionsMessage {
+  RsaKeyOptionsMessage({
+    required this.android,
+  });
+
+  AndroidRsaKeyOptionsMessage android;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      android,
     ];
   }
 
@@ -248,11 +279,7 @@ class RsaKeyOptionsMessage {
   static RsaKeyOptionsMessage decode(Object result) {
     result as List<Object?>;
     return RsaKeyOptionsMessage(
-      keySize: result[0]! as int,
-      encryptionPadding: result[1]! as RsaEncryptionPaddingMessage,
-      signaturePadding: result[2]! as RsaSignaturePaddingMessage,
-      strongBoxBacked: result[3]! as bool,
-      userAuthenticationValiditySeconds: result[4] as int?,
+      android: result[0]! as AndroidRsaKeyOptionsMessage,
     );
   }
 
@@ -265,7 +292,7 @@ class RsaKeyOptionsMessage {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(keySize, other.keySize) && _deepEquals(encryptionPadding, other.encryptionPadding) && _deepEquals(signaturePadding, other.signaturePadding) && _deepEquals(strongBoxBacked, other.strongBoxBacked) && _deepEquals(userAuthenticationValiditySeconds, other.userAuthenticationValiditySeconds);
+    return _deepEquals(android, other.android);
   }
 
   @override
@@ -274,7 +301,7 @@ class RsaKeyOptionsMessage {
 
   @override
   String toString() {
-    return 'RsaKeyOptionsMessage(keySize: $keySize, encryptionPadding: $encryptionPadding, signaturePadding: $signaturePadding, strongBoxBacked: $strongBoxBacked, userAuthenticationValiditySeconds: $userAuthenticationValiditySeconds)';
+    return 'RsaKeyOptionsMessage(android: $android)';
   }
 }
 
@@ -603,41 +630,38 @@ class _PigeonCodec extends StandardMessageCodec {
     if (value is int) {
       buffer.putUint8(4);
       buffer.putInt64(value);
-    }    else if (value is RsaEncryptionPaddingMessage) {
+    }    else if (value is HpkeSuiteMessage) {
       buffer.putUint8(129);
       writeValue(buffer, value.index);
-    }    else if (value is RsaSignaturePaddingMessage) {
-      buffer.putUint8(130);
-      writeValue(buffer, value.index);
-    }    else if (value is HpkeSuiteMessage) {
-      buffer.putUint8(131);
-      writeValue(buffer, value.index);
     }    else if (value is AndroidAesKeyOptionsMessage) {
-      buffer.putUint8(132);
+      buffer.putUint8(130);
       writeValue(buffer, value.encode());
     }    else if (value is AesKeyOptionsMessage) {
-      buffer.putUint8(133);
+      buffer.putUint8(131);
+      writeValue(buffer, value.encode());
+    }    else if (value is AndroidRsaKeyOptionsMessage) {
+      buffer.putUint8(132);
       writeValue(buffer, value.encode());
     }    else if (value is RsaKeyOptionsMessage) {
-      buffer.putUint8(134);
+      buffer.putUint8(133);
       writeValue(buffer, value.encode());
     }    else if (value is AndroidEd25519KeyOptionsMessage) {
-      buffer.putUint8(135);
+      buffer.putUint8(134);
       writeValue(buffer, value.encode());
     }    else if (value is Ed25519KeyOptionsMessage) {
-      buffer.putUint8(136);
+      buffer.putUint8(135);
       writeValue(buffer, value.encode());
     }    else if (value is AndroidX25519KeyOptionsMessage) {
-      buffer.putUint8(137);
+      buffer.putUint8(136);
       writeValue(buffer, value.encode());
     }    else if (value is AndroidP256KeyOptionsMessage) {
-      buffer.putUint8(138);
+      buffer.putUint8(137);
       writeValue(buffer, value.encode());
     }    else if (value is P256KeyOptionsMessage) {
-      buffer.putUint8(139);
+      buffer.putUint8(138);
       writeValue(buffer, value.encode());
     }    else if (value is HpkeKeyMessage) {
-      buffer.putUint8(140);
+      buffer.putUint8(139);
       writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
@@ -649,30 +673,26 @@ class _PigeonCodec extends StandardMessageCodec {
     switch (type) {
       case 129:
         final value = readValue(buffer) as int?;
-        return value == null ? null : RsaEncryptionPaddingMessage.values[value];
-      case 130:
-        final value = readValue(buffer) as int?;
-        return value == null ? null : RsaSignaturePaddingMessage.values[value];
-      case 131:
-        final value = readValue(buffer) as int?;
         return value == null ? null : HpkeSuiteMessage.values[value];
-      case 132:
+      case 130:
         return AndroidAesKeyOptionsMessage.decode(readValue(buffer)!);
-      case 133:
+      case 131:
         return AesKeyOptionsMessage.decode(readValue(buffer)!);
-      case 134:
+      case 132:
+        return AndroidRsaKeyOptionsMessage.decode(readValue(buffer)!);
+      case 133:
         return RsaKeyOptionsMessage.decode(readValue(buffer)!);
-      case 135:
+      case 134:
         return AndroidEd25519KeyOptionsMessage.decode(readValue(buffer)!);
-      case 136:
+      case 135:
         return Ed25519KeyOptionsMessage.decode(readValue(buffer)!);
-      case 137:
+      case 136:
         return AndroidX25519KeyOptionsMessage.decode(readValue(buffer)!);
-      case 138:
+      case 137:
         return AndroidP256KeyOptionsMessage.decode(readValue(buffer)!);
-      case 139:
+      case 138:
         return P256KeyOptionsMessage.decode(readValue(buffer)!);
-      case 140:
+      case 139:
         return HpkeKeyMessage.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
@@ -783,11 +803,11 @@ class KeyManagerHostApi {
   }
 }
 
-class RsaKeyStoreHostApi {
-  /// Constructor for [RsaKeyStoreHostApi]. The [binaryMessenger] named argument is
+class RsaOaepHardwareKeyHostApi {
+  /// Constructor for [RsaOaepHardwareKeyHostApi]. The [binaryMessenger] named argument is
   /// available for dependency injection. If it is left null, the default
   /// BinaryMessenger will be used which routes to the host platform.
-  RsaKeyStoreHostApi({BinaryMessenger? binaryMessenger, String messageChannelSuffix = ''})
+  RsaOaepHardwareKeyHostApi({BinaryMessenger? binaryMessenger, String messageChannelSuffix = ''})
       : pigeonVar_binaryMessenger = binaryMessenger,
         pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
   final BinaryMessenger? pigeonVar_binaryMessenger;
@@ -796,14 +816,14 @@ class RsaKeyStoreHostApi {
 
   final String pigeonVar_messageChannelSuffix;
 
-  Future<Uint8List> generateKey(String alias, RsaKeyOptionsMessage options) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.RsaKeyStoreHostApi.generateKey$pigeonVar_messageChannelSuffix';
+  Future<Uint8List> generateKey(String identifier, RsaKeyOptionsMessage options) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.RsaOaepHardwareKeyHostApi.generateKey$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[alias, options]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[identifier, options]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
@@ -815,14 +835,14 @@ class RsaKeyStoreHostApi {
     return pigeonVar_replyValue! as Uint8List;
   }
 
-  Future<Uint8List> getPublicKey(String alias) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.RsaKeyStoreHostApi.getPublicKey$pigeonVar_messageChannelSuffix';
+  Future<Uint8List> getPublicKey(String identifier) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.RsaOaepHardwareKeyHostApi.getPublicKey$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[alias]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[identifier]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
@@ -834,14 +854,47 @@ class RsaKeyStoreHostApi {
     return pigeonVar_replyValue! as Uint8List;
   }
 
-  Future<Uint8List> encrypt(String alias, Uint8List plainText, RsaEncryptionPaddingMessage padding) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.RsaKeyStoreHostApi.encrypt$pigeonVar_messageChannelSuffix';
+  Future<Uint8List> decrypt(String identifier, Uint8List encrypted) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.RsaOaepHardwareKeyHostApi.decrypt$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[alias, plainText, padding]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[identifier, encrypted]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as Uint8List;
+  }
+}
+
+class RsaPssHardwareKeyHostApi {
+  /// Constructor for [RsaPssHardwareKeyHostApi]. The [binaryMessenger] named argument is
+  /// available for dependency injection. If it is left null, the default
+  /// BinaryMessenger will be used which routes to the host platform.
+  RsaPssHardwareKeyHostApi({BinaryMessenger? binaryMessenger, String messageChannelSuffix = ''})
+      : pigeonVar_binaryMessenger = binaryMessenger,
+        pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
+  final BinaryMessenger? pigeonVar_binaryMessenger;
+
+  static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
+
+  final String pigeonVar_messageChannelSuffix;
+
+  Future<Uint8List> generateKey(String identifier, RsaKeyOptionsMessage options) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.RsaPssHardwareKeyHostApi.generateKey$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[identifier, options]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
@@ -853,14 +906,14 @@ class RsaKeyStoreHostApi {
     return pigeonVar_replyValue! as Uint8List;
   }
 
-  Future<Uint8List> decrypt(String alias, Uint8List encrypted, RsaEncryptionPaddingMessage padding) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.RsaKeyStoreHostApi.decrypt$pigeonVar_messageChannelSuffix';
+  Future<Uint8List> getPublicKey(String identifier) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.RsaPssHardwareKeyHostApi.getPublicKey$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[alias, encrypted, padding]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[identifier]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
@@ -872,14 +925,14 @@ class RsaKeyStoreHostApi {
     return pigeonVar_replyValue! as Uint8List;
   }
 
-  Future<Uint8List> sign(String alias, Uint8List data, RsaSignaturePaddingMessage padding) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.RsaKeyStoreHostApi.sign$pigeonVar_messageChannelSuffix';
+  Future<Uint8List> sign(String identifier, Uint8List data) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.RsaPssHardwareKeyHostApi.sign$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[alias, data, padding]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[identifier, data]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
@@ -889,62 +942,6 @@ class RsaKeyStoreHostApi {
     )
     ;
     return pigeonVar_replyValue! as Uint8List;
-  }
-
-  Future<bool> verify(String alias, Uint8List data, Uint8List signature, RsaSignaturePaddingMessage padding) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.RsaKeyStoreHostApi.verify$pigeonVar_messageChannelSuffix';
-    final pigeonVar_channel = BasicMessageChannel<Object?>(
-      pigeonVar_channelName,
-      pigeonChannelCodec,
-      binaryMessenger: pigeonVar_binaryMessenger,
-    );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[alias, data, signature, padding]);
-    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
-
-    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: false,
-    )
-    ;
-    return pigeonVar_replyValue! as bool;
-  }
-
-  Future<bool> isKeyExist(String alias) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.RsaKeyStoreHostApi.isKeyExist$pigeonVar_messageChannelSuffix';
-    final pigeonVar_channel = BasicMessageChannel<Object?>(
-      pigeonVar_channelName,
-      pigeonChannelCodec,
-      binaryMessenger: pigeonVar_binaryMessenger,
-    );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[alias]);
-    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
-
-    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: false,
-    )
-    ;
-    return pigeonVar_replyValue! as bool;
-  }
-
-  Future<void> deleteKey(String alias) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.crypto_vault.RsaKeyStoreHostApi.deleteKey$pigeonVar_messageChannelSuffix';
-    final pigeonVar_channel = BasicMessageChannel<Object?>(
-      pigeonVar_channelName,
-      pigeonChannelCodec,
-      binaryMessenger: pigeonVar_binaryMessenger,
-    );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[alias]);
-    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
-
-    _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: true,
-    )
-    ;
   }
 }
 

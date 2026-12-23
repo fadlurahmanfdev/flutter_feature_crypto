@@ -8,7 +8,7 @@ import Foundation
 /// alias. A device without a Secure Enclave fails with `ALGORITHM_NOT_SUPPORTED`.
 final class AesHardwareKeyHostApiImpl: AesHardwareKeyHostApi {
 
-  /// 1. `CryptoVaultECIES.generateKey` makes a P-256 key in the Secure Enclave.
+  /// 1. `CryptoVaultECIES.generateSecureEnclaveKey` makes a P-256 key in the Secure Enclave.
   /// 2. `CryptoVaultAES.generateKey` makes the AES key in software.
   /// 3. `CryptoVaultECIES.encrypt` encrypts the AES key with the P-256 key.
   /// 4. `CryptoVaultKeychainDataStore.save` keeps the encrypted bytes.
@@ -16,7 +16,7 @@ final class AesHardwareKeyHostApiImpl: AesHardwareKeyHostApi {
     try checkAlias(identifier)
     do {
       let ecies = CryptoVaultECIES()
-      _ = try ecies.generateKey(tag: identifier)
+      _ = try ecies.generateSecureEnclaveKey(tag: identifier)
       let key = CryptoVaultAES.generateKey()
       let encrypted = try ecies.encrypt(key.withUnsafeBytes { Data($0) }, tag: identifier)
       try CryptoVaultKeychainDataStore().save(encrypted, account: identifier)
