@@ -3,7 +3,7 @@ import 'dart:typed_data';
 import 'package:crypto_vault/src/common/crypto_vault_key_pair.dart';
 import 'package:crypto_vault/src/internal/crypto_vault_rsa_oaep_default.dart';
 
-/// RSA-OAEP encryption (SHA-256, MGF1 with SHA-1) with keys held by your code.
+/// RSA-OAEP encryption (SHA-256, MGF1 with SHA-256) with keys held by your code.
 /// Works on every platform.
 ///
 /// Public keys are X.509 DER, private keys PKCS#8 DER. Every failure is thrown

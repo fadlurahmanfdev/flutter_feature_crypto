@@ -18,13 +18,14 @@ Flutter cryptography library for AES, RSA, EC P-256, Ed25519, X25519 and HPKE. K
 | AES, software key (`CryptoVaultAes`) | ✅ | ✅ | ✅ pure Dart |
 | AES, hardware key (`CryptoVaultAesHardwareKey`) | ✅ Android 7.0+ (API 24) | ✅ iOS 16+, on a device with a Secure Enclave | ❌ |
 | RSA-OAEP and RSA-PSS, software key (`CryptoVaultRsaOaep`, `CryptoVaultRsaPss`) | ✅ | ✅ | ✅ pure Dart |
-| RSA, key store key (`CryptoVaultRsaKeyStore`) | ❌ not implemented yet | ❌ not implemented yet | ❌ |
+| RSA-OAEP, hardware key (`CryptoVaultRsaOaepHardwareKey`) | ✅ Android 15+ (API 35) | ✅ iOS 16+, on a device with a Secure Enclave | ❌ |
+| RSA-PSS, hardware key (`CryptoVaultRsaPssHardwareKey`) | ✅ Android 7.0+ (API 24) | ✅ iOS 16+, on a device with a Secure Enclave | ❌ |
 | Ed25519, software key (`CryptoVaultEd25519`) | ✅ | ✅ | ✅ pure Dart |
 | Ed25519, hardware key (`CryptoVaultEd25519HardwareKey`) | ✅ Android 13+ (API 33) | ✅ iOS 16+, on a device with a Secure Enclave | ❌ |
 | EC P-256 signing, software key (`CryptoVaultEc`) | ✅ | ✅ | ✅ pure Dart |
 | EC P-256 signing, key store key (`CryptoVaultEcKeyStore`) | ✅ Android 7.0+ | ❌ throws `UnimplementedError` | ❌ |
 | P-256 key agreement, software key (`CryptoVaultP256`) | ✅ | ✅ | ✅ pure Dart |
-| P-256 key agreement, hardware key (`CryptoVaultP256HardwareKey`) | ✅ Android 12+ (API 31), StrongBox only | ✅ iOS 16+, on a device with a Secure Enclave | ❌ |
+| P-256 key agreement, hardware key (`CryptoVaultP256HardwareKey`) | ✅ Android 12+ (API 31), StrongBox only | ❌ not implemented yet | ❌ |
 | X25519, software key (`CryptoVaultX25519`) | ✅ | ✅ | ✅ pure Dart |
 | X25519, Android key store key (`CryptoVaultX25519AndroidKeyStore`) | ✅ Android 13+ (API 33) | ❌ throws `algorithmNotSupported` | ❌ |
 | HPKE X25519 (`CryptoVaultHpke`) | ✅ | ✅ iOS 17+ | ❌ native |
@@ -207,7 +208,7 @@ Both classes are pure Dart and your code holds the private key. Use one key pair
 
 ### Encryption (RSA-OAEP)
 
-OAEP uses SHA-256 with MGF1 SHA-1. It only encrypts short messages, at most 190 bytes with a 2048-bit key. Encrypt large data with AES and use RSA for the AES key.
+OAEP uses SHA-256 with MGF1 SHA-256. It only encrypts short messages, at most 190 bytes with a 2048-bit key and 318 with a 3072-bit key. Encrypt large data with AES and use RSA for the AES key.
 
 ```dart
 final oaep = CryptoVaultRsaOaep();
@@ -247,9 +248,35 @@ final verified = await pss.verify(
 
 The Dart implementation is not constant-time, and Dart cannot erase key bytes from memory.
 
-### Key store key
+### Hardware key
 
-`CryptoVaultRsaKeyStore` is declared, but Android and iOS do not implement it yet. Every call fails.
+The private key is protected by the platform. Android keeps it in Android Keystore. iOS encrypts it with a Secure Enclave P-256 key and keeps the result in the Keychain, so the key is in app memory during each private key call. Public keys are X.509 DER on both.
+
+`CryptoVaultRsaOaepHardwareKey` needs Android 15 (API 35) or newer, because older versions cannot use MGF1 with SHA-256 in Keystore. `CryptoVaultRsaPssHardwareKey` works from Android 7.0.
+
+```dart
+final oaep = CryptoVaultRsaOaepHardwareKey();
+await oaep.generateKey('encryption'); // throws keyAlreadyExists the second time
+final encrypted = await oaep.encrypt(
+  identifier: 'encryption',
+  plainText: utf8.encode('secret'),
+);
+final decrypted = await oaep.decrypt(
+  identifier: 'encryption',
+  encrypted: encrypted,
+);
+
+final pss = CryptoVaultRsaPssHardwareKey();
+await pss.generateKey('signing');
+final signature = await pss.sign(identifier: 'signing', data: data);
+final verified = await pss.verify(
+  identifier: 'signing',
+  data: data,
+  signature: signature,
+);
+```
+
+Use one identifier for one class. There is no delete yet. Android settings are in `CryptoVaultRsaKeyOptions.android`. The keys are 3072 bits, or 2048 on an Android device that cannot make 3072.
 
 ## Ed25519
 
@@ -362,7 +389,7 @@ X-Wing combines X25519 with ML-KEM-768 and is still an IETF draft. Check `await 
 The two platforms differ in these ways:
 
 - Android refuses a plain text over 16 MiB. iOS has no limit, so a bigger payload made on iOS does not open on Android.
-- On iOS a key pair opens one message, and a second `decrypt` fails with `keyNotFound`. Android does not stop a second `decrypt`. Treat every pair as one-time on both.
+- Neither platform stops a second `decrypt` with the same pair. Treat every pair as one-time.
 - A bad recipient public key is `invalidKey` on Android and `unknown` on iOS, because the Swift library reports one error for every sealing failure.
 
 The example app writes the flow out with a challenge, a bound `info` and a payload header: [hpke_contract.dart](example/lib/domain/contract/hpke_contract.dart), [hpke_flow.dart](example/lib/domain/flow/hpke_flow.dart) and [hpke_recipient.dart](example/lib/domain/recipient/hpke_recipient.dart).
@@ -441,7 +468,7 @@ final key = await p256.deriveAesKey(
 
 The class accepts only the exact 91-byte form. A key with trailing bytes, another curve, a compressed or hybrid point, or a point off the curve throws `invalidKey`.
 
-### P-256, hardware key (Android 12+ and iOS)
+### P-256, hardware key (Android 12+; iOS not implemented yet)
 
 `CryptoVaultP256HardwareKey` keeps the private key in secure hardware. You refer to it by an alias. It has no software fallback.
 
@@ -540,8 +567,9 @@ final signature = await keyStore.sign(alias: 'identity', data: data);
 | `CryptoVaultErrorCode` | Failure reason |
 | `CryptoVaultRsaOaep` | RSA-OAEP encryption with a software key |
 | `CryptoVaultRsaPss` | RSA-PSS signatures with a software key |
-| `CryptoVaultRsaKeyStore` | RSA with a key store key (not implemented yet) |
-| `CryptoVaultRsaKeyOptions` | Key store key options |
+| `CryptoVaultRsaOaepHardwareKey` | RSA-OAEP with a hardware key |
+| `CryptoVaultRsaPssHardwareKey` | RSA-PSS with a hardware key |
+| `CryptoVaultRsaKeyOptions` | Hardware key options |
 | `CryptoVaultKeyPair` | Public and private key bytes |
 | `CryptoVaultEd25519` | Ed25519 with a software key |
 | `CryptoVaultEd25519HardwareKey` | Ed25519 with a hardware key |
@@ -561,8 +589,6 @@ final signature = await keyStore.sign(alias: 'identity', data: data);
 | `CryptoVaultHpkeSuite` | X25519 or X-Wing |
 | `CryptoVaultHpkeKeyPair` | The key pair of the party that decrypts, from `CryptoVaultHpke.generateKey` |
 | `CryptoVaultException` | Domain errors |
-| `CryptoVaultRsaEncryptionPadding` | RSA encryption padding |
-| `CryptoVaultRsaSignaturePadding` | RSA signature padding |
 
 ## Upgrading to 2.0.0: RSA
 
@@ -573,7 +599,7 @@ final signature = await keyStore.sign(alias: 'identity', data: data);
 | `CryptoVaultRsa().encrypt` / `decrypt` | `CryptoVaultRsaOaep().encrypt` / `decrypt` |
 | `CryptoVaultRsa().sign` / `verify` | `CryptoVaultRsaPss().sign` / `verify` |
 
-PKCS#1 v1.5 is removed. Decrypt `pkcs1` data and replace `pkcs1` signatures before you upgrade. OAEP data and PSS signatures from 1.x still work. Use one key pair for encryption and another for signing.
+PKCS#1 v1.5 is removed. Decrypt `pkcs1` data and replace `pkcs1` signatures before you upgrade. PSS signatures from 1.x still verify. OAEP now uses MGF1 with SHA-256, so decrypt 1.x OAEP data before you upgrade. Use one key pair for encryption and another for signing.
 
 ## Upgrading to 1.0.0
 

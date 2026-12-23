@@ -39,12 +39,12 @@ final opensslPublicKey = base64.decode(
     'QK15LiZlXYTdz5mVS7ZMF2tP0lcV+LJVIW1XLpoph+DpAsh/nePAjcJUhbydAoN670sr'
     'qHcSr/HFdsxCsJhrI3uqtlG2ToC34IQTw3u/MopTSXe/YQIDAQAB');
 final opensslOaep = base64.decode(
-    'a0ulDF8OpYMy64pAN0a2ljpWVgHGOpR3zFgpQdNFZViLJE/lc34zSUw8IxOU8Jg46Y/4'
-    'oQZFdpfgD8qbd6jM/VT1TRNfFlNoayoDu5TJ+jr4eeTYbaNNV3uCPaNvU7blctAyiqL9'
-    'QgOSRFcR6KwAOabVg3j3DQJfZMaIUPFZe9ikTUJ1UMg3x5qwPQje+20whCJeLlAFYbJJ'
-    'xpj2A47hZ1wsCvN/+ELlAudyR67Bb2fycSjQHF3EPqk8491Qjh2iRcncZvYx0KvuW/t+'
-    'JXZOBsQkgazbwFy2o2Vw3u9QvqGAskglvGE53bzkhhGSB9BZ8ZTWc/CuKWz1qKEGN71p'
-    '8w==');
+    'bFCTwin3zu2wVM2q8S1S/rPq3V88g37/d5KwZMN3Yft1de8XmZZ3D/LLn4du2+Dce5GI'
+    'AwjREwZ9lwoU1qt1zHDAF0BB+UDTJi9QwvZUKLwKRmH0GRJeu4CSZNDz+ufgcRekaeqH'
+    'b7WNlcPGqjqXS9+GMRwxUsvdxpuJpC8GNmRDyx5ADPmbC3NlBWXNit+P/cAWCcVKwj9/'
+    'os4jTXWN2Y1ZQ8PitTq/cC7vlXW/BneyzeNq9nGJfLxthTNecbBMOQ4g37IDXXhIzJxe'
+    'fobilHjEc9ZH8RWUF6UVAUTkAYm2YyJpc07+21wodsrRYdef306tDEw2gPWDTrmqlmAb'
+    'vg==');
 
 Matcher throwsCode(CryptoVaultErrorCode code) => throwsA(
       isA<CryptoVaultException>().having((e) => e.code, 'code', code),

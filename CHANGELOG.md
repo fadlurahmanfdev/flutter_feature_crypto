@@ -17,7 +17,10 @@ Major release for AES, Ed25519 and key agreement. No compatibility with 1.x for 
 - HPKE through `HpkeHostApi` on Android (`CryptoVaultHPKE`) and iOS 17+ (`HPKECipher` and `HPKEKeyPair`): X25519 on both, X-Wing on Android
 - `CryptoVaultHpkeKeyPair` with `dispose()`. The private key stays inside it
 - `CryptoVaultRsaOaep` (encrypt, decrypt) and `CryptoVaultRsaPss` (sign, verify), in place of `CryptoVaultRsa`
-- Removed: `CryptoVaultRsa`, and PKCS#1 v1.5 in the software RSA classes
+- Removed: `CryptoVaultRsa`, PKCS#1 v1.5, `CryptoVaultRsaKeyStore` and the RSA padding enums
+- `CryptoVaultRsaOaepHardwareKey` (Android 15+, iOS) and `CryptoVaultRsaPssHardwareKey`
+- RSA-OAEP uses MGF1 with SHA-256. Data encrypted with MGF1 SHA-1 does not open
+- On iOS `CryptoVaultP256HardwareKey` is not implemented until the Swift library has the X.509 public key form and a delete
 
 ### Changed
 - AES is AES-256-GCM only; `encrypt` returns the payload and `decrypt` takes it

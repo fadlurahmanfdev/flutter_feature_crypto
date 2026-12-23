@@ -4,7 +4,10 @@ public class CryptoVaultPlugin: NSObject, FlutterPlugin {
   public static func register(with registrar: FlutterPluginRegistrar) {
     let messenger = registrar.messenger()
     AesHardwareKeyHostApiSetup.setUp(binaryMessenger: messenger, api: AesHardwareKeyHostApiImpl())
-    RsaKeyStoreHostApiSetup.setUp(binaryMessenger: messenger, api: RsaKeyStoreHostApiImpl())
+    RsaOaepHardwareKeyHostApiSetup.setUp(
+      binaryMessenger: messenger, api: RsaOaepHardwareKeyHostApiImpl())
+    RsaPssHardwareKeyHostApiSetup.setUp(
+      binaryMessenger: messenger, api: RsaPssHardwareKeyHostApiImpl())
     Ed25519HardwareKeyHostApiSetup.setUp(
       binaryMessenger: messenger, api: Ed25519HardwareKeyHostApiImpl())
     X25519AndroidKeyStoreHostApiSetup.setUp(
@@ -25,49 +28,6 @@ private func unimplemented(_ method: String) -> CryptoVaultPigeonError {
     message: "\(method) is not implemented on iOS yet",
     details: nil
   )
-}
-
-private class RsaKeyStoreHostApiImpl: RsaKeyStoreHostApi {
-  func generateKey(alias: String, options: RsaKeyOptionsMessage) throws -> FlutterStandardTypedData {
-    throw unimplemented("generateKey")
-  }
-
-  func getPublicKey(alias: String) throws -> FlutterStandardTypedData {
-    throw unimplemented("getPublicKey")
-  }
-
-  func encrypt(
-    alias: String, plainText: FlutterStandardTypedData, padding: RsaEncryptionPaddingMessage
-  ) throws -> FlutterStandardTypedData {
-    throw unimplemented("encrypt")
-  }
-
-  func decrypt(
-    alias: String, encrypted: FlutterStandardTypedData, padding: RsaEncryptionPaddingMessage
-  ) throws -> FlutterStandardTypedData {
-    throw unimplemented("decrypt")
-  }
-
-  func sign(
-    alias: String, data: FlutterStandardTypedData, padding: RsaSignaturePaddingMessage
-  ) throws -> FlutterStandardTypedData {
-    throw unimplemented("sign")
-  }
-
-  func verify(
-    alias: String, data: FlutterStandardTypedData, signature: FlutterStandardTypedData,
-    padding: RsaSignaturePaddingMessage
-  ) throws -> Bool {
-    throw unimplemented("verify")
-  }
-
-  func isKeyExist(alias: String) throws -> Bool {
-    throw unimplemented("isKeyExist")
-  }
-
-  func deleteKey(alias: String) throws {
-    throw unimplemented("deleteKey")
-  }
 }
 
 private class EcKeyStoreHostApiImpl: EcKeyStoreHostApi {

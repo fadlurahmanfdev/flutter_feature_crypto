@@ -1,7 +1,7 @@
 package com.fadlurahmanfdev.crypto_vault_flutter
 
 import android.annotation.SuppressLint
-import com.fadlurahmanfdev.crypto_vault.api.ecdh.CryptoVaultX25519AndroidKeyStore
+import com.fadlurahmanfdev.crypto_vault.api.keyagreement.CryptoVaultX25519AndroidKeyStore
 import com.fadlurahmanfdev.crypto_vault.model.KeyProtection
 import com.fadlurahmanfdev.crypto_vault.model.X25519KeyOptions
 

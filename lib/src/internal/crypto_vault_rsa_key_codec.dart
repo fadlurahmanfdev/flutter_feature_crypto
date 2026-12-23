@@ -42,6 +42,15 @@ class CryptoVaultRsaKeyCodec {
     ]).encode();
   }
 
+  /// Returns X.509 for a PKCS#1 `RSAPublicKey`, and any other input unchanged.
+  static Uint8List toSubjectPublicKeyInfo(Uint8List der) {
+    final elements = _sequence(der);
+    if (elements[0] is! ASN1Integer) return der;
+    return encodePublicKey(
+      RSAPublicKey(_integer(elements[0]), _integer(elements[1])),
+    );
+  }
+
   static RSAPublicKey decodePublicKey(Uint8List der) {
     final info = _sequence(der);
     _requireRsa(info[0]);
