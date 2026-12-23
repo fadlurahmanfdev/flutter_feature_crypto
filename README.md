@@ -27,7 +27,7 @@ Flutter cryptography library for AES, RSA, EC P-256, Ed25519, X25519 and HPKE. K
 | P-256 key agreement, software key (`CryptoVaultP256`) | ✅ | ✅ | ✅ pure Dart |
 | P-256 key agreement, hardware key (`CryptoVaultP256HardwareKey`) | ✅ Android 12+ (API 31), StrongBox only | ❌ not implemented yet | ❌ |
 | X25519, software key (`CryptoVaultX25519`) | ✅ | ✅ | ✅ pure Dart |
-| X25519, Android key store key (`CryptoVaultX25519AndroidKeyStore`) | ✅ Android 13+ (API 33) | ❌ throws `algorithmNotSupported` | ❌ |
+| X25519, hardware key (`CryptoVaultX25519HardwareKey`) | ✅ Android 13+ (API 33) | ✅ iOS 16+, on a device with a Secure Enclave | ❌ |
 | HPKE X25519 (`CryptoVaultHpke`) | ✅ | ✅ iOS 17+ | ❌ native |
 | HPKE X-Wing (`CryptoVaultHpke`) | ✅ Android 17, or 12+ with SDK extension 22 | ❌ not supported | ❌ |
 
@@ -81,7 +81,7 @@ final ed25519HardwareKey = CryptoVaultEd25519HardwareKey();
 final ec = CryptoVaultEc();
 final ecKeyStore = CryptoVaultEcKeyStore();
 final x25519 = CryptoVaultX25519();
-final x25519KeyStore = CryptoVaultX25519AndroidKeyStore();
+final x25519HardwareKey = CryptoVaultX25519HardwareKey();
 final p256 = CryptoVaultP256();
 final p256HardwareKey = CryptoVaultP256HardwareKey();
 final hpke = CryptoVaultHpke();
@@ -427,28 +427,27 @@ final key = await x25519.deriveAesKey(
 
 A peer key that is not 32 bytes, and a peer key that gives an all-zero secret, throw `invalidKey`.
 
-### X25519, Android key store key (Android 13+)
+### X25519, hardware key (Android 13+ and iOS)
 
-The key lives in Android Keystore and never leaves it. StrongBox cannot hold X25519 keys. The Swift library has no X25519 key that stays between launches, so on iOS every call throws `algorithmNotSupported`. Use `CryptoVaultX25519` there.
+Android keeps the key in Android Keystore. StrongBox cannot hold X25519, so Android cannot promise secure hardware for it. iOS encrypts the key with a Secure Enclave P-256 key and keeps the result in the Keychain.
 
 ```dart
-final keyStore = CryptoVaultX25519AndroidKeyStore();
+final hardwareKey = CryptoVaultX25519HardwareKey();
 
-// keyAlreadyExists if the alias is taken. Returns the 32-byte public key.
-final publicKey = await keyStore.generateKey('session');
-final key = await keyStore.deriveAesKey(
-  alias: 'session',
+// Throws keyAlreadyExists the second time. Keep the public key.
+final publicKey = await hardwareKey.generateKey('agreement');
+final key = await hardwareKey.deriveAesKey(
+  identifier: 'agreement',
   peerPublicKey: peerPublicKey,
   info: info,
   salt: salt,
 );
 
-await keyStore.getPublicKey('session');
-await keyStore.isKeyExist('session');
-await keyStore.deleteKey('session');
+await hardwareKey.isKeyExist('agreement');
+await hardwareKey.deleteKey('agreement');
 ```
 
-`generateKey` never replaces a key. Call `deleteKey` first. The options are `unlockedDeviceRequired` and `userAuthenticationValiditySeconds`, and a field you leave out uses the default of the Android library.
+`getPublicKey` works on Android only. Use one identifier for one scheme.
 
 ### P-256, software key
 
@@ -502,7 +501,7 @@ await hardwareKey.deleteKey('session');
 
 `generateKey` never replaces a key. Keys do not survive an app reinstall or a device restore, and then `deriveAesKey` throws `keyPermanentlyInvalidated`. A peer key that is not valid throws `invalidKey`.
 
-Peer key forms differ a little. The Android library accepts only the 91-byte X.509 form. The Swift library also accepts the 65-byte point, and the plugin adds no check. Always send the 91-byte form, so a key that works on iOS works on Android. Inside `info`, put the public keys in one form on both sides. The example app uses the raw 32 bytes for X25519 and the 65-byte point for P-256.
+Peer key forms differ a little. The Android library accepts only the 91-byte X.509 form. The Swift library also accepts the 65-byte point, and the plugin adds no check. Always send the 91-byte form, so a key that works on iOS works on Android. Inside `info`, put the public keys in one form on both sides. The example app uses the 65-byte point for P-256.
 
 ## EC P-256 signing
 
@@ -578,8 +577,9 @@ final signature = await keyStore.sign(alias: 'identity', data: data);
 | `CryptoVaultEcKeyStore` | EC P-256 signing with a key store key |
 | `CryptoVaultEcKeyOptions` | Key store key options |
 | `CryptoVaultX25519` | X25519 key agreement with a software key |
-| `CryptoVaultX25519AndroidKeyStore` | X25519 key agreement with an Android key store key |
-| `CryptoVaultX25519AndroidKeyOptions` | Android key store key options |
+| `CryptoVaultX25519HardwareKey` | X25519 key agreement with a hardware key |
+| `CryptoVaultX25519KeyOptions` | Hardware key options |
+| `CryptoVaultX25519AndroidKeyOptions` | Android hardware key options |
 | `CryptoVaultP256` | P-256 key agreement with a software key |
 | `CryptoVaultP256HardwareKey` | P-256 key agreement with a hardware key |
 | `CryptoVaultP256KeyOptions` | Hardware key options |

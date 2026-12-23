@@ -12,7 +12,7 @@ Major release for AES, Ed25519 and key agreement. No compatibility with 1.x for 
 - `CryptoVaultEd25519KeyOptions` and `CryptoVaultEd25519AndroidKeyOptions`. Android fields are nullable so the Android library defaults apply. iOS has no setting that the app can set
 - `CryptoVaultP256` (software, in Dart) and `CryptoVaultP256HardwareKey` for P-256 key agreement. The hardware key is a Secure Enclave key on iOS and a StrongBox key on Android 12+. The public key is X.509 (91 bytes) on both platforms
 - `CryptoVaultP256KeyOptions`, `CryptoVaultP256AndroidKeyOptions` (`hardwareLevel` is required, and `trustedEnvironment` throws `algorithmNotSupported` until the Android library can enforce it) and `CryptoVaultAndroidHardwareLevel`
-- `CryptoVaultX25519AndroidKeyStore` and `CryptoVaultX25519AndroidKeyOptions`. On iOS every call throws `algorithmNotSupported`
+- `CryptoVaultX25519HardwareKey` (Android 13+ and iOS), `CryptoVaultX25519KeyOptions` and `CryptoVaultX25519AndroidKeyOptions`. `getPublicKey` works on Android only
 
 - HPKE through `HpkeHostApi` on Android (`CryptoVaultHPKE`) and iOS 17+ (`HPKECipher` and `HPKEKeyPair`): X25519 on both, X-Wing on Android
 - `CryptoVaultHpkeKeyPair` with `dispose()`. The private key stays inside it
@@ -32,7 +32,7 @@ Major release for AES, Ed25519 and key agreement. No compatibility with 1.x for 
 - the iOS minimum is 16.0, and the iOS code needs Swift Package Manager
 - `CryptoVaultEd25519KeyStore` is renamed `CryptoVaultEd25519HardwareKey`. `generateKey` takes `options` instead of `userAuthenticationValiditySeconds`, and it throws `keyAlreadyExists` instead of replacing a key
 - `CryptoVaultX25519.deriveAesKey` takes a required `salt`, which may be empty, and `info` may be empty. Both sides still pass the same bytes
-- `CryptoVaultX25519KeyStore` is renamed `CryptoVaultX25519AndroidKeyStore`, and `generateKey` takes `options` and throws `keyAlreadyExists` instead of replacing a key
+- `CryptoVaultX25519KeyStore` is renamed `CryptoVaultX25519HardwareKey`, and `generateKey` takes `options` and throws `keyAlreadyExists` instead of replacing a key
 - `CryptoVaultEc` and `CryptoVaultEcKeyStore` keep signing only until the ECDSA phase
 - HPKE `generateKey` returns a `CryptoVaultHpkeKeyPair`, and `decrypt` takes `keyPair` and uses its suite. `info` may be empty. `isSupported` is `false` for X-Wing on iOS, and below iOS 17 every HPKE call except `isSupported` throws `algorithmNotSupported`
 - `CryptoVaultEd25519` refuses data over 16 MiB (`invalidArgument`). `verify` throws `invalidKey` for a public key that is not a canonical point or has small order, and returns `false` for a signature whose `R` half has small order

@@ -10,8 +10,8 @@ public class CryptoVaultPlugin: NSObject, FlutterPlugin {
       binaryMessenger: messenger, api: RsaPssHardwareKeyHostApiImpl())
     Ed25519HardwareKeyHostApiSetup.setUp(
       binaryMessenger: messenger, api: Ed25519HardwareKeyHostApiImpl())
-    X25519AndroidKeyStoreHostApiSetup.setUp(
-      binaryMessenger: messenger, api: X25519AndroidKeyStoreHostApiImpl())
+    X25519HardwareKeyHostApiSetup.setUp(
+      binaryMessenger: messenger, api: X25519HardwareKeyHostApiImpl())
     P256HardwareKeyHostApiSetup.setUp(
       binaryMessenger: messenger, api: P256HardwareKeyHostApiImpl())
     HpkeHostApiSetup.setUp(binaryMessenger: messenger, api: HpkeHostApiImpl())

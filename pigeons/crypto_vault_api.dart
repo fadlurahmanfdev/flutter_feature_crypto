@@ -125,8 +125,7 @@ abstract class Ed25519HardwareKeyHostApi {
   Uint8List sign(String identifier, Uint8List data);
 }
 
-/// Kotlin refuses StrongBox for X25519, so it is not a field. X25519 by alias
-/// exists on Android only.
+/// Kotlin refuses StrongBox for X25519, so it is not a field.
 class AndroidX25519KeyOptionsMessage {
   AndroidX25519KeyOptionsMessage({
     this.unlockedDeviceRequired,
@@ -137,27 +136,34 @@ class AndroidX25519KeyOptionsMessage {
   int? userAuthenticationValiditySeconds;
 }
 
+/// Swift has no setting that iOS needs from the app, so there is no iOS message.
+class X25519KeyOptionsMessage {
+  X25519KeyOptionsMessage({required this.android});
+
+  AndroidX25519KeyOptionsMessage android;
+}
+
 @HostApi()
-abstract class X25519AndroidKeyStoreHostApi {
+abstract class X25519HardwareKeyHostApi {
   @TaskQueue(type: TaskQueueType.serialBackgroundThread)
-  Uint8List generateKey(String alias, AndroidX25519KeyOptionsMessage options);
+  Uint8List generateKey(String identifier, X25519KeyOptionsMessage options);
 
   @TaskQueue(type: TaskQueueType.serialBackgroundThread)
-  Uint8List getPublicKey(String alias);
+  Uint8List getPublicKey(String identifier);
 
   @TaskQueue(type: TaskQueueType.serialBackgroundThread)
   Uint8List deriveAesKey(
-    String alias,
+    String identifier,
     Uint8List peerPublicKey,
     Uint8List info,
     Uint8List salt,
   );
 
   @TaskQueue(type: TaskQueueType.serialBackgroundThread)
-  bool isKeyExist(String alias);
+  bool isKeyExist(String identifier);
 
   @TaskQueue(type: TaskQueueType.serialBackgroundThread)
-  void deleteKey(String alias);
+  void deleteKey(String identifier);
 }
 
 /// The Dart class maps `hardwareLevel` to `strongBoxBacked`. `trustedEnvironment`

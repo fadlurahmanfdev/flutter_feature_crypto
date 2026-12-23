@@ -3,6 +3,7 @@ import 'package:example/domain/runner/aes_runner.dart';
 import 'package:example/domain/runner/ecdh_runner.dart';
 import 'package:example/domain/runner/ed25519_runner.dart';
 import 'package:example/domain/runner/rsa_runner.dart';
+import 'package:example/domain/runner/x25519_runner.dart';
 import 'package:example/examples/ec_example.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -36,10 +37,12 @@ void main() {
     expect(out.valueOf('Verified with another content'), 'false');
   });
 
-  for (final entry in {
-    'X25519': ecdhX25519SoftwareRunner,
-    'P-256': ecdhP256SoftwareRunner,
-  }.entries) {
+  test('X25519', () async {
+    final out = await run(x25519SoftwareRunner);
+    expect(out.valueOf('Decrypted'), 'Passw0rd!');
+  });
+
+  for (final entry in {'P-256': ecdhP256SoftwareRunner}.entries) {
     test('ECDH ${entry.key}', () async {
       final out = await run(entry.value);
       expect(out.valueOf('Flow: keys match'), 'true');

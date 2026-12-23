@@ -5,6 +5,7 @@ import 'package:example/domain/runner/ed25519_runner.dart';
 import 'package:example/domain/runner/hpke_runner.dart';
 import 'package:example/domain/runner/rsa_runner.dart';
 import 'package:example/domain/runner/ecdh_runner.dart';
+import 'package:example/domain/runner/x25519_runner.dart';
 
 /// Everything the app shows. A new demo is one entry here.
 const featureCatalog = [
@@ -73,14 +74,13 @@ const featureCatalog = [
     features: [
       FeatureModel(
         title: 'Software key',
-        desc:
-            'Key agreement with keys held by the app, as Flow and Best practice',
-        run: ecdhX25519SoftwareRunner,
+        desc: 'Two parties agree on a key, then use AES',
+        run: x25519SoftwareRunner,
       ),
       FeatureModel(
-        title: 'Android Keystore key',
-        desc: 'Key agreement in Android Keystore (Android 13+, not on iOS)',
-        run: ecdhX25519AndroidKeyStoreRunner,
+        title: 'Hardware key',
+        desc: 'The same with a key protected by the platform',
+        run: x25519HardwareKeyRunner,
       ),
     ],
   ),

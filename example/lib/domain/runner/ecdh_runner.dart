@@ -11,34 +11,13 @@ import 'package:flutter/foundation.dart' show listEquals;
 const _message = 'Passw0rd!';
 const _identifier = 'user-42';
 
-/// X25519 with software keys on both sides. "Flow:" is the plain plugin call.
-/// "Best practice:" is the same call inside the contract and the recipient.
-Future<void> ecdhX25519SoftwareRunner(ExampleLog out) async {
-  final x25519 = CryptoVaultX25519();
-  await _run(
-    out,
-    suite: EcdhSuite.x25519,
-    newRecipientKey: () async {
-      final pair = await x25519.generateKey();
-      return EcdhRecipientKey(
-        publicKey: pair.publicKeyBytes,
-        derive: (peer, info, salt) => x25519.deriveAesKey(
-          privateKey: pair.privateKeyBytes,
-          peerPublicKey: peer,
-          info: info,
-          salt: salt,
-        ),
-      );
-    },
-  );
-}
-
+/// P-256 demos. "Flow:" is the plain plugin call. "Best practice:" is the same
+/// call inside the contract and the recipient.
 /// P-256 with software keys on both sides.
 Future<void> ecdhP256SoftwareRunner(ExampleLog out) async {
   final p256 = CryptoVaultP256();
   await _run(
     out,
-    suite: EcdhSuite.p256,
     newRecipientKey: () async {
       final pair = await p256.generateKey();
       return EcdhRecipientKey(
@@ -74,7 +53,6 @@ Future<void> ecdhP256HardwareKeyRunner(ExampleLog out) async {
   try {
     await _run(
       out,
-      suite: EcdhSuite.p256,
       newRecipientKey: () async => EcdhRecipientKey(
         publicKey: publicKey,
         derive: (peer, info, salt) => hardwareKey.deriveAesKey(
@@ -90,36 +68,8 @@ Future<void> ecdhP256HardwareKeyRunner(ExampleLog out) async {
   }
 }
 
-/// X25519 where the recipient key lives in Android Keystore. Android 13 or
-/// newer. On iOS the class throws `algorithmNotSupported`.
-Future<void> ecdhX25519AndroidKeyStoreRunner(ExampleLog out) async {
-  final keyStore = CryptoVaultX25519AndroidKeyStore();
-  const alias = 'example.ecdh.x25519';
-  if (await keyStore.isKeyExist(alias)) await keyStore.deleteKey(alias);
-  final publicKey = await keyStore.generateKey(alias);
-  out.text('Recipient private key', 'Cannot be read out of the key store');
-  try {
-    await _run(
-      out,
-      suite: EcdhSuite.x25519,
-      newRecipientKey: () async => EcdhRecipientKey(
-        publicKey: publicKey,
-        derive: (peer, info, salt) => keyStore.deriveAesKey(
-          alias: alias,
-          peerPublicKey: peer,
-          info: info,
-          salt: salt,
-        ),
-      ),
-    );
-  } finally {
-    await keyStore.deleteKey(alias);
-  }
-}
-
 Future<void> _run(
   ExampleLog out, {
-  required EcdhSuite suite,
   required Future<EcdhRecipientKey> Function() newRecipientKey,
 }) async {
   out.text('Plain text', _message);
@@ -127,7 +77,7 @@ Future<void> _run(
   // Flow: the plugin call alone. Both sides pass the same `info` and `salt`, and
   // the app still decides what those bytes hold.
   final recipientKey = await newRecipientKey();
-  final sender = await _newKeyPair(suite);
+  final sender = await CryptoVaultP256().generateKey();
   final info = Uint8List.fromList(utf8.encode('com.example.raw/session-key'));
   final salt = Uint8List.fromList(utf8.encode('com.example.raw/salt'));
   out.bytes('Flow: recipient public key', recipientKey.publicKey);
@@ -137,12 +87,11 @@ Future<void> _run(
     info,
     salt,
   );
-  final senderSide = await _deriveWith(
-    suite,
-    sender.privateKeyBytes,
-    recipientKey.publicKey,
-    info,
-    salt,
+  final senderSide = await CryptoVaultP256().deriveAesKey(
+    privateKey: sender.privateKeyBytes,
+    peerPublicKey: recipientKey.publicKey,
+    info: info,
+    salt: salt,
   );
   out.bytes('Flow: recipient AES key', recipientSide);
   out.bytes('Flow: sender AES key', senderSide);
@@ -153,13 +102,11 @@ Future<void> _run(
   // has its own key.
   var clock = DateTime.now();
   final recipient = EcdhRecipient(
-    suite: suite,
+    suite: EcdhSuite.p256,
     newKey: newRecipientKey,
     now: () => clock,
   );
-  final flow = suite == EcdhSuite.x25519
-      ? EcdhFlow.x25519(recipient)
-      : EcdhFlow.p256(recipient);
+  final flow = EcdhFlow.p256(recipient);
   await flow.register(_identifier);
 
   Future<bool> refused(Future<Object?> Function() action) async {
@@ -216,29 +163,3 @@ Future<void> _run(
     !await refused(() => flow.submit(late)),
   );
 }
-
-Future<CryptoVaultKeyPair> _newKeyPair(EcdhSuite suite) =>
-    suite == EcdhSuite.x25519
-        ? CryptoVaultX25519().generateKey()
-        : CryptoVaultP256().generateKey();
-
-Future<Uint8List> _deriveWith(
-  EcdhSuite suite,
-  Uint8List privateKey,
-  Uint8List peerPublicKey,
-  Uint8List info,
-  Uint8List salt,
-) =>
-    suite == EcdhSuite.x25519
-        ? CryptoVaultX25519().deriveAesKey(
-            privateKey: privateKey,
-            peerPublicKey: peerPublicKey,
-            info: info,
-            salt: salt,
-          )
-        : CryptoVaultP256().deriveAesKey(
-            privateKey: privateKey,
-            peerPublicKey: peerPublicKey,
-            info: info,
-            salt: salt,
-          );
