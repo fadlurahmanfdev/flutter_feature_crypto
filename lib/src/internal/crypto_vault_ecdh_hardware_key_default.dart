@@ -81,8 +81,4 @@ class CryptoVaultEcdhHardwareKeyDefault implements CryptoVaultEcdhHardwareKey {
   @override
   Future<bool> isKeyExist(String alias) =>
       platformCall(() => _api.isKeyExist(alias));
-
-  @override
-  Future<void> deleteKey(String alias) =>
-      platformCall(() => _api.deleteKey(alias));
 }

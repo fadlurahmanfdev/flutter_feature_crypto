@@ -860,9 +860,9 @@ class MessagesPigeonCodec: FlutterStandardMessageCodec, @unchecked Sendable {
 
 /// Generated protocol from Pigeon that represents a handler of messages from Flutter.
 protocol AesHardwareKeyHostApi {
-  func generateKey(identifier: String, options: AesKeyOptionsMessage) throws
-  func encrypt(identifier: String, plainText: FlutterStandardTypedData, aad: FlutterStandardTypedData) throws -> FlutterStandardTypedData
-  func decrypt(identifier: String, payload: FlutterStandardTypedData, aad: FlutterStandardTypedData) throws -> FlutterStandardTypedData
+  func generateKey(identifier: String, iosService: String?, options: AesKeyOptionsMessage) throws
+  func encrypt(identifier: String, iosService: String?, plainText: FlutterStandardTypedData, aad: FlutterStandardTypedData) throws -> FlutterStandardTypedData
+  func decrypt(identifier: String, iosService: String?, payload: FlutterStandardTypedData, aad: FlutterStandardTypedData) throws -> FlutterStandardTypedData
 }
 
 /// Generated setup class from Pigeon to handle messages through the `binaryMessenger`.
@@ -883,9 +883,10 @@ class AesHardwareKeyHostApiSetup {
       generateKeyChannel.setMessageHandler { message, reply in
         let args = message as! [Any?]
         let identifierArg = args[0] as! String
-        let optionsArg = args[1] as! AesKeyOptionsMessage
+        let iosServiceArg: String? = nilOrValue(args[1])
+        let optionsArg = args[2] as! AesKeyOptionsMessage
         do {
-          try api.generateKey(identifier: identifierArg, options: optionsArg)
+          try api.generateKey(identifier: identifierArg, iosService: iosServiceArg, options: optionsArg)
           reply(wrapResult(nil))
         } catch {
           reply(wrapError(error))
@@ -901,10 +902,11 @@ class AesHardwareKeyHostApiSetup {
       encryptChannel.setMessageHandler { message, reply in
         let args = message as! [Any?]
         let identifierArg = args[0] as! String
-        let plainTextArg = args[1] as! FlutterStandardTypedData
-        let aadArg = args[2] as! FlutterStandardTypedData
+        let iosServiceArg: String? = nilOrValue(args[1])
+        let plainTextArg = args[2] as! FlutterStandardTypedData
+        let aadArg = args[3] as! FlutterStandardTypedData
         do {
-          let result = try api.encrypt(identifier: identifierArg, plainText: plainTextArg, aad: aadArg)
+          let result = try api.encrypt(identifier: identifierArg, iosService: iosServiceArg, plainText: plainTextArg, aad: aadArg)
           reply(wrapResult(result))
         } catch {
           reply(wrapError(error))
@@ -920,10 +922,11 @@ class AesHardwareKeyHostApiSetup {
       decryptChannel.setMessageHandler { message, reply in
         let args = message as! [Any?]
         let identifierArg = args[0] as! String
-        let payloadArg = args[1] as! FlutterStandardTypedData
-        let aadArg = args[2] as! FlutterStandardTypedData
+        let iosServiceArg: String? = nilOrValue(args[1])
+        let payloadArg = args[2] as! FlutterStandardTypedData
+        let aadArg = args[3] as! FlutterStandardTypedData
         do {
-          let result = try api.decrypt(identifier: identifierArg, payload: payloadArg, aad: aadArg)
+          let result = try api.decrypt(identifier: identifierArg, iosService: iosServiceArg, payload: payloadArg, aad: aadArg)
           reply(wrapResult(result))
         } catch {
           reply(wrapError(error))
@@ -938,6 +941,8 @@ class AesHardwareKeyHostApiSetup {
 protocol KeyManagerHostApi {
   func isHardwareKeySupported() throws -> Bool
   func getKeyProtectionLevel(identifier: String) throws -> KeyProtectionLevelMessage
+  /// [iosService] is read on iOS only.
+  func deleteKey(identifier: String, iosService: String?) throws
 }
 
 /// Generated setup class from Pigeon to handle messages through the `binaryMessenger`.
@@ -983,13 +988,32 @@ class KeyManagerHostApiSetup {
     } else {
       getKeyProtectionLevelChannel.setMessageHandler(nil)
     }
+    /// [iosService] is read on iOS only.
+    let deleteKeyChannel = taskQueue == nil
+      ? FlutterBasicMessageChannel(name: "dev.flutter.pigeon.crypto_vault.KeyManagerHostApi.deleteKey\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+      : FlutterBasicMessageChannel(name: "dev.flutter.pigeon.crypto_vault.KeyManagerHostApi.deleteKey\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec, taskQueue: taskQueue)
+    if let api = api {
+      deleteKeyChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let identifierArg = args[0] as! String
+        let iosServiceArg: String? = nilOrValue(args[1])
+        do {
+          try api.deleteKey(identifier: identifierArg, iosService: iosServiceArg)
+          reply(wrapResult(nil))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      deleteKeyChannel.setMessageHandler(nil)
+    }
   }
 }
 /// Generated protocol from Pigeon that represents a handler of messages from Flutter.
 protocol RsaOaepHardwareKeyHostApi {
-  func generateKey(identifier: String, options: RsaKeyOptionsMessage) throws -> FlutterStandardTypedData
-  func getPublicKey(identifier: String) throws -> FlutterStandardTypedData
-  func decrypt(identifier: String, encrypted: FlutterStandardTypedData) throws -> FlutterStandardTypedData
+  func generateKey(identifier: String, iosService: String?, options: RsaKeyOptionsMessage) throws -> FlutterStandardTypedData
+  func getPublicKey(identifier: String, iosService: String?) throws -> FlutterStandardTypedData
+  func decrypt(identifier: String, iosService: String?, encrypted: FlutterStandardTypedData) throws -> FlutterStandardTypedData
 }
 
 /// Generated setup class from Pigeon to handle messages through the `binaryMessenger`.
@@ -1010,9 +1034,10 @@ class RsaOaepHardwareKeyHostApiSetup {
       generateKeyChannel.setMessageHandler { message, reply in
         let args = message as! [Any?]
         let identifierArg = args[0] as! String
-        let optionsArg = args[1] as! RsaKeyOptionsMessage
+        let iosServiceArg: String? = nilOrValue(args[1])
+        let optionsArg = args[2] as! RsaKeyOptionsMessage
         do {
-          let result = try api.generateKey(identifier: identifierArg, options: optionsArg)
+          let result = try api.generateKey(identifier: identifierArg, iosService: iosServiceArg, options: optionsArg)
           reply(wrapResult(result))
         } catch {
           reply(wrapError(error))
@@ -1028,8 +1053,9 @@ class RsaOaepHardwareKeyHostApiSetup {
       getPublicKeyChannel.setMessageHandler { message, reply in
         let args = message as! [Any?]
         let identifierArg = args[0] as! String
+        let iosServiceArg: String? = nilOrValue(args[1])
         do {
-          let result = try api.getPublicKey(identifier: identifierArg)
+          let result = try api.getPublicKey(identifier: identifierArg, iosService: iosServiceArg)
           reply(wrapResult(result))
         } catch {
           reply(wrapError(error))
@@ -1045,9 +1071,10 @@ class RsaOaepHardwareKeyHostApiSetup {
       decryptChannel.setMessageHandler { message, reply in
         let args = message as! [Any?]
         let identifierArg = args[0] as! String
-        let encryptedArg = args[1] as! FlutterStandardTypedData
+        let iosServiceArg: String? = nilOrValue(args[1])
+        let encryptedArg = args[2] as! FlutterStandardTypedData
         do {
-          let result = try api.decrypt(identifier: identifierArg, encrypted: encryptedArg)
+          let result = try api.decrypt(identifier: identifierArg, iosService: iosServiceArg, encrypted: encryptedArg)
           reply(wrapResult(result))
         } catch {
           reply(wrapError(error))
@@ -1060,9 +1087,9 @@ class RsaOaepHardwareKeyHostApiSetup {
 }
 /// Generated protocol from Pigeon that represents a handler of messages from Flutter.
 protocol RsaPssHardwareKeyHostApi {
-  func generateKey(identifier: String, options: RsaKeyOptionsMessage) throws -> FlutterStandardTypedData
-  func getPublicKey(identifier: String) throws -> FlutterStandardTypedData
-  func sign(identifier: String, data: FlutterStandardTypedData) throws -> FlutterStandardTypedData
+  func generateKey(identifier: String, iosService: String?, options: RsaKeyOptionsMessage) throws -> FlutterStandardTypedData
+  func getPublicKey(identifier: String, iosService: String?) throws -> FlutterStandardTypedData
+  func sign(identifier: String, iosService: String?, data: FlutterStandardTypedData) throws -> FlutterStandardTypedData
 }
 
 /// Generated setup class from Pigeon to handle messages through the `binaryMessenger`.
@@ -1083,9 +1110,10 @@ class RsaPssHardwareKeyHostApiSetup {
       generateKeyChannel.setMessageHandler { message, reply in
         let args = message as! [Any?]
         let identifierArg = args[0] as! String
-        let optionsArg = args[1] as! RsaKeyOptionsMessage
+        let iosServiceArg: String? = nilOrValue(args[1])
+        let optionsArg = args[2] as! RsaKeyOptionsMessage
         do {
-          let result = try api.generateKey(identifier: identifierArg, options: optionsArg)
+          let result = try api.generateKey(identifier: identifierArg, iosService: iosServiceArg, options: optionsArg)
           reply(wrapResult(result))
         } catch {
           reply(wrapError(error))
@@ -1101,8 +1129,9 @@ class RsaPssHardwareKeyHostApiSetup {
       getPublicKeyChannel.setMessageHandler { message, reply in
         let args = message as! [Any?]
         let identifierArg = args[0] as! String
+        let iosServiceArg: String? = nilOrValue(args[1])
         do {
-          let result = try api.getPublicKey(identifier: identifierArg)
+          let result = try api.getPublicKey(identifier: identifierArg, iosService: iosServiceArg)
           reply(wrapResult(result))
         } catch {
           reply(wrapError(error))
@@ -1118,9 +1147,10 @@ class RsaPssHardwareKeyHostApiSetup {
       signChannel.setMessageHandler { message, reply in
         let args = message as! [Any?]
         let identifierArg = args[0] as! String
-        let dataArg = args[1] as! FlutterStandardTypedData
+        let iosServiceArg: String? = nilOrValue(args[1])
+        let dataArg = args[2] as! FlutterStandardTypedData
         do {
-          let result = try api.sign(identifier: identifierArg, data: dataArg)
+          let result = try api.sign(identifier: identifierArg, iosService: iosServiceArg, data: dataArg)
           reply(wrapResult(result))
         } catch {
           reply(wrapError(error))
@@ -1133,8 +1163,8 @@ class RsaPssHardwareKeyHostApiSetup {
 }
 /// Generated protocol from Pigeon that represents a handler of messages from Flutter.
 protocol Ed25519HardwareKeyHostApi {
-  func generateKey(identifier: String, options: Ed25519KeyOptionsMessage) throws -> FlutterStandardTypedData
-  func sign(identifier: String, data: FlutterStandardTypedData) throws -> FlutterStandardTypedData
+  func generateKey(identifier: String, iosService: String?, options: Ed25519KeyOptionsMessage) throws -> FlutterStandardTypedData
+  func sign(identifier: String, iosService: String?, data: FlutterStandardTypedData) throws -> FlutterStandardTypedData
 }
 
 /// Generated setup class from Pigeon to handle messages through the `binaryMessenger`.
@@ -1155,9 +1185,10 @@ class Ed25519HardwareKeyHostApiSetup {
       generateKeyChannel.setMessageHandler { message, reply in
         let args = message as! [Any?]
         let identifierArg = args[0] as! String
-        let optionsArg = args[1] as! Ed25519KeyOptionsMessage
+        let iosServiceArg: String? = nilOrValue(args[1])
+        let optionsArg = args[2] as! Ed25519KeyOptionsMessage
         do {
-          let result = try api.generateKey(identifier: identifierArg, options: optionsArg)
+          let result = try api.generateKey(identifier: identifierArg, iosService: iosServiceArg, options: optionsArg)
           reply(wrapResult(result))
         } catch {
           reply(wrapError(error))
@@ -1173,9 +1204,10 @@ class Ed25519HardwareKeyHostApiSetup {
       signChannel.setMessageHandler { message, reply in
         let args = message as! [Any?]
         let identifierArg = args[0] as! String
-        let dataArg = args[1] as! FlutterStandardTypedData
+        let iosServiceArg: String? = nilOrValue(args[1])
+        let dataArg = args[2] as! FlutterStandardTypedData
         do {
-          let result = try api.sign(identifier: identifierArg, data: dataArg)
+          let result = try api.sign(identifier: identifierArg, iosService: iosServiceArg, data: dataArg)
           reply(wrapResult(result))
         } catch {
           reply(wrapError(error))
@@ -1188,11 +1220,10 @@ class Ed25519HardwareKeyHostApiSetup {
 }
 /// Generated protocol from Pigeon that represents a handler of messages from Flutter.
 protocol X25519HardwareKeyHostApi {
-  func generateKey(identifier: String, options: X25519KeyOptionsMessage) throws -> FlutterStandardTypedData
-  func getPublicKey(identifier: String) throws -> FlutterStandardTypedData
-  func deriveAesKey(identifier: String, peerPublicKey: FlutterStandardTypedData, info: FlutterStandardTypedData, salt: FlutterStandardTypedData) throws -> FlutterStandardTypedData
-  func isKeyExist(identifier: String) throws -> Bool
-  func deleteKey(identifier: String) throws
+  func generateKey(identifier: String, iosService: String?, options: X25519KeyOptionsMessage) throws -> FlutterStandardTypedData
+  func getPublicKey(identifier: String, iosService: String?) throws -> FlutterStandardTypedData
+  func deriveAesKey(identifier: String, iosService: String?, peerPublicKey: FlutterStandardTypedData, info: FlutterStandardTypedData, salt: FlutterStandardTypedData) throws -> FlutterStandardTypedData
+  func isKeyExist(identifier: String, iosService: String?) throws -> Bool
 }
 
 /// Generated setup class from Pigeon to handle messages through the `binaryMessenger`.
@@ -1213,9 +1244,10 @@ class X25519HardwareKeyHostApiSetup {
       generateKeyChannel.setMessageHandler { message, reply in
         let args = message as! [Any?]
         let identifierArg = args[0] as! String
-        let optionsArg = args[1] as! X25519KeyOptionsMessage
+        let iosServiceArg: String? = nilOrValue(args[1])
+        let optionsArg = args[2] as! X25519KeyOptionsMessage
         do {
-          let result = try api.generateKey(identifier: identifierArg, options: optionsArg)
+          let result = try api.generateKey(identifier: identifierArg, iosService: iosServiceArg, options: optionsArg)
           reply(wrapResult(result))
         } catch {
           reply(wrapError(error))
@@ -1231,8 +1263,9 @@ class X25519HardwareKeyHostApiSetup {
       getPublicKeyChannel.setMessageHandler { message, reply in
         let args = message as! [Any?]
         let identifierArg = args[0] as! String
+        let iosServiceArg: String? = nilOrValue(args[1])
         do {
-          let result = try api.getPublicKey(identifier: identifierArg)
+          let result = try api.getPublicKey(identifier: identifierArg, iosService: iosServiceArg)
           reply(wrapResult(result))
         } catch {
           reply(wrapError(error))
@@ -1248,11 +1281,12 @@ class X25519HardwareKeyHostApiSetup {
       deriveAesKeyChannel.setMessageHandler { message, reply in
         let args = message as! [Any?]
         let identifierArg = args[0] as! String
-        let peerPublicKeyArg = args[1] as! FlutterStandardTypedData
-        let infoArg = args[2] as! FlutterStandardTypedData
-        let saltArg = args[3] as! FlutterStandardTypedData
+        let iosServiceArg: String? = nilOrValue(args[1])
+        let peerPublicKeyArg = args[2] as! FlutterStandardTypedData
+        let infoArg = args[3] as! FlutterStandardTypedData
+        let saltArg = args[4] as! FlutterStandardTypedData
         do {
-          let result = try api.deriveAesKey(identifier: identifierArg, peerPublicKey: peerPublicKeyArg, info: infoArg, salt: saltArg)
+          let result = try api.deriveAesKey(identifier: identifierArg, iosService: iosServiceArg, peerPublicKey: peerPublicKeyArg, info: infoArg, salt: saltArg)
           reply(wrapResult(result))
         } catch {
           reply(wrapError(error))
@@ -1268,8 +1302,9 @@ class X25519HardwareKeyHostApiSetup {
       isKeyExistChannel.setMessageHandler { message, reply in
         let args = message as! [Any?]
         let identifierArg = args[0] as! String
+        let iosServiceArg: String? = nilOrValue(args[1])
         do {
-          let result = try api.isKeyExist(identifier: identifierArg)
+          let result = try api.isKeyExist(identifier: identifierArg, iosService: iosServiceArg)
           reply(wrapResult(result))
         } catch {
           reply(wrapError(error))
@@ -1277,23 +1312,6 @@ class X25519HardwareKeyHostApiSetup {
       }
     } else {
       isKeyExistChannel.setMessageHandler(nil)
-    }
-    let deleteKeyChannel = taskQueue == nil
-      ? FlutterBasicMessageChannel(name: "dev.flutter.pigeon.crypto_vault.X25519HardwareKeyHostApi.deleteKey\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
-      : FlutterBasicMessageChannel(name: "dev.flutter.pigeon.crypto_vault.X25519HardwareKeyHostApi.deleteKey\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec, taskQueue: taskQueue)
-    if let api = api {
-      deleteKeyChannel.setMessageHandler { message, reply in
-        let args = message as! [Any?]
-        let identifierArg = args[0] as! String
-        do {
-          try api.deleteKey(identifier: identifierArg)
-          reply(wrapResult(nil))
-        } catch {
-          reply(wrapError(error))
-        }
-      }
-    } else {
-      deleteKeyChannel.setMessageHandler(nil)
     }
   }
 }
@@ -1303,7 +1321,6 @@ protocol EcdhHardwareKeyHostApi {
   func getPublicKey(alias: String) throws -> FlutterStandardTypedData
   func deriveAesKey(alias: String, peerPublicKey: FlutterStandardTypedData, peerPoint: FlutterStandardTypedData, info: FlutterStandardTypedData, salt: FlutterStandardTypedData) throws -> FlutterStandardTypedData
   func isKeyExist(alias: String) throws -> Bool
-  func deleteKey(alias: String) throws
 }
 
 /// Generated setup class from Pigeon to handle messages through the `binaryMessenger`.
@@ -1389,23 +1406,6 @@ class EcdhHardwareKeyHostApiSetup {
       }
     } else {
       isKeyExistChannel.setMessageHandler(nil)
-    }
-    let deleteKeyChannel = taskQueue == nil
-      ? FlutterBasicMessageChannel(name: "dev.flutter.pigeon.crypto_vault.EcdhHardwareKeyHostApi.deleteKey\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
-      : FlutterBasicMessageChannel(name: "dev.flutter.pigeon.crypto_vault.EcdhHardwareKeyHostApi.deleteKey\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec, taskQueue: taskQueue)
-    if let api = api {
-      deleteKeyChannel.setMessageHandler { message, reply in
-        let args = message as! [Any?]
-        let aliasArg = args[0] as! String
-        do {
-          try api.deleteKey(alias: aliasArg)
-          reply(wrapResult(nil))
-        } catch {
-          reply(wrapError(error))
-        }
-      }
-    } else {
-      deleteKeyChannel.setMessageHandler(nil)
     }
   }
 }
@@ -1534,7 +1534,6 @@ protocol EcdsaHardwareKeyHostApi {
   func getPublicKey(identifier: String) throws -> FlutterStandardTypedData
   func sign(identifier: String, data: FlutterStandardTypedData) throws -> FlutterStandardTypedData
   func isKeyExist(identifier: String) throws -> Bool
-  func deleteKey(identifier: String) throws
 }
 
 /// Generated setup class from Pigeon to handle messages through the `binaryMessenger`.
@@ -1617,23 +1616,6 @@ class EcdsaHardwareKeyHostApiSetup {
       }
     } else {
       isKeyExistChannel.setMessageHandler(nil)
-    }
-    let deleteKeyChannel = taskQueue == nil
-      ? FlutterBasicMessageChannel(name: "dev.flutter.pigeon.crypto_vault.EcdsaHardwareKeyHostApi.deleteKey\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
-      : FlutterBasicMessageChannel(name: "dev.flutter.pigeon.crypto_vault.EcdsaHardwareKeyHostApi.deleteKey\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec, taskQueue: taskQueue)
-    if let api = api {
-      deleteKeyChannel.setMessageHandler { message, reply in
-        let args = message as! [Any?]
-        let identifierArg = args[0] as! String
-        do {
-          try api.deleteKey(identifier: identifierArg)
-          reply(wrapResult(nil))
-        } catch {
-          reply(wrapError(error))
-        }
-      }
-    } else {
-      deleteKeyChannel.setMessageHandler(nil)
     }
   }
 }

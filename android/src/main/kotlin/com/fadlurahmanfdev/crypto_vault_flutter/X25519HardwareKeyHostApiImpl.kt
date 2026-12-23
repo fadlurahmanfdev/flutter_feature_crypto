@@ -10,7 +10,7 @@ import com.fadlurahmanfdev.crypto_vault.model.X25519KeyOptions
 internal class X25519HardwareKeyHostApiImpl(
     private val vault: CryptoVaultX25519AndroidKeyStore = CryptoVaultX25519AndroidKeyStore.create(),
 ) : X25519HardwareKeyHostApi {
-    override fun generateKey(identifier: String, options: X25519KeyOptionsMessage): ByteArray = forwardErrors {
+    override fun generateKey(identifier: String, iosService: String?, options: X25519KeyOptionsMessage): ByteArray = forwardErrors {
         // A setting left null keeps the library default. StrongBox is never asked for.
         val default = KeyProtection()
         val android = options.android
@@ -27,12 +27,10 @@ internal class X25519HardwareKeyHostApiImpl(
         )
     }
 
-    override fun getPublicKey(identifier: String): ByteArray = forwardErrors { vault.getPublicKey(identifier) }
+    override fun getPublicKey(identifier: String, iosService: String?): ByteArray = forwardErrors { vault.getPublicKey(identifier) }
 
-    override fun deriveAesKey(identifier: String, peerPublicKey: ByteArray, info: ByteArray, salt: ByteArray): ByteArray =
+    override fun deriveAesKey(identifier: String, iosService: String?, peerPublicKey: ByteArray, info: ByteArray, salt: ByteArray): ByteArray =
         forwardErrors { vault.deriveAESKey(identifier, peerPublicKey, info, salt) }
 
-    override fun isKeyExist(identifier: String): Boolean = forwardErrors { vault.isKeyExist(identifier) }
-
-    override fun deleteKey(identifier: String) = forwardErrors { vault.deleteKey(identifier) }
+    override fun isKeyExist(identifier: String, iosService: String?): Boolean = forwardErrors { vault.isKeyExist(identifier) }
 }

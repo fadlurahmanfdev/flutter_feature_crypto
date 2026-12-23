@@ -23,7 +23,6 @@ import 'package:crypto_vault/src/internal/crypto_vault_ecdh_hardware_key_default
 /// - Uses the `salt` and `info` you pass as they are. An empty salt means 32 zero
 ///   bytes.
 /// - Takes the peer public key in the X.509 form.
-/// - [deleteKey] works on Android only. On iOS it throws [UnimplementedError].
 ///
 /// What your app decides (contract):
 /// - What `info` and `salt` hold, who the peer is, how long a derived key lives
@@ -40,7 +39,7 @@ abstract class CryptoVaultEcdhHardwareKey {
 
   /// Creates a key under [alias] and returns its X.509 public key.
   ///
-  /// Throws `keyAlreadyExists` when the alias is taken. Call [deleteKey] first to
+  /// Throws `keyAlreadyExists` when the alias is taken. Call `CryptoVaultKeyManager.deleteKey` first to
   /// replace a key; keys derived from it can then never be derived again.
   Future<Uint8List> generateKey(
     String alias, {
@@ -62,6 +61,4 @@ abstract class CryptoVaultEcdhHardwareKey {
   });
 
   Future<bool> isKeyExist(String alias);
-
-  Future<void> deleteKey(String alias);
 }

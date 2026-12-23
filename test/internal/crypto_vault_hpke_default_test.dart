@@ -137,8 +137,7 @@ void main() {
     expect(api.lastKey!.privateKey, isNull);
   });
 
-  test('dispose zeroes the Android bytes and releases once',
-      () async {
+  test('dispose zeroes the Android bytes and releases once', () async {
     final api = FakeHpkeApi(android: true);
     final hpke = CryptoVaultHpkeDefault(api: api);
     final pair = await hpke.generateKey();

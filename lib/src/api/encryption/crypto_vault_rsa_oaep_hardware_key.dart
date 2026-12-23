@@ -17,7 +17,11 @@ import 'package:crypto_vault/src/internal/crypto_vault_rsa_oaep_hardware_key_def
 /// Android needs API 35 and throws `algorithmNotSupported` below it.
 /// Contract (your app): the identifier and what the plain text means.
 abstract class CryptoVaultRsaOaepHardwareKey {
-  factory CryptoVaultRsaOaepHardwareKey() =
+  /// [iosService] is the Keychain service that iOS saves the key under. Leave
+  /// it out to use the default of the Swift library. Pass the same value on
+  /// every use of a key. Android ignores it. It does not separate identifiers,
+  /// so an identifier must be unique across services.
+  factory CryptoVaultRsaOaepHardwareKey({String? iosService}) =
       CryptoVaultRsaOaepHardwareKeyDefault;
 
   /// Makes a key pair under [identifier] and returns its public key. Throws

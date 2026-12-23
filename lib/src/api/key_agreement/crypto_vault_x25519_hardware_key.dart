@@ -21,7 +21,12 @@ import 'package:crypto_vault/src/internal/crypto_vault_x25519_hardware_key_defau
 ///
 /// Every failure is thrown as a `CryptoVaultException`.
 abstract class CryptoVaultX25519HardwareKey {
-  factory CryptoVaultX25519HardwareKey() = CryptoVaultX25519HardwareKeyDefault;
+  /// [iosService] is the Keychain service that iOS saves the key under. Leave
+  /// it out to use the default of the Swift library. Pass the same value on
+  /// every use of a key. Android ignores it. It does not separate identifiers,
+  /// so an identifier must be unique across services.
+  factory CryptoVaultX25519HardwareKey({String? iosService}) =
+      CryptoVaultX25519HardwareKeyDefault;
 
   /// Makes a key under [identifier] and returns its 32-byte public key. Throws
   /// `keyAlreadyExists` when the identifier is taken.
@@ -43,6 +48,4 @@ abstract class CryptoVaultX25519HardwareKey {
   });
 
   Future<bool> isKeyExist(String identifier);
-
-  Future<void> deleteKey(String identifier);
 }

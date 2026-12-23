@@ -40,6 +40,4 @@ internal class EcdhHardwareKeyHostApiImpl(
         forwardErrors { vault.deriveAESKey(alias, peerPublicKey, info, salt) }
 
     override fun isKeyExist(alias: String): Boolean = forwardErrors { vault.isKeyExist(alias) }
-
-    override fun deleteKey(alias: String) = forwardErrors { vault.deleteKey(alias) }
 }

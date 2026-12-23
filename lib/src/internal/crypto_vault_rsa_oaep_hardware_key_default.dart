@@ -10,9 +10,12 @@ import 'package:crypto_vault/src/platform/messages.g.dart';
 class CryptoVaultRsaOaepHardwareKeyDefault
     implements CryptoVaultRsaOaepHardwareKey {
   final RsaOaepHardwareKeyHostApi _api;
+  final String? _iosService;
 
-  CryptoVaultRsaOaepHardwareKeyDefault({RsaOaepHardwareKeyHostApi? api})
-      : _api = api ?? RsaOaepHardwareKeyHostApi();
+  CryptoVaultRsaOaepHardwareKeyDefault(
+      {RsaOaepHardwareKeyHostApi? api, String? iosService})
+      : _iosService = iosService,
+        _api = api ?? RsaOaepHardwareKeyHostApi();
 
   @override
   Future<Uint8List> generateKey(
@@ -20,7 +23,8 @@ class CryptoVaultRsaOaepHardwareKeyDefault
     CryptoVaultRsaKeyOptions options = const CryptoVaultRsaKeyOptions(),
   }) async {
     final publicKey = await platformCall(
-      () => _api.generateKey(identifier, rsaKeyOptionsMessage(options)),
+      () => _api.generateKey(
+          identifier, _iosService, rsaKeyOptionsMessage(options)),
     );
     // iOS answers in PKCS#1, Android in X.509.
     return CryptoVaultRsaKeyCodec.toSubjectPublicKeyInfo(publicKey);
@@ -29,7 +33,7 @@ class CryptoVaultRsaOaepHardwareKeyDefault
   @override
   Future<Uint8List> getPublicKey(String identifier) async =>
       CryptoVaultRsaKeyCodec.toSubjectPublicKeyInfo(
-        await platformCall(() => _api.getPublicKey(identifier)),
+        await platformCall(() => _api.getPublicKey(identifier, _iosService)),
       );
 
   @override
@@ -44,5 +48,5 @@ class CryptoVaultRsaOaepHardwareKeyDefault
     required String identifier,
     required Uint8List encrypted,
   }) =>
-      platformCall(() => _api.decrypt(identifier, encrypted));
+      platformCall(() => _api.decrypt(identifier, _iosService, encrypted));
 }

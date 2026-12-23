@@ -18,19 +18,17 @@ final class X25519HardwareKeyHostApiImpl: X25519HardwareKeyHostApi {
   /// 4. `CryptoVaultKeychainManager.save` keeps the encrypted bytes.
   ///
   /// Returns the public key, 32 bytes.
-  func generateKey(identifier: String, options: X25519KeyOptionsMessage) throws
+  func generateKey(identifier: String, iosService: String?, options: X25519KeyOptionsMessage) throws
     -> FlutterStandardTypedData
   {
     try checkAlias(identifier)
     do {
-      let keychain = CryptoVaultKeychainManager()
+      let keychain = keychainManager(iosService)
       if try keychain.load(account: identifier) != nil {
         throw CryptoVaultError.keyAlreadyExists
       }
       let ecies = CryptoVaultECIES()
-      if try !CryptoVaultSEKeyManager().containsKey(tag: identifier) {
-        _ = try ecies.generateSecureEnclaveKey(tag: identifier)
-      }
+      _ = try ecies.generateSecureEnclaveKey(tag: identifier)
       let keyPair = CryptoVaultX25519().generateKeyPair()
       try keychain.save(
         try ecies.encrypt(keyPair.privateKey, tag: identifier), account: identifier)
@@ -41,7 +39,7 @@ final class X25519HardwareKeyHostApiImpl: X25519HardwareKeyHostApi {
   }
 
   /// The Swift library cannot read a public key from an X25519 private key.
-  func getPublicKey(identifier: String) throws -> FlutterStandardTypedData {
+  func getPublicKey(identifier: String, iosService: String?) throws -> FlutterStandardTypedData {
     throw pigeonFail("UNIMPLEMENTED", "getPublicKey is not implemented on iOS yet")
   }
 
@@ -49,12 +47,12 @@ final class X25519HardwareKeyHostApiImpl: X25519HardwareKeyHostApi {
   /// 2. `CryptoVaultX25519.sharedSecret` agrees with the peer.
   /// 3. `CryptoVaultX25519.deriveKey` derives the AES key.
   func deriveAesKey(
-    identifier: String, peerPublicKey: FlutterStandardTypedData, info: FlutterStandardTypedData,
+    identifier: String, iosService: String?, peerPublicKey: FlutterStandardTypedData, info: FlutterStandardTypedData,
     salt: FlutterStandardTypedData
   ) throws -> FlutterStandardTypedData {
     try checkAlias(identifier)
     do {
-      guard let encrypted = try CryptoVaultKeychainManager().load(account: identifier) else {
+      guard let encrypted = try keychainManager(iosService).load(account: identifier) else {
         throw pigeonFail("KEY_NOT_FOUND", "No key is stored under identifier \"\(identifier)\"")
       }
       let privateKey = try openStoredKey(encrypted, tag: identifier)
@@ -67,19 +65,10 @@ final class X25519HardwareKeyHostApiImpl: X25519HardwareKeyHostApi {
     }
   }
 
-  func isKeyExist(identifier: String) throws -> Bool {
+  func isKeyExist(identifier: String, iosService: String?) throws -> Bool {
     try checkAlias(identifier)
     do {
-      return try CryptoVaultKeychainManager().load(account: identifier) != nil
-    } catch {
-      throw pigeonError(error, subject: "X25519")
-    }
-  }
-
-  func deleteKey(identifier: String) throws {
-    try checkAlias(identifier)
-    do {
-      try CryptoVaultKeychainManager().delete(account: identifier)
+      return try keychainManager(iosService).load(account: identifier) != nil
     } catch {
       throw pigeonError(error, subject: "X25519")
     }

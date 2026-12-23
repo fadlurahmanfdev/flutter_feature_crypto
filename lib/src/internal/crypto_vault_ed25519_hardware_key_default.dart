@@ -9,12 +9,15 @@ import 'package:crypto_vault/src/platform/messages.g.dart';
 class CryptoVaultEd25519HardwareKeyDefault
     implements CryptoVaultEd25519HardwareKey {
   final Ed25519HardwareKeyHostApi _api;
+  final String? _iosService;
   final CryptoVaultEd25519Default _ed25519;
 
-  CryptoVaultEd25519HardwareKeyDefault({
-    Ed25519HardwareKeyHostApi? api,
-    CryptoVaultEd25519Default? ed25519,
-  })  : _api = api ?? Ed25519HardwareKeyHostApi(),
+  CryptoVaultEd25519HardwareKeyDefault(
+      {Ed25519HardwareKeyHostApi? api,
+      CryptoVaultEd25519Default? ed25519,
+      String? iosService})
+      : _iosService = iosService,
+        _api = api ?? Ed25519HardwareKeyHostApi(),
         _ed25519 = ed25519 ?? CryptoVaultEd25519Default();
 
   @override
@@ -25,6 +28,7 @@ class CryptoVaultEd25519HardwareKeyDefault
     return platformCall(
       () => _api.generateKey(
         identifier,
+        _iosService,
         Ed25519KeyOptionsMessage(
           android: AndroidEd25519KeyOptionsMessage(
             unlockedDeviceRequired: options.android.unlockedDeviceRequired,
@@ -41,7 +45,7 @@ class CryptoVaultEd25519HardwareKeyDefault
     required String identifier,
     required Uint8List data,
   }) =>
-      platformCall(() => _api.sign(identifier, data));
+      platformCall(() => _api.sign(identifier, _iosService, data));
 
   @override
   Future<bool> verify({

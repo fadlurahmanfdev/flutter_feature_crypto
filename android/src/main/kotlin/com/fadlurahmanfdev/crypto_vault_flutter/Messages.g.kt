@@ -946,9 +946,9 @@ private open class MessagesPigeonCodec : StandardMessageCodec() {
 
 /** Generated interface from Pigeon that represents a handler of messages from Flutter. */
 interface AesHardwareKeyHostApi {
-  fun generateKey(identifier: String, options: AesKeyOptionsMessage)
-  fun encrypt(identifier: String, plainText: ByteArray, aad: ByteArray): ByteArray
-  fun decrypt(identifier: String, payload: ByteArray, aad: ByteArray): ByteArray
+  fun generateKey(identifier: String, iosService: String?, options: AesKeyOptionsMessage)
+  fun encrypt(identifier: String, iosService: String?, plainText: ByteArray, aad: ByteArray): ByteArray
+  fun decrypt(identifier: String, iosService: String?, payload: ByteArray, aad: ByteArray): ByteArray
 
   companion object {
     /** The codec used by AesHardwareKeyHostApi. */
@@ -966,9 +966,10 @@ interface AesHardwareKeyHostApi {
           channel.setMessageHandler { message, reply ->
             val args = message as List<Any?>
             val identifierArg = args[0] as String
-            val optionsArg = args[1] as AesKeyOptionsMessage
+            val iosServiceArg = args[1] as String?
+            val optionsArg = args[2] as AesKeyOptionsMessage
             val wrapped: List<Any?> = try {
-              api.generateKey(identifierArg, optionsArg)
+              api.generateKey(identifierArg, iosServiceArg, optionsArg)
               listOf(null)
             } catch (exception: Throwable) {
               MessagesPigeonUtils.wrapError(exception)
@@ -985,10 +986,11 @@ interface AesHardwareKeyHostApi {
           channel.setMessageHandler { message, reply ->
             val args = message as List<Any?>
             val identifierArg = args[0] as String
-            val plainTextArg = args[1] as ByteArray
-            val aadArg = args[2] as ByteArray
+            val iosServiceArg = args[1] as String?
+            val plainTextArg = args[2] as ByteArray
+            val aadArg = args[3] as ByteArray
             val wrapped: List<Any?> = try {
-              listOf(api.encrypt(identifierArg, plainTextArg, aadArg))
+              listOf(api.encrypt(identifierArg, iosServiceArg, plainTextArg, aadArg))
             } catch (exception: Throwable) {
               MessagesPigeonUtils.wrapError(exception)
             }
@@ -1004,10 +1006,11 @@ interface AesHardwareKeyHostApi {
           channel.setMessageHandler { message, reply ->
             val args = message as List<Any?>
             val identifierArg = args[0] as String
-            val payloadArg = args[1] as ByteArray
-            val aadArg = args[2] as ByteArray
+            val iosServiceArg = args[1] as String?
+            val payloadArg = args[2] as ByteArray
+            val aadArg = args[3] as ByteArray
             val wrapped: List<Any?> = try {
-              listOf(api.decrypt(identifierArg, payloadArg, aadArg))
+              listOf(api.decrypt(identifierArg, iosServiceArg, payloadArg, aadArg))
             } catch (exception: Throwable) {
               MessagesPigeonUtils.wrapError(exception)
             }
@@ -1024,6 +1027,8 @@ interface AesHardwareKeyHostApi {
 interface KeyManagerHostApi {
   fun isHardwareKeySupported(): Boolean
   fun getKeyProtectionLevel(identifier: String): KeyProtectionLevelMessage
+  /** [iosService] is read on iOS only. */
+  fun deleteKey(identifier: String, iosService: String?)
 
   companion object {
     /** The codec used by KeyManagerHostApi. */
@@ -1067,14 +1072,33 @@ interface KeyManagerHostApi {
           channel.setMessageHandler(null)
         }
       }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.crypto_vault.KeyManagerHostApi.deleteKey$separatedMessageChannelSuffix", codec, taskQueue)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val identifierArg = args[0] as String
+            val iosServiceArg = args[1] as String?
+            val wrapped: List<Any?> = try {
+              api.deleteKey(identifierArg, iosServiceArg)
+              listOf(null)
+            } catch (exception: Throwable) {
+              MessagesPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
     }
   }
 }
 /** Generated interface from Pigeon that represents a handler of messages from Flutter. */
 interface RsaOaepHardwareKeyHostApi {
-  fun generateKey(identifier: String, options: RsaKeyOptionsMessage): ByteArray
-  fun getPublicKey(identifier: String): ByteArray
-  fun decrypt(identifier: String, encrypted: ByteArray): ByteArray
+  fun generateKey(identifier: String, iosService: String?, options: RsaKeyOptionsMessage): ByteArray
+  fun getPublicKey(identifier: String, iosService: String?): ByteArray
+  fun decrypt(identifier: String, iosService: String?, encrypted: ByteArray): ByteArray
 
   companion object {
     /** The codec used by RsaOaepHardwareKeyHostApi. */
@@ -1092,9 +1116,10 @@ interface RsaOaepHardwareKeyHostApi {
           channel.setMessageHandler { message, reply ->
             val args = message as List<Any?>
             val identifierArg = args[0] as String
-            val optionsArg = args[1] as RsaKeyOptionsMessage
+            val iosServiceArg = args[1] as String?
+            val optionsArg = args[2] as RsaKeyOptionsMessage
             val wrapped: List<Any?> = try {
-              listOf(api.generateKey(identifierArg, optionsArg))
+              listOf(api.generateKey(identifierArg, iosServiceArg, optionsArg))
             } catch (exception: Throwable) {
               MessagesPigeonUtils.wrapError(exception)
             }
@@ -1110,8 +1135,9 @@ interface RsaOaepHardwareKeyHostApi {
           channel.setMessageHandler { message, reply ->
             val args = message as List<Any?>
             val identifierArg = args[0] as String
+            val iosServiceArg = args[1] as String?
             val wrapped: List<Any?> = try {
-              listOf(api.getPublicKey(identifierArg))
+              listOf(api.getPublicKey(identifierArg, iosServiceArg))
             } catch (exception: Throwable) {
               MessagesPigeonUtils.wrapError(exception)
             }
@@ -1127,9 +1153,10 @@ interface RsaOaepHardwareKeyHostApi {
           channel.setMessageHandler { message, reply ->
             val args = message as List<Any?>
             val identifierArg = args[0] as String
-            val encryptedArg = args[1] as ByteArray
+            val iosServiceArg = args[1] as String?
+            val encryptedArg = args[2] as ByteArray
             val wrapped: List<Any?> = try {
-              listOf(api.decrypt(identifierArg, encryptedArg))
+              listOf(api.decrypt(identifierArg, iosServiceArg, encryptedArg))
             } catch (exception: Throwable) {
               MessagesPigeonUtils.wrapError(exception)
             }
@@ -1144,9 +1171,9 @@ interface RsaOaepHardwareKeyHostApi {
 }
 /** Generated interface from Pigeon that represents a handler of messages from Flutter. */
 interface RsaPssHardwareKeyHostApi {
-  fun generateKey(identifier: String, options: RsaKeyOptionsMessage): ByteArray
-  fun getPublicKey(identifier: String): ByteArray
-  fun sign(identifier: String, data: ByteArray): ByteArray
+  fun generateKey(identifier: String, iosService: String?, options: RsaKeyOptionsMessage): ByteArray
+  fun getPublicKey(identifier: String, iosService: String?): ByteArray
+  fun sign(identifier: String, iosService: String?, data: ByteArray): ByteArray
 
   companion object {
     /** The codec used by RsaPssHardwareKeyHostApi. */
@@ -1164,9 +1191,10 @@ interface RsaPssHardwareKeyHostApi {
           channel.setMessageHandler { message, reply ->
             val args = message as List<Any?>
             val identifierArg = args[0] as String
-            val optionsArg = args[1] as RsaKeyOptionsMessage
+            val iosServiceArg = args[1] as String?
+            val optionsArg = args[2] as RsaKeyOptionsMessage
             val wrapped: List<Any?> = try {
-              listOf(api.generateKey(identifierArg, optionsArg))
+              listOf(api.generateKey(identifierArg, iosServiceArg, optionsArg))
             } catch (exception: Throwable) {
               MessagesPigeonUtils.wrapError(exception)
             }
@@ -1182,8 +1210,9 @@ interface RsaPssHardwareKeyHostApi {
           channel.setMessageHandler { message, reply ->
             val args = message as List<Any?>
             val identifierArg = args[0] as String
+            val iosServiceArg = args[1] as String?
             val wrapped: List<Any?> = try {
-              listOf(api.getPublicKey(identifierArg))
+              listOf(api.getPublicKey(identifierArg, iosServiceArg))
             } catch (exception: Throwable) {
               MessagesPigeonUtils.wrapError(exception)
             }
@@ -1199,9 +1228,10 @@ interface RsaPssHardwareKeyHostApi {
           channel.setMessageHandler { message, reply ->
             val args = message as List<Any?>
             val identifierArg = args[0] as String
-            val dataArg = args[1] as ByteArray
+            val iosServiceArg = args[1] as String?
+            val dataArg = args[2] as ByteArray
             val wrapped: List<Any?> = try {
-              listOf(api.sign(identifierArg, dataArg))
+              listOf(api.sign(identifierArg, iosServiceArg, dataArg))
             } catch (exception: Throwable) {
               MessagesPigeonUtils.wrapError(exception)
             }
@@ -1216,8 +1246,8 @@ interface RsaPssHardwareKeyHostApi {
 }
 /** Generated interface from Pigeon that represents a handler of messages from Flutter. */
 interface Ed25519HardwareKeyHostApi {
-  fun generateKey(identifier: String, options: Ed25519KeyOptionsMessage): ByteArray
-  fun sign(identifier: String, data: ByteArray): ByteArray
+  fun generateKey(identifier: String, iosService: String?, options: Ed25519KeyOptionsMessage): ByteArray
+  fun sign(identifier: String, iosService: String?, data: ByteArray): ByteArray
 
   companion object {
     /** The codec used by Ed25519HardwareKeyHostApi. */
@@ -1235,9 +1265,10 @@ interface Ed25519HardwareKeyHostApi {
           channel.setMessageHandler { message, reply ->
             val args = message as List<Any?>
             val identifierArg = args[0] as String
-            val optionsArg = args[1] as Ed25519KeyOptionsMessage
+            val iosServiceArg = args[1] as String?
+            val optionsArg = args[2] as Ed25519KeyOptionsMessage
             val wrapped: List<Any?> = try {
-              listOf(api.generateKey(identifierArg, optionsArg))
+              listOf(api.generateKey(identifierArg, iosServiceArg, optionsArg))
             } catch (exception: Throwable) {
               MessagesPigeonUtils.wrapError(exception)
             }
@@ -1253,9 +1284,10 @@ interface Ed25519HardwareKeyHostApi {
           channel.setMessageHandler { message, reply ->
             val args = message as List<Any?>
             val identifierArg = args[0] as String
-            val dataArg = args[1] as ByteArray
+            val iosServiceArg = args[1] as String?
+            val dataArg = args[2] as ByteArray
             val wrapped: List<Any?> = try {
-              listOf(api.sign(identifierArg, dataArg))
+              listOf(api.sign(identifierArg, iosServiceArg, dataArg))
             } catch (exception: Throwable) {
               MessagesPigeonUtils.wrapError(exception)
             }
@@ -1270,11 +1302,10 @@ interface Ed25519HardwareKeyHostApi {
 }
 /** Generated interface from Pigeon that represents a handler of messages from Flutter. */
 interface X25519HardwareKeyHostApi {
-  fun generateKey(identifier: String, options: X25519KeyOptionsMessage): ByteArray
-  fun getPublicKey(identifier: String): ByteArray
-  fun deriveAesKey(identifier: String, peerPublicKey: ByteArray, info: ByteArray, salt: ByteArray): ByteArray
-  fun isKeyExist(identifier: String): Boolean
-  fun deleteKey(identifier: String)
+  fun generateKey(identifier: String, iosService: String?, options: X25519KeyOptionsMessage): ByteArray
+  fun getPublicKey(identifier: String, iosService: String?): ByteArray
+  fun deriveAesKey(identifier: String, iosService: String?, peerPublicKey: ByteArray, info: ByteArray, salt: ByteArray): ByteArray
+  fun isKeyExist(identifier: String, iosService: String?): Boolean
 
   companion object {
     /** The codec used by X25519HardwareKeyHostApi. */
@@ -1292,9 +1323,10 @@ interface X25519HardwareKeyHostApi {
           channel.setMessageHandler { message, reply ->
             val args = message as List<Any?>
             val identifierArg = args[0] as String
-            val optionsArg = args[1] as X25519KeyOptionsMessage
+            val iosServiceArg = args[1] as String?
+            val optionsArg = args[2] as X25519KeyOptionsMessage
             val wrapped: List<Any?> = try {
-              listOf(api.generateKey(identifierArg, optionsArg))
+              listOf(api.generateKey(identifierArg, iosServiceArg, optionsArg))
             } catch (exception: Throwable) {
               MessagesPigeonUtils.wrapError(exception)
             }
@@ -1310,8 +1342,9 @@ interface X25519HardwareKeyHostApi {
           channel.setMessageHandler { message, reply ->
             val args = message as List<Any?>
             val identifierArg = args[0] as String
+            val iosServiceArg = args[1] as String?
             val wrapped: List<Any?> = try {
-              listOf(api.getPublicKey(identifierArg))
+              listOf(api.getPublicKey(identifierArg, iosServiceArg))
             } catch (exception: Throwable) {
               MessagesPigeonUtils.wrapError(exception)
             }
@@ -1327,11 +1360,12 @@ interface X25519HardwareKeyHostApi {
           channel.setMessageHandler { message, reply ->
             val args = message as List<Any?>
             val identifierArg = args[0] as String
-            val peerPublicKeyArg = args[1] as ByteArray
-            val infoArg = args[2] as ByteArray
-            val saltArg = args[3] as ByteArray
+            val iosServiceArg = args[1] as String?
+            val peerPublicKeyArg = args[2] as ByteArray
+            val infoArg = args[3] as ByteArray
+            val saltArg = args[4] as ByteArray
             val wrapped: List<Any?> = try {
-              listOf(api.deriveAesKey(identifierArg, peerPublicKeyArg, infoArg, saltArg))
+              listOf(api.deriveAesKey(identifierArg, iosServiceArg, peerPublicKeyArg, infoArg, saltArg))
             } catch (exception: Throwable) {
               MessagesPigeonUtils.wrapError(exception)
             }
@@ -1347,26 +1381,9 @@ interface X25519HardwareKeyHostApi {
           channel.setMessageHandler { message, reply ->
             val args = message as List<Any?>
             val identifierArg = args[0] as String
+            val iosServiceArg = args[1] as String?
             val wrapped: List<Any?> = try {
-              listOf(api.isKeyExist(identifierArg))
-            } catch (exception: Throwable) {
-              MessagesPigeonUtils.wrapError(exception)
-            }
-            reply.reply(wrapped)
-          }
-        } else {
-          channel.setMessageHandler(null)
-        }
-      }
-      run {
-        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.crypto_vault.X25519HardwareKeyHostApi.deleteKey$separatedMessageChannelSuffix", codec, taskQueue)
-        if (api != null) {
-          channel.setMessageHandler { message, reply ->
-            val args = message as List<Any?>
-            val identifierArg = args[0] as String
-            val wrapped: List<Any?> = try {
-              api.deleteKey(identifierArg)
-              listOf(null)
+              listOf(api.isKeyExist(identifierArg, iosServiceArg))
             } catch (exception: Throwable) {
               MessagesPigeonUtils.wrapError(exception)
             }
@@ -1385,7 +1402,6 @@ interface EcdhHardwareKeyHostApi {
   fun getPublicKey(alias: String): ByteArray
   fun deriveAesKey(alias: String, peerPublicKey: ByteArray, peerPoint: ByteArray, info: ByteArray, salt: ByteArray): ByteArray
   fun isKeyExist(alias: String): Boolean
-  fun deleteKey(alias: String)
 
   companion object {
     /** The codec used by EcdhHardwareKeyHostApi. */
@@ -1461,24 +1477,6 @@ interface EcdhHardwareKeyHostApi {
             val aliasArg = args[0] as String
             val wrapped: List<Any?> = try {
               listOf(api.isKeyExist(aliasArg))
-            } catch (exception: Throwable) {
-              MessagesPigeonUtils.wrapError(exception)
-            }
-            reply.reply(wrapped)
-          }
-        } else {
-          channel.setMessageHandler(null)
-        }
-      }
-      run {
-        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.crypto_vault.EcdhHardwareKeyHostApi.deleteKey$separatedMessageChannelSuffix", codec, taskQueue)
-        if (api != null) {
-          channel.setMessageHandler { message, reply ->
-            val args = message as List<Any?>
-            val aliasArg = args[0] as String
-            val wrapped: List<Any?> = try {
-              api.deleteKey(aliasArg)
-              listOf(null)
             } catch (exception: Throwable) {
               MessagesPigeonUtils.wrapError(exception)
             }
@@ -1618,7 +1616,6 @@ interface EcdsaHardwareKeyHostApi {
   fun getPublicKey(identifier: String): ByteArray
   fun sign(identifier: String, data: ByteArray): ByteArray
   fun isKeyExist(identifier: String): Boolean
-  fun deleteKey(identifier: String)
 
   companion object {
     /** The codec used by EcdsaHardwareKeyHostApi. */
@@ -1691,24 +1688,6 @@ interface EcdsaHardwareKeyHostApi {
             val identifierArg = args[0] as String
             val wrapped: List<Any?> = try {
               listOf(api.isKeyExist(identifierArg))
-            } catch (exception: Throwable) {
-              MessagesPigeonUtils.wrapError(exception)
-            }
-            reply.reply(wrapped)
-          }
-        } else {
-          channel.setMessageHandler(null)
-        }
-      }
-      run {
-        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.crypto_vault.EcdsaHardwareKeyHostApi.deleteKey$separatedMessageChannelSuffix", codec, taskQueue)
-        if (api != null) {
-          channel.setMessageHandler { message, reply ->
-            val args = message as List<Any?>
-            val identifierArg = args[0] as String
-            val wrapped: List<Any?> = try {
-              api.deleteKey(identifierArg)
-              listOf(null)
             } catch (exception: Throwable) {
               MessagesPigeonUtils.wrapError(exception)
             }

@@ -41,9 +41,6 @@ class FakeEcdhApi extends Fake implements EcdhHardwareKeyHostApi {
 
   @override
   Future<bool> isKeyExist(String alias) => _answer(['isKeyExist', alias], true);
-
-  @override
-  Future<void> deleteKey(String alias) => _answer(['deleteKey', alias], null);
 }
 
 void main() {
@@ -77,8 +74,6 @@ void main() {
     );
     expect(api.lastCall, ['deriveAesKey', 'a', data, data, data, salt]);
     expect(await hardwareKey.isKeyExist('a'), true);
-    await hardwareKey.deleteKey('a');
-    expect(api.lastCall, ['deleteKey', 'a']);
   });
 
   test('sends strongBoxBacked for the strongBox level and no other value',

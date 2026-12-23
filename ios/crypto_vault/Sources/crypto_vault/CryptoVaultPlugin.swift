@@ -36,6 +36,10 @@ private class KeyManagerHostApiImpl: KeyManagerHostApi {
     CryptoVaultSEKeyManager().isSecureEnclaveAvailable()
   }
 
+  func deleteKey(identifier: String, iosService: String?) throws {
+    try deleteStoredKey(identifier, service: iosService, subject: "stored")
+  }
+
   func getKeyProtectionLevel(identifier: String) throws -> KeyProtectionLevelMessage {
     throw pigeonFail("ALGORITHM_NOT_SUPPORTED", "getKeyProtectionLevel is Android only")
   }

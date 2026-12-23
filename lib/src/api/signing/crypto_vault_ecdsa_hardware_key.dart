@@ -10,8 +10,7 @@ import 'package:crypto_vault/src/internal/crypto_vault_ecdsa_hardware_key_defaul
 /// raw `r | s`, 64 bytes, on every platform (the form of JWS `ES256`).
 ///
 /// Flow (this class): key generation and signing in secure hardware. On Android
-/// the app chooses `hardwareLevel`. `deleteKey` works on Android only, and iOS
-/// throws [UnimplementedError]. Every failure is thrown as a
+/// the app chooses `hardwareLevel`. Every failure is thrown as a
 /// `CryptoVaultException`.
 /// Contract (your app): the identifier and which bytes are signed.
 abstract class CryptoVaultEcdsaHardwareKey {
@@ -39,6 +38,4 @@ abstract class CryptoVaultEcdsaHardwareKey {
   });
 
   Future<bool> isKeyExist(String identifier);
-
-  Future<void> deleteKey(String identifier);
 }

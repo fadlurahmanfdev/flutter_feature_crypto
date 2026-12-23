@@ -78,8 +78,4 @@ class CryptoVaultEcdsaHardwareKeyDefault
   @override
   Future<bool> isKeyExist(String identifier) =>
       platformCall(() => _api.isKeyExist(identifier));
-
-  @override
-  Future<void> deleteKey(String identifier) =>
-      platformCall(() => _api.deleteKey(identifier));
 }

@@ -16,7 +16,12 @@ import 'package:crypto_vault/src/internal/crypto_vault_rsa_pss_hardware_key_defa
 /// Flow (this class): key generation, storage and padding.
 /// Contract (your app): the identifier and which bytes are signed.
 abstract class CryptoVaultRsaPssHardwareKey {
-  factory CryptoVaultRsaPssHardwareKey() = CryptoVaultRsaPssHardwareKeyDefault;
+  /// [iosService] is the Keychain service that iOS saves the key under. Leave
+  /// it out to use the default of the Swift library. Pass the same value on
+  /// every use of a key. Android ignores it. It does not separate identifiers,
+  /// so an identifier must be unique across services.
+  factory CryptoVaultRsaPssHardwareKey({String? iosService}) =
+      CryptoVaultRsaPssHardwareKeyDefault;
 
   /// Makes a key pair under [identifier] and returns its public key. Throws
   /// `keyAlreadyExists` when the identifier is taken.

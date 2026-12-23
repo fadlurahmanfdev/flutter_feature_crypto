@@ -10,7 +10,8 @@ class FakeAesApi extends Fake implements AesHardwareKeyHostApi {
   List<Object?> lastCall = [];
 
   @override
-  Future<void> generateKey(String alias, AesKeyOptionsMessage options) async {
+  Future<void> generateKey(
+      String alias, String? iosService, AesKeyOptionsMessage options) async {
     lastCall = ['generateKey', alias, options];
     final failure = error;
     if (failure != null) throw failure;
@@ -19,6 +20,7 @@ class FakeAesApi extends Fake implements AesHardwareKeyHostApi {
   @override
   Future<Uint8List> encrypt(
     String identifier,
+    String? iosService,
     Uint8List plainText,
     Uint8List aad,
   ) async {
@@ -29,6 +31,7 @@ class FakeAesApi extends Fake implements AesHardwareKeyHostApi {
   @override
   Future<Uint8List> decrypt(
     String identifier,
+    String? iosService,
     Uint8List payload,
     Uint8List aad,
   ) async {

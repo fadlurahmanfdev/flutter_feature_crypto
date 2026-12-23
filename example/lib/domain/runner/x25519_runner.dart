@@ -40,7 +40,7 @@ Future<void> x25519HardwareKeyRunner(ExampleLog out) async {
   const identifier = 'example.x25519.hardware';
 
   // A new key each run, so its public key is at hand on both platforms.
-  await hardwareKey.deleteKey(identifier);
+  await CryptoVaultKeyManager().deleteKey(identifier);
   final bobPublicKey = await hardwareKey.generateKey(identifier);
   final alice = await x25519.generateKey();
   out.bytes('Alice public key', alice.publicKeyBytes);

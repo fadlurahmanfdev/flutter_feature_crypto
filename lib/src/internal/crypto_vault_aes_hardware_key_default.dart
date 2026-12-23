@@ -10,9 +10,12 @@ import 'package:crypto_vault/src/platform/messages.g.dart';
 
 class CryptoVaultAesHardwareKeyDefault implements CryptoVaultAesHardwareKey {
   final AesHardwareKeyHostApi _api;
+  final String? _iosService;
 
-  CryptoVaultAesHardwareKeyDefault({AesHardwareKeyHostApi? api})
-      : _api = api ?? AesHardwareKeyHostApi();
+  CryptoVaultAesHardwareKeyDefault(
+      {AesHardwareKeyHostApi? api, String? iosService})
+      : _iosService = iosService,
+        _api = api ?? AesHardwareKeyHostApi();
 
   @override
   Future<void> generateKey(
@@ -32,6 +35,7 @@ class CryptoVaultAesHardwareKeyDefault implements CryptoVaultAesHardwareKey {
     return platformCall(
       () => _api.generateKey(
         identifier,
+        _iosService,
         AesKeyOptionsMessage(
           android: AndroidAesKeyOptionsMessage(
             strongBoxBacked: true,
@@ -50,7 +54,7 @@ class CryptoVaultAesHardwareKeyDefault implements CryptoVaultAesHardwareKey {
     required Uint8List plainText,
     required Uint8List aad,
   }) =>
-      platformCall(() => _api.encrypt(identifier, plainText, aad));
+      platformCall(() => _api.encrypt(identifier, _iosService, plainText, aad));
 
   @override
   Future<Uint8List> decrypt({
@@ -58,5 +62,5 @@ class CryptoVaultAesHardwareKeyDefault implements CryptoVaultAesHardwareKey {
     required Uint8List payload,
     required Uint8List aad,
   }) =>
-      platformCall(() => _api.decrypt(identifier, payload, aad));
+      platformCall(() => _api.decrypt(identifier, _iosService, payload, aad));
 }

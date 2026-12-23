@@ -25,6 +25,23 @@ func openStoredKey(_ encrypted: Data, tag: String) throws -> Data {
   }
 }
 
+/// The Keychain of the service the app chose, or of the library default.
+func keychainManager(_ service: String?) -> CryptoVaultKeychainManager {
+  service.map { CryptoVaultKeychainManager(service: $0) } ?? CryptoVaultKeychainManager()
+}
+
+/// Removes everything kept under `identifier`: the saved bytes in the Keychain,
+/// then the enclave key. Either one may be missing.
+func deleteStoredKey(_ identifier: String, service: String?, subject: String) throws {
+  try checkAlias(identifier)
+  do {
+    try keychainManager(service).delete(account: identifier)
+    try CryptoVaultSEKeyManager().deleteSecureEnclaveKey(tag: identifier)
+  } catch {
+    throw pigeonError(error, subject: subject)
+  }
+}
+
 /// Sends the library's error to Dart under the plugin code of the table in
 /// section 5 of `doc/grand_design.md`. `subject` names the scheme in the message
 /// ("AES", "Ed25519"). Failures on untrusted input carry no detail, as in the

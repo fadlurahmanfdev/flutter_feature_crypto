@@ -50,9 +50,4 @@ final class EcdsaHardwareKeyHostApiImpl: EcdsaHardwareKeyHostApi {
       throw pigeonError(error, subject: "ECDSA")
     }
   }
-
-  /// The Swift library cannot delete a Secure Enclave key.
-  func deleteKey(identifier: String) throws {
-    throw pigeonFail("UNIMPLEMENTED", "deleteKey is not implemented on iOS yet")
-  }
 }
