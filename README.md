@@ -17,8 +17,8 @@ Flutter cryptography library for AES, RSA, EC P-256, Ed25519, X25519 and HPKE. K
 |---|---|---|---|
 | AES, software key (`CryptoVaultAes`) | ✅ | ✅ | ✅ pure Dart |
 | AES, hardware key (`CryptoVaultAesHardwareKey`) | ✅ Android 7.0+ (API 24) | ✅ iOS 16+, on a device with a Secure Enclave | ❌ |
-| RSA, software key (`CryptoVaultRsa`) | ✅ | ✅ | ✅ pure Dart |
-| RSA, key store key (`CryptoVaultRsaKeyStore`) | ✅ Android 7.0+ (API 24) | ❌ throws `UnimplementedError` | ❌ |
+| RSA-OAEP and RSA-PSS, software key (`CryptoVaultRsaOaep`, `CryptoVaultRsaPss`) | ✅ | ✅ | ✅ pure Dart |
+| RSA, key store key (`CryptoVaultRsaKeyStore`) | ❌ not implemented yet | ❌ not implemented yet | ❌ |
 | Ed25519, software key (`CryptoVaultEd25519`) | ✅ | ✅ | ✅ pure Dart |
 | Ed25519, hardware key (`CryptoVaultEd25519HardwareKey`) | ✅ Android 13+ (API 33) | ✅ iOS 16+, on a device with a Secure Enclave | ❌ |
 | EC P-256 signing, software key (`CryptoVaultEc`) | ✅ | ✅ | ✅ pure Dart |
@@ -53,10 +53,9 @@ import 'package:crypto_vault/crypto_vault.dart';
 lib/
   crypto_vault.dart          # public exports only
   src/
-    api/                     # classes you call (AES so far)
-    config/                  # options you pass in (AES so far)
-    internal/                # implementations, never exported (AES so far)
-    rsa/                     # RSA encryption and signing
+    api/                     # classes you call
+    config/                  # options you pass in
+    internal/                # implementations, never exported
     ec/                      # EC P-256 signing, encryption and key agreement
     model/                   # public models (the HPKE key pair)
     key_manager/             # key store operations for any algorithm
@@ -67,15 +66,15 @@ pigeons/                     # Dart/Kotlin/Swift bridge definition
 android/  ios/               # native plugin code
 ```
 
-Public APIs use `CryptoVault{Algorithm}` classes with factory constructors that resolve to default implementations in `src/`, grouped by algorithm (`rsa/`, `ec/`). AES and Ed25519 already use the `api/`, `config/` and `internal/` folders.
+Public APIs use `CryptoVault{Algorithm}` classes with factory constructors that resolve to default implementations in `src/`, grouped by algorithm (`ec/`). AES, RSA and Ed25519 already use the `api/`, `config/` and `internal/` folders.
 
 ## Quick start
 
 ```dart
 final aes = CryptoVaultAes();
 final aesHardwareKey = CryptoVaultAesHardwareKey();
-final rsa = CryptoVaultRsa();
-final rsaKeyStore = CryptoVaultRsaKeyStore();
+final rsaOaep = CryptoVaultRsaOaep();
+final rsaPss = CryptoVaultRsaPss();
 final ed25519 = CryptoVaultEd25519();
 final ed25519HardwareKey = CryptoVaultEd25519HardwareKey();
 final ec = CryptoVaultEc();
@@ -204,37 +203,40 @@ flutter config --enable-swift-package-manager
 
 Keys and data are `Uint8List`. Public keys are X.509 DER and private keys PKCS#8 DER. Key sizes are 2048, 3072 or 4096 bits. Every RSA failure is thrown as a `CryptoVaultException`.
 
-| Padding | Values |
-|---|---|
-| Encryption | `CryptoVaultRsaEncryptionPadding.oaepSha256` (default, MGF1 with SHA-1), `pkcs1` |
-| Signature, over SHA-256 | `CryptoVaultRsaSignaturePadding.pss` (default, 32-byte salt), `pkcs1` |
+Both classes are pure Dart and your code holds the private key. Use one key pair for one purpose.
 
-RSA only encrypts short messages: at most 190 bytes with `oaepSha256` and 245 with `pkcs1` for a 2048-bit key. Encrypt large data with AES and use RSA for the AES key.
+### Encryption (RSA-OAEP)
 
-### Software key
-
-Pure Dart. Your code holds the private key.
+OAEP uses SHA-256 with MGF1 SHA-1. It only encrypts short messages, at most 190 bytes with a 2048-bit key. Encrypt large data with AES and use RSA for the AES key.
 
 ```dart
-final rsa = CryptoVaultRsa();
-final data = utf8.encode('secret');
+final oaep = CryptoVaultRsaOaep();
+final keyPair = await oaep.generateKey(); // keySize: 2048
 
-final keyPair = await rsa.generateKey(); // keySize: 2048
-
-final encrypted = await rsa.encrypt(
+final encrypted = await oaep.encrypt(
   publicKey: keyPair.publicKeyBytes,
-  plainText: data,
+  plainText: utf8.encode('secret'),
 );
-final decrypted = await rsa.decrypt(
+final decrypted = await oaep.decrypt(
   privateKey: keyPair.privateKeyBytes,
   encrypted: encrypted,
 );
+```
 
-final signature = await rsa.sign(
+### Signature (RSA-PSS)
+
+PSS uses SHA-256 and a 32-byte salt.
+
+```dart
+final pss = CryptoVaultRsaPss();
+final data = utf8.encode('message');
+final keyPair = await pss.generateKey();
+
+final signature = await pss.sign(
   privateKey: keyPair.privateKeyBytes,
   data: data,
 );
-final verified = await rsa.verify(
+final verified = await pss.verify(
   publicKey: keyPair.publicKeyBytes,
   data: data,
   signature: signature,
@@ -243,52 +245,11 @@ final verified = await rsa.verify(
 
 `verify` returns `false` for a signature that does not match. Key generation and private key operations run on another isolate, except on web.
 
-The Dart implementation is not constant-time. Prefer a key store key for a sensitive private key, especially where an attacker can measure how long many operations take.
+The Dart implementation is not constant-time, and Dart cannot erase key bytes from memory.
 
-### Key store key (Android)
+### Key store key
 
-The private key is created inside Android Keystore and never leaves it.
-
-```dart
-final keyStore = CryptoVaultRsaKeyStore();
-
-// Replaces any key under this alias and returns the public key.
-final publicKey = await keyStore.generateKey('signing');
-
-final signature = await keyStore.sign(alias: 'signing', data: data);
-final verified = await CryptoVaultRsa().verify(
-  publicKey: publicKey,
-  data: data,
-  signature: signature,
-);
-
-final encrypted = await keyStore.encrypt(alias: 'signing', plainText: data);
-final decrypted = await keyStore.decrypt(
-  alias: 'signing',
-  encrypted: encrypted,
-);
-
-await keyStore.getPublicKey('signing');
-await keyStore.isKeyExist('signing');
-await keyStore.deleteKey('signing');
-```
-
-A key only works with the paddings it was generated with:
-
-```dart
-await keyStore.generateKey(
-  'signing',
-  options: const CryptoVaultRsaKeyOptions(
-    keySize: 3072,
-    encryptionPadding: CryptoVaultRsaEncryptionPadding.oaepSha256,
-    signaturePadding: CryptoVaultRsaSignaturePadding.pss,
-    strongBoxBacked: false,
-    userAuthenticationValiditySeconds: 30,
-  ),
-);
-```
-
-User authentication works as described for AES. On iOS every method throws `UnimplementedError`.
+`CryptoVaultRsaKeyStore` is declared, but Android and iOS do not implement it yet. Every call fails.
 
 ## Ed25519
 
@@ -577,8 +538,9 @@ final signature = await keyStore.sign(alias: 'identity', data: data);
 | `CryptoVaultEncryptedData` | Ciphertext and IV |
 | `CryptoVaultAesMode` | GCM or CBC |
 | `CryptoVaultErrorCode` | Failure reason |
-| `CryptoVaultRsa` | RSA with a software key |
-| `CryptoVaultRsaKeyStore` | RSA with a key store key |
+| `CryptoVaultRsaOaep` | RSA-OAEP encryption with a software key |
+| `CryptoVaultRsaPss` | RSA-PSS signatures with a software key |
+| `CryptoVaultRsaKeyStore` | RSA with a key store key (not implemented yet) |
 | `CryptoVaultRsaKeyOptions` | Key store key options |
 | `CryptoVaultKeyPair` | Public and private key bytes |
 | `CryptoVaultEd25519` | Ed25519 with a software key |
@@ -601,6 +563,17 @@ final signature = await keyStore.sign(alias: 'identity', data: data);
 | `CryptoVaultException` | Domain errors |
 | `CryptoVaultRsaEncryptionPadding` | RSA encryption padding |
 | `CryptoVaultRsaSignaturePadding` | RSA signature padding |
+
+## Upgrading to 2.0.0: RSA
+
+`CryptoVaultRsa` is split into two classes, and the software classes have no `padding` argument.
+
+| 1.x | 2.0.0 |
+|---|---|
+| `CryptoVaultRsa().encrypt` / `decrypt` | `CryptoVaultRsaOaep().encrypt` / `decrypt` |
+| `CryptoVaultRsa().sign` / `verify` | `CryptoVaultRsaPss().sign` / `verify` |
+
+PKCS#1 v1.5 is removed. Decrypt `pkcs1` data and replace `pkcs1` signatures before you upgrade. OAEP data and PSS signatures from 1.x still work. Use one key pair for encryption and another for signing.
 
 ## Upgrading to 1.0.0
 

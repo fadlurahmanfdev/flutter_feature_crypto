@@ -2,8 +2,8 @@ import 'package:example/data/dto/model/example_log.dart';
 import 'package:example/domain/runner/aes_runner.dart';
 import 'package:example/domain/runner/ecdh_runner.dart';
 import 'package:example/domain/runner/ed25519_runner.dart';
+import 'package:example/domain/runner/rsa_runner.dart';
 import 'package:example/examples/ec_example.dart';
-import 'package:example/examples/rsa_example.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Future<ExampleLog> run(Future<void> Function(ExampleLog) example) async {
@@ -20,9 +20,13 @@ void main() {
     expect(out.valueOf('Opens under another record ID'), 'false');
   });
 
-  test('RSA', () async {
-    final out = await run(rsaSoftwareExample);
+  test('RSA-OAEP', () async {
+    final out = await run(rsaOaepRunner);
     expect(out.valueOf('Decrypted'), 'Passw0rd!');
+  });
+
+  test('RSA-PSS', () async {
+    final out = await run(rsaPssRunner);
     expect(out.valueOf('Signature verified'), 'true');
   });
 

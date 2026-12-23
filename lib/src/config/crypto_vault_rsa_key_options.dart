@@ -1,5 +1,5 @@
-import 'package:crypto_vault/src/api/unknown/crypto_vault_rsa_encryption_padding.dart';
-import 'package:crypto_vault/src/api/unknown/crypto_vault_rsa_signature_padding.dart';
+import 'package:crypto_vault/src/config/crypto_vault_rsa_encryption_padding.dart';
+import 'package:crypto_vault/src/config/crypto_vault_rsa_signature_padding.dart';
 
 /// Options for an RSA key kept in the platform key store.
 class CryptoVaultRsaKeyOptions {

@@ -3,7 +3,7 @@ import 'package:example/domain/runner/aes_runner.dart';
 import 'package:example/examples/ec_example.dart';
 import 'package:example/domain/runner/ed25519_runner.dart';
 import 'package:example/domain/runner/hpke_runner.dart';
-import 'package:example/examples/rsa_example.dart';
+import 'package:example/domain/runner/rsa_runner.dart';
 import 'package:example/domain/runner/ecdh_runner.dart';
 
 /// Everything the app shows. A new demo is one entry here.
@@ -30,14 +30,14 @@ const featureCatalog = [
     desc: 'Encrypt and sign',
     features: [
       FeatureModel(
-        title: 'Software key',
+        title: 'OAEP encryption',
         desc: 'RSA-2048 with a key held by the app',
-        run: rsaSoftwareExample,
+        run: rsaOaepRunner,
       ),
       FeatureModel(
-        title: 'Keystore key',
-        desc: 'RSA-2048 with a key kept in Android Keystore',
-        run: rsaKeyStoreExample,
+        title: 'PSS signature',
+        desc: 'RSA-2048 with a key held by the app',
+        run: rsaPssRunner,
       ),
     ],
   ),
