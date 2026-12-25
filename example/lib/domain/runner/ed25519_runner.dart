@@ -12,6 +12,7 @@ Future<void> ed25519SoftwareRunner(ExampleLog out) async {
   final ed25519 = CryptoVaultEd25519();
   final keyPair = await ed25519.generateKey();
   out.bytes('Public key', keyPair.publicKeyBytes);
+  out.bytes('Private key', keyPair.privateKeyBytes);
 
   const content = 'login as user-42';
   out.text('Content', content);

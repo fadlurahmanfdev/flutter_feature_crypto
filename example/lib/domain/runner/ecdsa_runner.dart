@@ -9,6 +9,7 @@ Future<void> ecdsaSoftwareRunner(ExampleLog out) async {
   final ecdsa = CryptoVaultEcdsa();
   final keyPair = await ecdsa.generateKey();
   out.bytes('Public key', keyPair.publicKeyBytes);
+  out.bytes('Private key', keyPair.privateKeyBytes);
 
   const content = 'login as user-42';
   out.text('Content', content);
