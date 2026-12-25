@@ -93,6 +93,7 @@ The plugin provides functions. The example app shows how to call them and owns t
 - Layout: `example/lib/domain/runner` and `presentation`.
 - A runner reads top to bottom: call a plugin function, log the result, call the next one, log it. No helper functions, contract classes or flow layer around the calls. Repeating a few lines in two runners is fine.
 - A label, version byte, key ID or `aad` layout is written in the runner where it is used, with a comment that the app decides it. It never lives in `lib/`.
+- Every software key runner logs its private or secret key. The keys are throwaway, and seeing them is part of the example. A hardware key cannot be shown.
 - The plugin chains steps in one place only: the iOS AES key store (see Native adapters).
 
 ## Platform config

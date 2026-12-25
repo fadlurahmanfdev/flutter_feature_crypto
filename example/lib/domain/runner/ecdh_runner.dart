@@ -10,8 +10,10 @@ Future<void> ecdhSoftwareRunner(ExampleLog out) async {
   final ecdh = CryptoVaultEcdh();
   final alice = await ecdh.generateKey();
   out.bytes('Alice public key', alice.publicKeyBytes);
+  out.bytes('Alice private key', alice.privateKeyBytes);
   final bob = await ecdh.generateKey();
   out.bytes('Bob public key', bob.publicKeyBytes);
+  out.bytes('Bob private key', bob.privateKeyBytes);
 
   // Your app decides salt and info. Both sides must pass the same bytes. A real
   // app also binds both public keys into info, and checks who the peer is.

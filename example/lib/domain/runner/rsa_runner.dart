@@ -9,6 +9,7 @@ Future<void> rsaOaepRunner(ExampleLog out) async {
   final oaep = CryptoVaultRsaOaep();
   final keyPair = await oaep.generateKey();
   out.bytes('Public key', keyPair.publicKeyBytes);
+  out.bytes('Private key', keyPair.privateKeyBytes);
 
   const message = 'Passw0rd!';
   out.text('Plain text', message);
@@ -31,6 +32,7 @@ Future<void> rsaPssRunner(ExampleLog out) async {
   final pss = CryptoVaultRsaPss();
   final keyPair = await pss.generateKey();
   out.bytes('Public key', keyPair.publicKeyBytes);
+  out.bytes('Private key', keyPair.privateKeyBytes);
 
   const content = 'login as user-42';
   out.text('Content', content);
