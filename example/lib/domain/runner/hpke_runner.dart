@@ -1,12 +1,7 @@
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:crypto_vault/crypto_vault.dart';
 import 'package:example/data/dto/model/example_log.dart';
-import 'package:example/domain/contract/hpke_contract.dart';
-
-const _message = 'Passw0rd!';
-final _plainText = Uint8List.fromList(utf8.encode(_message));
 
 /// HPKE with the X25519 suite. The native library does the work on both
 /// platforms. iOS needs version 17.
@@ -21,15 +16,19 @@ Future<void> hpkeRunner(ExampleLog out) async {
   out.text('Supported on this device', supported);
   if (!supported) return;
 
+  const message = 'Passw0rd!';
+  // Your app decides info. The message opens only with the same bytes.
+  final info = utf8.encode('crypto_vault.example/v1/hpke/note/42');
+
   final pair = await hpke.generateKey(suite: suite);
   try {
     out.bytes('Public key', pair.publicKeyBytes);
-    out.text('Plain text', _message);
+    out.text('Plain text', message);
 
     final encrypted = await hpke.encrypt(
       recipientPublicKey: pair.publicKeyBytes,
-      plainText: _plainText,
-      info: HpkeContract.info('note/42'),
+      plainText: utf8.encode(message),
+      info: info,
       suite: suite,
     );
     out.bytes('Encrypted (enc, cipher text, tag)', encrypted);
@@ -37,7 +36,7 @@ Future<void> hpkeRunner(ExampleLog out) async {
     final decrypted = await hpke.decrypt(
       keyPair: pair,
       encrypted: encrypted,
-      info: HpkeContract.info('note/42'),
+      info: info,
     );
     out.text('Decrypted', utf8.decode(decrypted));
   } finally {
@@ -49,14 +48,14 @@ Future<void> hpkeRunner(ExampleLog out) async {
   try {
     final encrypted = await hpke.encrypt(
       recipientPublicKey: other.publicKeyBytes,
-      plainText: _plainText,
-      info: HpkeContract.info('note/42'),
+      plainText: utf8.encode(message),
+      info: info,
       suite: suite,
     );
     await hpke.decrypt(
       keyPair: other,
       encrypted: encrypted,
-      info: HpkeContract.info('note/43'),
+      info: utf8.encode('crypto_vault.example/v1/hpke/note/43'),
     );
     out.text('Opens under another record ID', true);
   } on CryptoVaultException {

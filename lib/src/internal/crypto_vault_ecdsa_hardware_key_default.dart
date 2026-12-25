@@ -3,8 +3,6 @@ import 'dart:typed_data';
 import 'package:crypto_vault/src/api/signing/crypto_vault_ecdsa_hardware_key.dart';
 import 'package:crypto_vault/src/config/crypto_vault_android_hardware_level.dart';
 import 'package:crypto_vault/src/config/crypto_vault_ecdsa_key_options.dart';
-import 'package:crypto_vault/src/core/crypto_vault_error_code.dart';
-import 'package:crypto_vault/src/core/crypto_vault_exception.dart';
 import 'package:crypto_vault/src/internal/crypto_vault_ec_key_codec.dart';
 import 'package:crypto_vault/src/internal/crypto_vault_ecdsa_default.dart';
 import 'package:crypto_vault/src/platform/crypto_vault_platform_call.dart';
@@ -23,21 +21,13 @@ class CryptoVaultEcdsaHardwareKeyDefault
     required CryptoVaultEcdsaKeyOptions options,
   }) async {
     final android = options.android;
-    // The Android library cannot enforce this level yet (D12).
-    if (android.hardwareLevel ==
-        CryptoVaultAndroidHardwareLevel.trustedEnvironment) {
-      throw const CryptoVaultException(
-        code: CryptoVaultErrorCode.algorithmNotSupported,
-        message: 'The trustedEnvironment level is not available yet. '
-            'Use strongBox.',
-      );
-    }
     final publicKey = await platformCall(
       () => _api.generateKey(
         identifier,
         EcdsaKeyOptionsMessage(
           android: AndroidEcdsaKeyOptionsMessage(
-            strongBoxBacked: true,
+            strongBoxBacked: android.hardwareLevel ==
+                CryptoVaultAndroidHardwareLevel.strongBox,
             unlockedDeviceRequired: android.unlockedDeviceRequired,
             userAuthenticationValiditySeconds:
                 android.userAuthenticationValiditySeconds,

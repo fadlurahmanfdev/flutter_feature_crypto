@@ -108,25 +108,17 @@ void main() {
     expect(plain2, [9]);
   });
 
-  test('trustedEnvironment is not available yet', () async {
-    await expectLater(
-      keyStore.generateKey(
-        'notes',
-        options: const CryptoVaultAesKeyOptions(
-          android: CryptoVaultAesAndroidKeyOptions(
-            hardwareLevel: CryptoVaultAndroidHardwareLevel.trustedEnvironment,
-          ),
-        ),
-      ),
-      throwsA(
-        isA<CryptoVaultException>().having(
-          (e) => e.code,
-          'code',
-          CryptoVaultErrorCode.algorithmNotSupported,
+  test('trustedEnvironment does not ask for StrongBox', () async {
+    await keyStore.generateKey(
+      'notes',
+      options: const CryptoVaultAesKeyOptions(
+        android: CryptoVaultAesAndroidKeyOptions(
+          hardwareLevel: CryptoVaultAndroidHardwareLevel.trustedEnvironment,
         ),
       ),
     );
-    expect(api.lastCall, isEmpty);
+    final options = api.lastCall[2]! as AesKeyOptionsMessage;
+    expect(options.android.strongBoxBacked, false);
   });
 
   test('maps every native error code', () async {

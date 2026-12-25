@@ -22,7 +22,7 @@ Read `doc/grand_design.md` before you change anything. It holds the design, the 
 
 | Phase | Android | iOS |
 |---|---|---|
-| Testing (now) | `mavenLocal()`, built from branch `refactor/4.0.0` of `kotlin_feature_crypto` | `branch: "main"` in `ios/crypto_vault/Package.swift` |
+| Testing (now) | `mavenLocal()`, built from branch `refactor/4.0.0` of `kotlin_feature_crypto` | `exact: "0.0.1"` (tag `v0.0.1`) in `ios/crypto_vault/Package.swift` |
 | Publish to pub.dev | tag on Maven Central, no `mavenLocal()` | tag, `from:` or `exact:` |
 
 Never put a branch dependency in a release. Do not change either pin unless the user asks. The release steps are in section 5 of `doc/grand_design.md`.
@@ -88,12 +88,12 @@ If Dart can do an operation with a key the app holds as bytes, do it in Dart wit
 
 ## The example app owns the contract
 
-The plugin provides functions. The example app shows the best practice and owns the contract, the flow and the order.
+The plugin provides functions. The example app shows how to call them and owns the contract.
 
-- Layout: `example/lib/domain/{contract,flow,recipient,runner}` and `presentation`. Section 2 of `doc/grand_design.md` says what goes in each.
-- A label, version byte, key ID, `aad` layout, account name or rotation rule lives in `domain/contract`, never in `lib/`.
-- Each scheme screen shows "Flow:" (the raw plugin call) and "Best practice:" (the call wrapped in the contract).
-- The order of steps (generate, wrap, store, load, unwrap, rotate) lives in `domain/flow`. The plugin chains steps in one place only: the iOS AES key store (see Native adapters).
+- Layout: `example/lib/domain/runner` and `presentation`.
+- A runner reads top to bottom: call a plugin function, log the result, call the next one, log it. No helper functions, contract classes or flow layer around the calls. Repeating a few lines in two runners is fine.
+- A label, version byte, key ID or `aad` layout is written in the runner where it is used, with a comment that the app decides it. It never lives in `lib/`.
+- The plugin chains steps in one place only: the iOS AES key store (see Native adapters).
 
 ## Platform config
 
@@ -108,7 +108,7 @@ The plugin provides functions. The example app shows the best practice and owns 
 ## Names
 
 - Do not put `KeyStore`, `Keychain`, `SecureEnclave` or `StrongBox` in the name of a class or function that serves both platforms. They are one platform's words.
-- `HardwareKey` means the platform protects the private key with secure hardware. Either the key lives in the hardware (ECDSA P-256 and P-256 agreement) or a key in the hardware wraps it (`CryptoVaultAesHardwareKey` and `CryptoVaultEd25519HardwareKey`, because the iOS Secure Enclave holds P-256 keys only). The class throws `algorithmNotSupported` when hardware is missing. It has no software fallback and no option to allow one. On iOS the class passes `requireHardware: true`, fixed, and it is not an options field. For ECDSA P-256 and P-256 agreement on Android the app chooses `hardwareLevel` (`strongBox` or `trustedEnvironment`) in the Android options, and the field is required. Each native library throws on its own, and the plugin adds no check (D12). `trustedEnvironment` needs a Kotlin change first and throws `algorithmNotSupported` until then. Android cannot promise hardware for AES and Ed25519 keys until Kotlin enforces it, and the doc comment says so.
+- `HardwareKey` means the platform protects the private key with secure hardware. Either the key lives in the hardware (ECDSA P-256 and P-256 agreement) or a key in the hardware wraps it (`CryptoVaultAesHardwareKey` and `CryptoVaultEd25519HardwareKey`, because the iOS Secure Enclave holds P-256 keys only). The class throws `algorithmNotSupported` when hardware is missing. It has no software fallback and no option to allow one. On iOS the class passes `requireHardware: true`, fixed, and it is not an options field. For ECDSA P-256 and P-256 agreement on Android the app chooses `hardwareLevel` (`strongBox` or `trustedEnvironment`) in the Android options, and the field is required. Each native library throws on its own, and the plugin adds no check (D12). `trustedEnvironment` sends `strongBoxBacked: false`. Kotlin cannot refuse a software key yet, so the app checks `isHardwareKeySupported` first. Android cannot promise hardware for AES and Ed25519 keys until Kotlin enforces it, and the doc comment says so.
 - A key kept by the platform for RSA (`...RsaKeyStore`) may be wrapped by a software key and must report its protection level. D13 may rename it.
 - Every scheme has a software class (`CryptoVaultAes`, `CryptoVaultRsa`, ...) that runs in Dart, takes key bytes and holds every public-key-only operation. The second class takes an alias, never returns a private key, and is the default that the README and the example lead with.
 - Both classes use the same operation names and byte forms. A platform that cannot offer the second class throws `algorithmNotSupported`.

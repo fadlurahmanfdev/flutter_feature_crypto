@@ -5,8 +5,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/fadlurahmanfdev/swift_feature_crypto",
       "state" : {
-        "branch" : "main",
-        "revision" : "cedc26d2548ad78ff201bd987413b9c38b3ffc83"
+        "revision" : "ba36f60b6302d95763faf075341d23063d2d3245",
+        "version" : "0.0.1"
       }
     }
   ],

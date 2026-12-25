@@ -7,10 +7,10 @@ enum CryptoVaultAndroidHardwareLevel {
   /// `algorithmNotSupported` and no key is made. Not every device has StrongBox.
   strongBox,
 
-  /// Any secure hardware, the trusted execution environment or StrongBox, and
-  /// never software.
+  /// The trusted execution environment: the key is not asked to be in
+  /// StrongBox.
   ///
-  /// Not available yet: the Android library cannot enforce it, so the call fails
-  /// with `algorithmNotSupported`. Use [strongBox] until it can.
+  /// The Android library cannot refuse a software key yet. Check
+  /// `CryptoVaultKeyManager.isHardwareKeySupported` before you make the key.
   trustedEnvironment,
 }

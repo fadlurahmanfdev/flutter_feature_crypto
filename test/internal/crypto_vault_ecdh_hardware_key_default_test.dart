@@ -103,19 +103,17 @@ void main() {
     expect(options.android.userAuthenticationValiditySeconds, 30);
   });
 
-  test('the trustedEnvironment level fails before any native call', () async {
-    await expectLater(
-      hardwareKey.generateKey(
-        'a',
-        options: const CryptoVaultEcdhKeyOptions(
-          android: CryptoVaultEcdhAndroidKeyOptions(
-            hardwareLevel: CryptoVaultAndroidHardwareLevel.trustedEnvironment,
-          ),
+  test('trustedEnvironment does not ask for StrongBox', () async {
+    await hardwareKey.generateKey(
+      'a',
+      options: const CryptoVaultEcdhKeyOptions(
+        android: CryptoVaultEcdhAndroidKeyOptions(
+          hardwareLevel: CryptoVaultAndroidHardwareLevel.trustedEnvironment,
         ),
       ),
-      throwsCode(CryptoVaultErrorCode.algorithmNotSupported),
     );
-    expect(api.lastCall, isEmpty);
+    final options = api.lastCall[2]! as EcdhKeyOptionsMessage;
+    expect(options.android.strongBoxBacked, false);
   });
 
   test('maps every error code of the table', () async {

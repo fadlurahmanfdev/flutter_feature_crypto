@@ -5,8 +5,8 @@ import 'package:crypto_vault/src/config/crypto_vault_android_hardware_level.dart
 class CryptoVaultAesAndroidKeyOptions {
   /// The secure hardware the key must live in. Neither native library has a
   /// default, so you must choose. There is no software fallback. A device
-  /// without the level fails with `algorithmNotSupported` and no key is made.
-  /// `trustedEnvironment` is not available yet, see
+  /// without StrongBox fails with `strongBoxNotSupported` and no key is made.
+  /// `trustedEnvironment` does not refuse a software key yet, see
   /// [CryptoVaultAndroidHardwareLevel].
   final CryptoVaultAndroidHardwareLevel hardwareLevel;
 

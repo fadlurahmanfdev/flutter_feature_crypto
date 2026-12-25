@@ -11,7 +11,7 @@ Major release for AES, Ed25519 and key agreement. No compatibility with 1.x for 
 - Ed25519 `CryptoVaultEd25519HardwareKey` on Android 13+ and on iOS. The iOS key is a seed that a Secure Enclave P-256 key wraps, and only the wrapped bytes are kept in the Keychain
 - `CryptoVaultEd25519KeyOptions` and `CryptoVaultEd25519AndroidKeyOptions`. Android fields are nullable so the Android library defaults apply. iOS has no setting that the app can set
 - `CryptoVaultP256` (software, in Dart) and `CryptoVaultP256HardwareKey` for P-256 key agreement. The hardware key is a Secure Enclave key on iOS and a StrongBox key on Android 12+. The public key is X.509 (91 bytes) on both platforms
-- `CryptoVaultP256KeyOptions`, `CryptoVaultP256AndroidKeyOptions` (`hardwareLevel` is required, and `trustedEnvironment` throws `algorithmNotSupported` until the Android library can enforce it) and `CryptoVaultAndroidHardwareLevel`
+- `CryptoVaultP256KeyOptions`, `CryptoVaultP256AndroidKeyOptions` (`hardwareLevel` is required, and `trustedEnvironment` does not ask for StrongBox and cannot refuse a software key yet) and `CryptoVaultAndroidHardwareLevel`
 - `CryptoVaultX25519HardwareKey` (Android 13+ and iOS), `CryptoVaultX25519KeyOptions` and `CryptoVaultX25519AndroidKeyOptions`. `getPublicKey` works on Android only
 
 - HPKE through `HpkeHostApi` on Android (`CryptoVaultHPKE`) and iOS 17+ (`HPKECipher` and `HPKEKeyPair`): X25519 on both, X-Wing on Android
@@ -29,7 +29,7 @@ Major release for AES, Ed25519 and key agreement. No compatibility with 1.x for 
 ### Changed
 - AES is AES-256-GCM only; `encrypt` returns the payload and `decrypt` takes it
 - `aad` is required and may be empty
-- `CryptoVaultAesKeyOptions` has no shared fields. `userAuthenticationValiditySeconds` moved to `CryptoVaultAesAndroidKeyOptions`, which now requires `hardwareLevel` (`strongBox`, or `trustedEnvironment` that throws `algorithmNotSupported` until the Android library can enforce it) in place of `strongBoxBacked`. The other Android fields are nullable so the Android library defaults apply
+- `CryptoVaultAesKeyOptions` has no shared fields. `userAuthenticationValiditySeconds` moved to `CryptoVaultAesAndroidKeyOptions`, which now requires `hardwareLevel` (`strongBox` or `trustedEnvironment`) in place of `strongBoxBacked`. The other Android fields are nullable so the Android library defaults apply
 - iOS user authentication is checked on every use. The validity window is gone
 - `CryptoVaultAesKeyStore` is renamed `CryptoVaultAesHardwareKey`, and `generateKey` on an existing alias throws instead of replacing the key
 - the Android AES hardware key uses `crypto_vault:4.0.0`; the other Android key store algorithms throw `UnimplementedError` until they move to the 4.0.0 API

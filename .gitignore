@@ -28,8 +28,9 @@ migrate_working_dir/
 .dart_tool/
 build/
 
-.fvm
-
 local_*.sh
 
 coverage/
+
+# FVM Version Cache
+.fvm/

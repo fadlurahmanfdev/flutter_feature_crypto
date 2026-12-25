@@ -1,39 +1,35 @@
 import 'dart:convert';
-import 'dart:typed_data';
+import 'dart:io';
 
 import 'package:crypto_vault/crypto_vault.dart';
 import 'package:example/data/dto/model/example_log.dart';
-import 'package:example/domain/contract/aes_contract.dart';
 
-const _message = 'Passw0rd!';
-final _plainText = Uint8List.fromList(utf8.encode(_message));
-
-/// Encrypts and decrypts with a key held by the app. The `aad` comes from the
-/// contract, so the message opens only for the record it was sealed for.
+/// Encrypts and decrypts with a key held by the app.
 Future<void> aesSoftwareRunner(ExampleLog out) async {
   final aes = CryptoVaultAes();
   final key = aes.generateKey();
+  out.bytes('Key', key);
 
-  out.text('Plain text', _message);
+  const message = 'Passw0rd!';
+  out.text('Plain text', message);
+
+  // Your app decides the aad. The message opens only with the same bytes.
+  final aad = utf8.encode('crypto_vault.example/v1/aes/note/42');
   final sealed = await aes.encrypt(
     key: key,
-    plainText: _plainText,
-    aad: AesContract.aad('note/42'),
+    plainText: utf8.encode(message),
+    aad: aad,
   );
   out.bytes('Encrypted (nonce, cipher text, tag)', sealed);
 
-  final opened = await aes.decrypt(
-    key: key,
-    payload: sealed,
-    aad: AesContract.aad('note/42'),
-  );
+  final opened = await aes.decrypt(key: key, payload: sealed, aad: aad);
   out.text('Decrypted', utf8.decode(opened));
 
   try {
     await aes.decrypt(
       key: key,
       payload: sealed,
-      aad: AesContract.aad('note/43'),
+      aad: utf8.encode('crypto_vault.example/v1/aes/note/43'),
     );
     out.text('Opens under another record ID', true);
   } on CryptoVaultException {
@@ -41,36 +37,70 @@ Future<void> aesSoftwareRunner(ExampleLog out) async {
   }
 }
 
-/// Makes a key kept by the platform, then encrypts and decrypts with it. The identifier is
-/// the Keystore alias on Android and the Secure Enclave key tag on iOS. The
-/// `aad` comes from the contract. There is no delete yet, so a key from an
-/// earlier run is reused.
+/// Makes a key kept by the platform, then encrypts and decrypts with it. A key
+/// from an earlier run is reused.
 Future<void> aesHardwareKeyRunner(ExampleLog out) async {
-  final aesHardwareKey = CryptoVaultAesHardwareKey();
+  final aes = CryptoVaultAesHardwareKey();
   const identifier = 'example.aes.hardware';
 
-  try {
-    await aesHardwareKey.generateKey(
-      identifier,
-      options:
-          const CryptoVaultAesKeyOptions(android: AesContract.androidOptions),
+  final hardware = await CryptoVaultKeyManager().isHardwareKeySupported();
+  out.text('Hardware supported', hardware);
+  if (!hardware) {
+    throw const CryptoVaultException(
+      code: CryptoVaultErrorCode.algorithmNotSupported,
+      message: 'Hardware device not compatible',
     );
-    out.text('Generate key', 'Key created and stored');
-  } on CryptoVaultException catch (error) {
-    if (error.code != CryptoVaultErrorCode.keyAlreadyExists) rethrow;
-    out.text('Generate key', 'Key exists from an earlier run, reused');
   }
 
-  out.text('Plain text', _message);
-  final aad = AesContract.aad('note/42');
-  final encrypted = await aesHardwareKey.encrypt(
+  // StrongBox first, then without it. iOS ignores this and uses the Secure Enclave.
+  try {
+    await aes.generateKey(
+      identifier,
+      options: const CryptoVaultAesKeyOptions(
+        android: CryptoVaultAesAndroidKeyOptions(
+          hardwareLevel: CryptoVaultAndroidHardwareLevel.strongBox,
+        ),
+      ),
+    );
+    out.text('Key', 'Generated now');
+  } on CryptoVaultException catch (error) {
+    if (error.code == CryptoVaultErrorCode.keyAlreadyExists) {
+      out.text('Key', 'Already on this device');
+    } else if (error.code == CryptoVaultErrorCode.strongBoxNotSupported ||
+        error.code == CryptoVaultErrorCode.algorithmNotSupported) {
+      await aes.generateKey(
+        identifier,
+        options: const CryptoVaultAesKeyOptions(
+          android: CryptoVaultAesAndroidKeyOptions(
+            hardwareLevel: CryptoVaultAndroidHardwareLevel.trustedEnvironment,
+          ),
+        ),
+      );
+      out.text('Key', 'Generated without StrongBox');
+    } else {
+      rethrow;
+    }
+  }
+  // Android only. getKeyProtectionLevel throws on iOS.
+  if (Platform.isAndroid) {
+    final level =
+        await CryptoVaultKeyManager().getKeyProtectionLevel(identifier);
+    out.text('Key protection level', level.name);
+  }
+
+  const message = 'Passw0rd!';
+  out.text('Plain text', message);
+
+  // Your app decides the aad. The message opens only with the same bytes.
+  final aad = utf8.encode('crypto_vault.example/v1/aes/note/42');
+  final encrypted = await aes.encrypt(
     identifier: identifier,
-    plainText: _plainText,
+    plainText: utf8.encode(message),
     aad: aad,
   );
   out.bytes('Encrypted (nonce, cipher text, tag)', encrypted);
 
-  final decrypted = await aesHardwareKey.decrypt(
+  final decrypted = await aes.decrypt(
     identifier: identifier,
     payload: encrypted,
     aad: aad,
@@ -78,10 +108,10 @@ Future<void> aesHardwareKeyRunner(ExampleLog out) async {
   out.text('Decrypted', utf8.decode(decrypted));
 
   try {
-    await aesHardwareKey.decrypt(
+    await aes.decrypt(
       identifier: identifier,
       payload: encrypted,
-      aad: AesContract.aad('note/43'),
+      aad: utf8.encode('crypto_vault.example/v1/aes/note/43'),
     );
     out.text('Opens under another record ID', true);
   } on CryptoVaultException {

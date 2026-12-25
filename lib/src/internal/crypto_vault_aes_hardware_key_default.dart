@@ -3,8 +3,6 @@ import 'dart:typed_data';
 import 'package:crypto_vault/src/api/encryption/crypto_vault_aes_hardware_key.dart';
 import 'package:crypto_vault/src/config/crypto_vault_aes_key_options.dart';
 import 'package:crypto_vault/src/config/crypto_vault_android_hardware_level.dart';
-import 'package:crypto_vault/src/core/crypto_vault_error_code.dart';
-import 'package:crypto_vault/src/core/crypto_vault_exception.dart';
 import 'package:crypto_vault/src/platform/crypto_vault_platform_call.dart';
 import 'package:crypto_vault/src/platform/messages.g.dart';
 
@@ -22,23 +20,14 @@ class CryptoVaultAesHardwareKeyDefault implements CryptoVaultAesHardwareKey {
     String identifier, {
     required CryptoVaultAesKeyOptions options,
   }) async {
-    // The Android library cannot refuse a software key yet, so this level
-    // stops here and no key is made.
-    if (options.android.hardwareLevel ==
-        CryptoVaultAndroidHardwareLevel.trustedEnvironment) {
-      throw const CryptoVaultException(
-        code: CryptoVaultErrorCode.algorithmNotSupported,
-        message: 'The trustedEnvironment level is not available yet. '
-            'Use strongBox.',
-      );
-    }
     return platformCall(
       () => _api.generateKey(
         identifier,
         _iosService,
         AesKeyOptionsMessage(
           android: AndroidAesKeyOptionsMessage(
-            strongBoxBacked: true,
+            strongBoxBacked: options.android.hardwareLevel ==
+                CryptoVaultAndroidHardwareLevel.strongBox,
             unlockedDeviceRequired: options.android.unlockedDeviceRequired,
             userAuthenticationValiditySeconds:
                 options.android.userAuthenticationValiditySeconds,
