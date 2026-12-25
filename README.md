@@ -9,7 +9,7 @@ If you find my apps, libraries, or plugins helpful and would like to support the
 
 ---
 
-Flutter cryptography library for AES, RSA, EC P-256, Ed25519, X25519 and HPKE. Keys can be held by your code or kept by the platform: Android Keystore (TEE, or StrongBox for AES, RSA and EC), and for AES and Ed25519 also the iOS Secure Enclave. HPKE runs in the native libraries, and its key pair is opaque.
+Flutter cryptography library for AES, RSA, EC P-256, Ed25519, X25519 and HPKE. Keys can be held by your code or kept by the platform: Android Keystore (TEE, or StrongBox for AES, RSA and EC) and the iOS Secure Enclave. HPKE runs in the native libraries, and its key pair is opaque.
 
 ## Platform support
 
@@ -23,15 +23,15 @@ Flutter cryptography library for AES, RSA, EC P-256, Ed25519, X25519 and HPKE. K
 | Ed25519, software key (`CryptoVaultEd25519`) | ✅ | ✅ | ✅ pure Dart |
 | Ed25519, hardware key (`CryptoVaultEd25519HardwareKey`) | ✅ Android 13+ (API 33) | ✅ iOS 16+, on a device with a Secure Enclave | ❌ |
 | ECDSA P-256, software key (`CryptoVaultEcdsa`) | ✅ | ✅ | ✅ pure Dart |
-| ECDSA P-256, hardware key (`CryptoVaultEcdsaHardwareKey`) | ✅ StrongBox only | ✅ iOS 16+, on a device with a Secure Enclave | ❌ |
+| ECDSA P-256, hardware key (`CryptoVaultEcdsaHardwareKey`) | ✅ Android 7.0+ (API 24), secure hardware | ✅ iOS 16+, on a device with a Secure Enclave | ❌ |
 | P-256 key agreement, software key (`CryptoVaultEcdh`) | ✅ | ✅ | ✅ pure Dart |
-| P-256 key agreement, hardware key (`CryptoVaultEcdhHardwareKey`) | ✅ Android 12+ (API 31), StrongBox only | ✅ iOS 16+, on a device with a Secure Enclave | ❌ |
+| P-256 key agreement, hardware key (`CryptoVaultEcdhHardwareKey`) | ✅ Android 12+ (API 31), secure hardware | ✅ iOS 16+, on a device with a Secure Enclave | ❌ |
 | X25519, software key (`CryptoVaultX25519`) | ✅ | ✅ | ✅ pure Dart |
 | X25519, hardware key (`CryptoVaultX25519HardwareKey`) | ✅ Android 13+ (API 33) | ✅ iOS 16+, on a device with a Secure Enclave | ❌ |
 | HPKE X25519 (`CryptoVaultHpke`) | ✅ | ✅ iOS 17+ | ❌ native |
 | HPKE X-Wing (`CryptoVaultHpke`) | ✅ Android 17, or 12+ with SDK extension 22 | ❌ not supported | ❌ |
 
-The Android side uses [kotlin_feature_crypto](https://github.com/fadlurahmanfdev/kotlin_feature_crypto) 3.1.0 from Maven Central and needs JDK 17 or newer to build.
+The Android side uses [kotlin_feature_crypto](https://github.com/fadlurahmanfdev/kotlin_feature_crypto) 4.0.0 and needs JDK 17 or newer to build.
 
 ## Package
 
@@ -39,7 +39,7 @@ Add to `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  crypto_vault: ^1.0.0
+  crypto_vault: ^0.0.1
 ```
 
 Import:
@@ -47,6 +47,22 @@ Import:
 ```dart
 import 'package:crypto_vault/crypto_vault.dart';
 ```
+
+### iOS setup
+
+The app needs iOS 16.0 or later and Swift Package Manager, because CocoaPods cannot fetch the Swift library.
+
+```bash
+flutter config --enable-swift-package-manager
+```
+
+Set the app's deployment target to 16.0. `flutter pub get` writes Flutter's default (13.0) into the generated Swift package, so before you build from Xcode run:
+
+```bash
+flutter build ios --config-only
+```
+
+`flutter run` and `flutter build` do this for you.
 
 ## Architecture
 
@@ -57,7 +73,6 @@ lib/
     api/                     # classes you call
     config/                  # options you pass in
     internal/                # implementations, never exported
-    ec/                      # EC P-256 signing, encryption and key agreement
     model/                   # public models (the HPKE key pair)
     common/                  # shared public types
     core/                    # errors
@@ -66,7 +81,7 @@ pigeons/                     # Dart/Kotlin/Swift bridge definition
 android/  ios/               # native plugin code
 ```
 
-Public APIs use `CryptoVault{Algorithm}` classes with factory constructors that resolve to default implementations in `src/`, grouped by algorithm (`ec/`). AES, RSA and Ed25519 already use the `api/`, `config/` and `internal/` folders.
+Public APIs use `CryptoVault{Algorithm}` classes with factory constructors that resolve to default implementations in `src/`.
 
 ## Quick start
 
@@ -174,31 +189,6 @@ final plainText = await keyStore.decrypt(
 
 `options.android` is read on Android only, and iOS has no options. `strongBox` keeps the key in StrongBox, and a device without it throws `strongBoxNotSupported` and makes no key. `trustedEnvironment` does not ask for StrongBox. The Android library cannot refuse a software key yet, so check `isHardwareKeySupported` first. Fields you leave out use the defaults of the Android library.
 
-### Upgrading to 2.0.0
-
-AES changed to the `crypto_vault` 4.0.0 contract, with no compatibility layer:
-
-- GCM only. `CryptoVaultAesMode`, `CryptoVaultEncryptedData`, 128-bit keys and the `keySize` and `mode` options are removed.
-- `encrypt` returns one `Uint8List` payload, `nonce | cipher text | tag`. `decrypt` takes it. There is no separate IV and no version byte. If you want a version or a key ID, add your own header.
-- `aad` is required, and it may be empty.
-- `CryptoVaultAesKeyStore` is renamed `CryptoVaultAesHardwareKey`. `generateKey` on an alias that exists throws `keyAlreadyExists` instead of replacing the key.
-- `CryptoVaultAesKeyOptions` has no shared fields any more. `hardwareLevel` (required, replaces `strongBoxBacked`), `unlockedDeviceRequired` and `userAuthenticationValiditySeconds` are on `CryptoVaultAesAndroidKeyOptions`. iOS has no settings.
-- The iOS hardware key is implemented and needs iOS 16+ and Swift Package Manager (see below).
-
-Ed25519 changed in the same way:
-
-- `CryptoVaultEd25519KeyStore` is renamed `CryptoVaultEd25519HardwareKey`, and it works on iOS. `generateKey` takes `options` instead of `userAuthenticationValiditySeconds` (now `CryptoVaultEd25519AndroidKeyOptions.userAuthenticationValiditySeconds`), and it throws `keyAlreadyExists` instead of replacing a key.
-- The hardware key class has `verify`, which runs the same code as `CryptoVaultEd25519.verify`.
-- `CryptoVaultEd25519` refuses data over 16 MiB, and refuses small-order and non-canonical public keys with `invalidKey`.
-
-### Swift Package Manager (iOS)
-
-The iOS code depends on a Swift package, which CocoaPods cannot fetch. Enable Swift Package Manager in the app:
-
-```bash
-flutter config --enable-swift-package-manager
-```
-
 ## RSA
 
 Keys and data are `Uint8List`. Public keys are X.509 DER and private keys PKCS#8 DER. Key sizes are 2048, 3072 or 4096 bits. Every RSA failure is thrown as a `CryptoVaultException`.
@@ -275,7 +265,7 @@ final verified = await pss.verify(
 );
 ```
 
-Use one identifier for one class. There is no delete yet. Android settings are in `CryptoVaultRsaKeyOptions.android`. The keys are 3072 bits, or 2048 on an Android device that cannot make 3072.
+Use one identifier for one class. Delete a key with `CryptoVaultKeyManager`. Android settings are in `CryptoVaultRsaKeyOptions.android`. The keys are 3072 bits, or 2048 on an Android device that cannot make 3072.
 
 ## Ed25519
 
@@ -392,13 +382,6 @@ The two platforms differ in these ways:
 - A bad recipient public key is `invalidKey` on Android and `unknown` on iOS, because the Swift library reports one error for every sealing failure.
 
 The example app shows the calls in [hpke_runner.dart](example/lib/domain/runner/hpke_runner.dart).
-
-### Upgrading to 2.0.0 (HPKE)
-
-- HPKE runs natively on both platforms. The pure Dart X25519 path and its hand-written key schedule are removed, so HPKE needs a device or a simulator and has no web support.
-- `generateKey` returns a `CryptoVaultHpkeKeyPair` and not a `CryptoVaultKeyPair`. Its private key is not readable, and the pair cannot be stored.
-- `decrypt` takes `keyPair` and not `recipientKeyPair`, and it takes the suite from the pair.
-- `info` may be empty.
 
 ## Key agreement (X25519 and P-256)
 
@@ -525,7 +508,7 @@ final verified = await ecdsa.verify(
 
 ### Hardware key
 
-The private key stays in Android Keystore (StrongBox) or the iOS Secure Enclave.
+The private key stays in Android Keystore (StrongBox or TEE) or the iOS Secure Enclave.
 
 ```dart
 final hardwareKey = CryptoVaultEcdsaHardwareKey();
@@ -593,7 +576,7 @@ Pass the same value on every use of a key, or the key is not found. The service 
 | Code | Meaning |
 |---|---|
 | `strongBoxNotSupported` | StrongBox is not available |
-| `invalidKeySize` | AES allows 128 or 256, RSA 2048, 3072 or 4096 |
+| `invalidKeySize` | RSA allows 2048, 3072 or 4096 |
 | `invalidKeyAlias` | The alias is blank |
 | `invalidKey` | Key bytes have the wrong length or format |
 | `invalidArgument` | Another argument is out of range, or the input is malformed |
@@ -615,8 +598,6 @@ Pass the same value on every use of a key, or the key is not found. The service 
 | `CryptoVaultKeyManager` | Secure hardware check, and the protection level of a key |
 | `CryptoVaultKeyProtectionLevel` | Where a key is kept |
 | `CryptoVaultAesKeyOptions` | Key store key options |
-| `CryptoVaultEncryptedData` | Ciphertext and IV |
-| `CryptoVaultAesMode` | GCM or CBC |
 | `CryptoVaultErrorCode` | Failure reason |
 | `CryptoVaultRsaOaep` | RSA-OAEP encryption with a software key |
 | `CryptoVaultRsaPss` | RSA-PSS signatures with a software key |
@@ -644,72 +625,6 @@ Pass the same value on every use of a key, or the key is not found. The service 
 | `CryptoVaultHpkeSuite` | X25519 or X-Wing |
 | `CryptoVaultHpkeKeyPair` | The key pair of the party that decrypts, from `CryptoVaultHpke.generateKey` |
 | `CryptoVaultException` | Domain errors |
-
-## Upgrading to 2.0.0: RSA
-
-`CryptoVaultRsa` is split into two classes, and the software classes have no `padding` argument.
-
-| 1.x | 2.0.0 |
-|---|---|
-| `CryptoVaultRsa().encrypt` / `decrypt` | `CryptoVaultRsaOaep().encrypt` / `decrypt` |
-| `CryptoVaultRsa().sign` / `verify` | `CryptoVaultRsaPss().sign` / `verify` |
-
-PKCS#1 v1.5 is removed. Decrypt `pkcs1` data and replace `pkcs1` signatures before you upgrade. PSS signatures from 1.x still verify. OAEP now uses MGF1 with SHA-256, so decrypt 1.x OAEP data before you upgrade. Use one key pair for encryption and another for signing.
-
-## Upgrading to 1.0.0
-
-This release is not source compatible.
-
-- AES keys, IVs, plaintext and ciphertext are `Uint8List` instead of `String`.
-- `getKey(size)` is now `generateKey(keySize:)` and takes bits (128 or 256). 192-bit keys are no longer supported.
-- `getIVKey()` is gone. `encrypt` generates the IV and returns it with the ciphertext.
-- `encrypt` and `decrypt` are asynchronous and throw instead of returning `null`.
-- The default mode is GCM, not CBC. To read data written by 0.x:
-
-```dart
-final plain = await CryptoVaultAes().decrypt(
-  key: utf8.encode(oldKey),
-  iv: utf8.encode(oldIv),
-  encrypted: base64.decode(oldEncrypted),
-  mode: CryptoVaultAesMode.cbc,
-);
-```
-
-  Data encrypted with a 24-character (192-bit) key cannot be read by 1.0.0; decrypt it before upgrading.
-- `CryptoVaultException.code` is a `CryptoVaultErrorCode` instead of a `String`.
-- `CryptoVaultAesDefault` is no longer exported; use `CryptoVaultAes()`.
-- RSA keys, data and signatures are `Uint8List` (DER keys) instead of PEM and base64 strings. All methods are asynchronous and throw on failure.
-- `generateSignature` / `verifySignature` are now `sign` / `verify`, and signatures default to PSS.
-- `CryptoVaultRsaEncoding` and `CryptoVaultRsaDigest` are replaced by the two padding enums.
-- A 0.x PEM key still works once you remove the header lines and decode it:
-
-```dart
-Uint8List pemToDer(String pem) => base64.decode(
-      pem.split('\n').where((line) => !line.startsWith('-----')).join().trim(),
-    );
-```
-
-- 0.x `pkcs1` ciphertext and signatures are read with the `pkcs1` padding. 0.x `oaep` ciphertext cannot be read, because it used other hashes; decrypt it before upgrading.
-- Ed25519 keys, data and signatures are `Uint8List` instead of base64 strings. `generateSignature` / `verifySignature` are now `sign` / `verify`, and `verifySignatureUsingPrivateKey` is removed.
-- A 0.x Ed25519 private key is 64 bytes; its first 32 bytes are the new private key. Public keys and signatures are unchanged:
-
-```dart
-final privateKey = base64.decode(oldPrivateKey).sublist(0, 32);
-```
-
-- `CryptoVaultConfig` and `CryptoVaultSignature` are removed. Every failure is thrown.
-- `CryptoVaultEc` was X25519 and is now `CryptoVaultX25519`; EC P-256 signing is `CryptoVaultEcdsa` since 2.0.0. `CryptoKey` is removed. 0.x X25519 keys still work after decoding them:
-
-```dart
-final key = await CryptoVaultX25519().deriveAesKey(
-  privateKey: base64.decode(oldPrivateKey),
-  peerPublicKey: base64.decode(oldPeerPublicKey),
-  info: info,
-  salt: salt,
-);
-```
-
-- The package is now a Flutter plugin.
 
 ## License
 

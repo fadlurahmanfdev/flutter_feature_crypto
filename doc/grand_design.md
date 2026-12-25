@@ -205,7 +205,7 @@ Read from `refactor/4.0.0` (Kotlin) and `main` (Swift), 2026-12-21. Kotlin 4.0.0
 | Android key stores other than AES throw `UNIMPLEMENTED` | `android/.../UnimplementedHostApis.kt` | Expected during the refactor |
 | `pubspec.yaml` says Flutter `>=3.22.0`, SDK `>=3.3.0` | `pubspec.yaml` | CI and the maintainer use 3.41.6 |
 | The Dart tree does not follow the `flutter-plugin` layout (`api`, `model`, `exception`, `config`, `internal`) | `lib/src` | See D8 |
-| The iOS podspec has no dependency on `CryptoVault` | `ios/crypto_vault.podspec` | iOS works through Swift Package Manager only. This is already stated in the 2.0.0 CHANGELOG |
+| The iOS podspec has no dependency on `CryptoVault` | `ios/crypto_vault.podspec` | iOS works through Swift Package Manager only. This is stated in the README |
 
 ## 5. Architecture
 
