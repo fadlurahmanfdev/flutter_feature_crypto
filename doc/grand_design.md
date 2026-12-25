@@ -8,7 +8,7 @@ Status: draft for review, 2026-12-21, revised the same day after the maintainer'
 
 | Platform | Native library | Repository | Pinned to (testing) | Pinned to (publish) |
 |---|---|---|---|---|
-| Android | `crypto_vault` (Kotlin, Tink, Android Keystore) | `fadlurahmanfdev/kotlin_feature_crypto` | branch `refactor/4.0.0`, through `mavenLocal()` | tag, through Maven Central |
+| Android | `crypto_vault` (Kotlin, Tink, Android Keystore) | `fadlurahmanfdev/kotlin_feature_crypto` | `4.0.0`, through Maven Central | tag, through Maven Central |
 | iOS | `CryptoVault` (Swift, CryptoKit, Keychain, Secure Enclave) | `fadlurahmanfdev/swift_feature_crypto` | tag `v0.0.1`, `exact:` in `ios/crypto_vault/Package.swift` | tag, `from:` or `exact:` |
 
 Toolchain: Flutter 3.41.6 (Dart 3.11.4, checked with `flutter --version`). Android minSdk 24. iOS 16.
@@ -174,7 +174,7 @@ The plugin makes the AES key and calls `save`, because the Swift library does no
 
 ## 3. What the native libraries cover
 
-Read from `refactor/4.0.0` (Kotlin) and `main` (Swift), 2026-12-21. Kotlin 4.0.0 is not on Maven Central yet (the latest there is 3.1.0). The Swift repository had no tags then; `v0.0.1` exists since.
+Read from `refactor/4.0.0` (Kotlin) and `main` (Swift), 2026-12-21. Kotlin 4.0.0 is not on Maven Central yet (the latest there was 3.1.0). It was on Maven Central by 2026-12-25. The Swift repository had no tags then; `v0.0.1` exists since.
 
 | Scheme | Kotlin | Swift | Both? |
 |---|---|---|---|
@@ -201,7 +201,6 @@ Read from `refactor/4.0.0` (Kotlin) and `main` (Swift), 2026-12-21. Kotlin 4.0.0
 | Dart HPKE built the RFC 9180 key schedule by hand. Fixed in Phase 6 | `lib/src/hpke/` is deleted | The protocol is now run by the native libraries on both platforms (D5) |
 | Dart had its own HKDF helper and ECIES. Fixed in Phase 5 and Phase 6 | `lib/src/common/crypto_vault_hkdf.dart` is deleted | X25519 and P-256 use the package `Hkdf`, ECIES is removed, and the HPKE key schedule that used `hkdfExtract` and `hkdfExpand` is gone |
 | Dart RSA offers PKCS#1 v1.5 and free-length OAEP encrypt | `RsaEncryptionPaddingMessage.pkcs1`, `RsaSignaturePaddingMessage.pkcs1` in the Pigeon file | Neither native library has them |
-| Android uses `mavenLocal()` for `crypto_vault:4.0.0` | `android/build.gradle.kts` | Works only on a machine that published the library locally. Marked "Proof of test" in the file |
 | Android key stores other than AES throw `UNIMPLEMENTED` | `android/.../UnimplementedHostApis.kt` | Expected during the refactor |
 | `pubspec.yaml` says Flutter `>=3.22.0`, SDK `>=3.3.0` | `pubspec.yaml` | CI and the maintainer use 3.41.6 |
 | The Dart tree does not follow the `flutter-plugin` layout (`api`, `model`, `exception`, `config`, `internal`) | `lib/src` | See D8 |
@@ -288,14 +287,13 @@ The existing `crypto_vault_error_code.dart` is the starting point. Swift `keyUna
 Testing now:
 
 - iOS: `exact: "0.0.1"` (tag `v0.0.1`) in `ios/crypto_vault/Package.swift`.
-- Android: `mavenLocal()` and `crypto_vault:4.0.0`. The maintainer publishes `refactor/4.0.0` with `./gradlew :crypto_vault:publishToMavenLocal` in the Kotlin repository. This works for the example app on this machine only.
-- JitPack would give a branch dependency to other machines, but its API shows the earlier Kotlin tags (`v3.0.0`, `v3.1.0`) as `Error`. Do not rely on it without a test build.
+- Android: `crypto_vault:4.0.0` from Maven Central.
 
 At publish time (release gate, in this order):
 
 1. Kotlin `v4.0.0` is tagged and on Maven Central. Check `https://repo1.maven.org/maven2/com/fadlurahmanfdev/crypto_vault/4.0.0/` returns 200.
 2. Done on 2026-12-23: `Package.swift` uses `exact: "0.0.1"`.
-3. Remove `mavenLocal()` and its "Proof of test" comment from `android/build.gradle.kts`.
+3. Done on 2026-12-25: `mavenLocal()` is removed from the plugin and the example.
 4. `pubspec.yaml`, `android/build.gradle.kts`, `ios/crypto_vault.podspec` and the CHANGELOG carry the same plugin version.
 5. `flutter pub publish --dry-run` passes. The example app builds on Android and iOS with the tags.
 
