@@ -22,7 +22,7 @@ Read `doc/grand_design.md` before you change anything. It holds the design, the 
 
 | Phase | Android | iOS |
 |---|---|---|
-| Testing (now) | `mavenLocal()`, built from branch `refactor/4.0.0` of `kotlin_feature_crypto` | `exact: "0.0.1"` (tag `v0.0.1`) in `ios/crypto_vault/Package.swift` |
+| Testing (now) | `crypto_vault:4.0.0` from Maven Central | `exact: "0.0.1"` (tag `v0.0.1`) in `ios/crypto_vault/Package.swift` |
 | Publish to pub.dev | tag on Maven Central, no `mavenLocal()` | tag, `from:` or `exact:` |
 
 Never put a branch dependency in a release. Do not change either pin unless the user asks. The release steps are in section 5 of `doc/grand_design.md`.
