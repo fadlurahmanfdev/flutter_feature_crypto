@@ -4,7 +4,7 @@
 #
 Pod::Spec.new do |s|
   s.name             = 'crypto_vault'
-  s.version          = '0.1.0'
+  s.version          = '0.1.0.'
   s.summary          = 'Cryptography library with software and hardware-backed keys.'
   s.description      = <<-DESC
 Cryptography library with software and hardware-backed keys.
