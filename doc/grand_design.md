@@ -9,7 +9,7 @@ Status: draft for review, 2026-12-21, revised the same day after the maintainer'
 | Platform | Native library | Repository | Pinned to (testing) | Pinned to (publish) |
 |---|---|---|---|---|
 | Android | `crypto_vault` (Kotlin, Tink, Android Keystore) | `fadlurahmanfdev/kotlin_feature_crypto` | branch `refactor/4.0.0`, through `mavenLocal()` | tag, through Maven Central |
-| iOS | `CryptoVault` (Swift, CryptoKit, Keychain, Secure Enclave) | `fadlurahmanfdev/swift_feature_crypto` | branch `main` (already set in `ios/crypto_vault/Package.swift`) | tag, `from:` or `exact:` |
+| iOS | `CryptoVault` (Swift, CryptoKit, Keychain, Secure Enclave) | `fadlurahmanfdev/swift_feature_crypto` | tag `v0.0.1`, `exact:` in `ios/crypto_vault/Package.swift` | tag, `from:` or `exact:` |
 
 Toolchain: Flutter 3.41.6 (Dart 3.11.4, checked with `flutter --version`). Android minSdk 24. iOS 16.
 
@@ -68,23 +68,17 @@ Dart cannot erase `Uint8List` copies. The doc comment of every software-key API 
 
 ### Decided: the example app owns the contract, the flow and the order
 
-The plugin owns the functions. The Flutter app owns what the bytes mean and the order of the steps. The example app is where a reader sees the best practice, so it has to follow the same split the Kotlin and Swift sample apps use.
+The plugin owns the functions. The Flutter app owns what the bytes mean and the order of the steps.
 
 ```text
 example/lib/
-├── domain/
-│   ├── contract/    one file per scheme: labels, versions, key IDs, `aad`, `info` and `salt` builders,
-│   │                payload header, length-prefixed fields, size limits
-│   ├── flow/        the order of steps: generate, wrap, store, load, unwrap, rotate, delete
-│   ├── recipient/   stand-ins for the other party: challenge store, key registry
-│   └── runner/      runs each scheme twice and returns both results
+├── domain/runner/   one file per scheme: call a function, log it, call the next one
 └── presentation/    screens and the result sheet
 ```
 
-- Every scheme screen shows two results. "Flow:" is the raw plugin call. "Best practice:" is the same call wrapped in the example contract.
-- A contract value (label, version byte, key ID, `aad` layout, account name, rotation rule) lives in `example/lib/domain/contract` and nowhere in `lib/`.
-- Another app may choose different values, and the example says so in a comment at each one.
-- The current example (`data`, `examples`, `presentation`) does not have this split. It moves in Phase 0.
+- Changed on 2026-12-25: the example stays flat. It has no helper functions, contract classes or flow layer, so a reader sees every call in one place.
+- A contract value (label, version byte, key ID, `aad` layout) is written in the runner where it is used and nowhere in `lib/`.
+- Another app may choose different values, and the example says so in a comment.
 
 ### Decided: platform config
 
@@ -151,7 +145,7 @@ Rules for the pair:
 - The second class is the default. The README, the example app and the doc comments lead with it, and send a reader to the software class only when the key must be exportable. This follows the `cryptography` skill, which prefers the platform's protected key and accepts Dart only for exportable keys.
 - A `HardwareKey` class passes `requireHardware: true` to Swift as a fixed value. On Android the app chooses a level in `CryptoVault<Scheme>AndroidKeyOptions.hardwareLevel`, and the field is required:
   - `strongBox`: only StrongBox. The adapter passes `strongBoxBacked: true` and Kotlin throws when StrongBox is missing.
-  - `trustedEnvironment`: any secure hardware, so the TEE or StrongBox, never software. Kotlin cannot enforce this yet (D12).
+  - `trustedEnvironment`: the adapter passes `strongBoxBacked: false`. Kotlin cannot refuse a software key yet (D12), so the app checks `isHardwareKeySupported` first.
   - The plugin adds no check of its own. A failure from either library becomes `algorithmNotSupported` (hardware or purpose missing) or the matching error code.
 - When one platform cannot offer the second class, it throws `algorithmNotSupported`. The software class still works there, because it runs in Dart.
 - The `*KeyStore` names are not renamed in this change, and `CryptoVaultEc` splits into `CryptoVaultEcdsa` and `CryptoVaultP256`, the same split Kotlin makes (one key serves one purpose). Renames go into the CHANGELOG migration note.
@@ -166,7 +160,7 @@ Android:
 
 1. Dart sends the alias and the Android options to Kotlin.
 2. Kotlin checks the alias. If it exists, it throws `KEY_ALREADY_EXISTS` and the plugin reports `keyAlreadyExists`.
-3. Kotlin generates the key in StrongBox (`hardwareLevel: strongBox`, sent as `strongBoxBacked: true`). A device without StrongBox throws and no key is made. `trustedEnvironment` (the TEE, the secure area inside the main chip) throws `algorithmNotSupported` until Kotlin can refuse a software key (D12).
+3. Kotlin generates the key in StrongBox (`hardwareLevel: strongBox`, sent as `strongBoxBacked: true`). A device without StrongBox throws and no key is made. `trustedEnvironment` sends `strongBoxBacked: false`, which normally lands in the TEE (the secure area inside the main chip). Kotlin cannot refuse a software key yet (D12).
 4. Success returns nothing.
 
 iOS:
@@ -180,7 +174,7 @@ The plugin makes the AES key and calls `save`, because the Swift library does no
 
 ## 3. What the native libraries cover
 
-Read from `refactor/4.0.0` (Kotlin) and `main` (Swift), 2026-12-21. Kotlin 4.0.0 is not on Maven Central yet (the latest there is 3.1.0). The Swift repository has no tags.
+Read from `refactor/4.0.0` (Kotlin) and `main` (Swift), 2026-12-21. Kotlin 4.0.0 is not on Maven Central yet (the latest there is 3.1.0). The Swift repository had no tags then; `v0.0.1` exists since.
 
 | Scheme | Kotlin | Swift | Both? |
 |---|---|---|---|
@@ -293,14 +287,14 @@ The existing `crypto_vault_error_code.dart` is the starting point. Swift `keyUna
 
 Testing now:
 
-- iOS: `branch: "main"` in `ios/crypto_vault/Package.swift`. Keep. SwiftPM allows a branch dependency for a local plugin package, and Flutter links plugins as local packages.
+- iOS: `exact: "0.0.1"` (tag `v0.0.1`) in `ios/crypto_vault/Package.swift`.
 - Android: `mavenLocal()` and `crypto_vault:4.0.0`. The maintainer publishes `refactor/4.0.0` with `./gradlew :crypto_vault:publishToMavenLocal` in the Kotlin repository. This works for the example app on this machine only.
 - JitPack would give a branch dependency to other machines, but its API shows the earlier Kotlin tags (`v3.0.0`, `v3.1.0`) as `Error`. Do not rely on it without a test build.
 
 At publish time (release gate, in this order):
 
 1. Kotlin `v4.0.0` is tagged and on Maven Central. Check `https://repo1.maven.org/maven2/com/fadlurahmanfdev/crypto_vault/4.0.0/` returns 200.
-2. Swift repository gets its first tag. `Package.swift` changes to `from: "<tag>"` (or `exact:`). A published plugin must not depend on a branch.
+2. Done on 2026-12-23: `Package.swift` uses `exact: "0.0.1"`.
 3. Remove `mavenLocal()` and its "Proof of test" comment from `android/build.gradle.kts`.
 4. `pubspec.yaml`, `android/build.gradle.kts`, `ios/crypto_vault.podspec` and the CHANGELOG carry the same plugin version.
 5. `flutter pub publish --dry-run` passes. The example app builds on Android and iOS with the tags.
@@ -322,7 +316,7 @@ Each one blocks the phase named in the last column. The recommendation is mine a
 | D9 | `pubspec.yaml` constraints. | `sdk: ">=3.11.0 <4.0.0"` and `flutter: ">=3.41.6"`, because CI tests only 3.41.6. Say if you want a lower floor. | Phase 0 |
 | D10 | Decided by the maintainer: `HardwareKey` means the key lives in secure hardware, and the class throws if hardware is not available. It is used for ECDSA P-256 and P-256 agreement, where the key lives in hardware, and from 2026-12-21 for AES and Ed25519, where a hardware key wraps the key. | Keep, with the meaning in section 2. Today that is `CryptoVaultAesHardwareKey`, `CryptoVaultEd25519HardwareKey`, `CryptoVaultEcdsaHardwareKey` and `CryptoVaultP256HardwareKey`. Consequences: these classes do not work on the iOS Simulator (no Secure Enclave) or on a device without hardware, and their integration tests need a real device. | Phase 0 |
 | D11 | The protection level in a result. Kotlin has `SOFTWARE`, `SECURE_HARDWARE`, `TRUSTED_ENVIRONMENT`, `STRONG_BOX`, `UNKNOWN`. Swift has `software`, `hardwareWrapped` (an Ed25519 or RSA key wrapped by an enclave key), `hardware` (the key never leaves the enclave). | One Dart enum with the union of the values, each documented with its platform. The app decides what level it accepts. The plugin only reports it. | Phase 0 |
-| D12 | Decided: `HardwareKey` on Android lets the app choose `strongBox` or `trustedEnvironment` (TEE or StrongBox). If the hardware or the key purpose is not supported, the class throws `algorithmNotSupported`. What Kotlin does today (checked in `AndroidKeyStore.spec` and `VaultCall.mapFailure`): with `strongBoxBacked: true` it asks for StrongBox, and a device without it throws `STRONG_BOX_NOT_SUPPORTED` with no software fallback. With `strongBoxBacked: false` it accepts any key, software included, and only `getKeyInfo` reports the level (`SOFTWARE`, `SECURE_HARDWARE`, `TRUSTED_ENVIRONMENT`, `STRONG_BOX`, `UNKNOWN`). So `strongBox` works with Kotlin as it is, and `trustedEnvironment` does not: nothing stops a software key. | Ask the Kotlin library for the enforcement, inside the library and before the key exists: an option that makes `generateKey` throw (and leave no key) when the key is not in hardware. Accept `TRUSTED_ENVIRONMENT`, `STRONG_BOX` and `SECURE_HARDWARE` (the level that Android below 12 reports), and fail on `SOFTWARE` and `UNKNOWN`. Until Kotlin has it, `trustedEnvironment` throws `algorithmNotSupported` and only `strongBox` works. No plugin check, as you decided. Two things to test on a real device: whether StrongBox accepts a P-256 key for key agreement, and which exception Android throws when it does not. Kotlin maps only `StrongBoxUnavailableException` to `STRONG_BOX_NOT_SUPPORTED`, so another exception arrives as `UNKNOWN`. If so, ask Kotlin to map it to `ALGORITHM_NOT_SUPPORTED`, because the plugin must not guess from the message. | Phases 4, 5 |
+| D12 | Decided: `HardwareKey` on Android lets the app choose `strongBox` or `trustedEnvironment` (TEE or StrongBox). If the hardware or the key purpose is not supported, the class throws `algorithmNotSupported`. What Kotlin does today (checked in `AndroidKeyStore.spec` and `VaultCall.mapFailure`): with `strongBoxBacked: true` it asks for StrongBox, and a device without it throws `STRONG_BOX_NOT_SUPPORTED` with no software fallback. With `strongBoxBacked: false` it accepts any key, software included, and only `getKeyInfo` reports the level (`SOFTWARE`, `SECURE_HARDWARE`, `TRUSTED_ENVIRONMENT`, `STRONG_BOX`, `UNKNOWN`). So `strongBox` works with Kotlin as it is, and `trustedEnvironment` does not: nothing stops a software key. Changed on 2026-12-25: `trustedEnvironment` no longer throws. It sends `strongBoxBacked: false`, and the app checks `isHardwareKeySupported` before it makes a key. | Ask the Kotlin library for the enforcement, inside the library and before the key exists: an option that makes `generateKey` throw (and leave no key) when the key is not in hardware. Accept `TRUSTED_ENVIRONMENT`, `STRONG_BOX` and `SECURE_HARDWARE` (the level that Android below 12 reports), and fail on `SOFTWARE` and `UNKNOWN`. Until Kotlin has it, `trustedEnvironment` throws `algorithmNotSupported` and only `strongBox` works. No plugin check, as you decided. Two things to test on a real device: whether StrongBox accepts a P-256 key for key agreement, and which exception Android throws when it does not. Kotlin maps only `StrongBoxUnavailableException` to `STRONG_BOX_NOT_SUPPORTED`, so another exception arrives as `UNKNOWN`. If so, ask Kotlin to map it to `ALGORITHM_NOT_SUPPORTED`, because the plugin must not guess from the message. | Phases 4, 5 |
 | D13 | The name of the AES, RSA and Ed25519 second class. You kept `CryptoVaultAesHardwareKey`, but "KeyStore" is the Android word and you asked for neutral names where a class serves both platforms. On iOS these keys are stored wrapped in the Keychain, which is also a store for keys, so the word is not wrong, only Android-flavoured. | Decided on 2026-12-21 for AES and Ed25519: `CryptoVaultAesHardwareKey` and `CryptoVaultEd25519HardwareKey`. RSA keeps `...KeyStore` until Phase 2. If you want no platform word, I suggest `ProtectedKey`: the platform protects the key, and it does not promise hardware. | Phase 0 |
 | D14 | Decided on 2026-12-21: keep the difference. Kotlin refuses a plain text over 16 MiB (`INVALID_ARGUMENT`) and a payload that is too long. Swift has no limit. | Android and `CryptoVaultAes` stop at 16 MiB. The iOS key store adds no limit, because an adapter adds no check. A payload over 16 MiB made on iOS is refused on the other two. Documented in the README. | Phase 1 |
 | D15 | A wrong key size on decrypt: Kotlin throws `INVALID_KEY`, Swift throws its one decryption error. | `CryptoVaultAes` follows Kotlin (`invalidKey`). On iOS the key never comes from Dart, so the case cannot happen there. No library change asked. | Phase 1 |
@@ -351,8 +345,8 @@ Each phase ends when: unit tests pass (`flutter test`), `flutter analyze` is cle
 | 1 | Done 2026-12-21, except an Android device run and the Kotlin vector copy. AES: `CryptoVaultAes` (software) in Dart with `AesGcm`. `CryptoVaultAesHardwareKey` keeps its name (D13). Version byte removed from iOS. Raw `SecKey` code deleted. iOS follows D3. The example flow shows the contract (`aad`, version, key ID, rotation). The shared vector file passes in Dart, Kotlin and Swift | D1, D2, D3 |
 | 2 | RSA: software OAEP `wrapKey`, `unwrapKey` and PSS `sign`, `verify` in Dart. `CryptoVaultRsaKeyStore` by alias: Keystore on Android, `RSAUnwrappingKey` and `RSASigner` on iOS | D1, D7, D13 |
 | 3 | Done 2026-12-21, except an Android device run and the Kotlin vector copy. Ed25519: software in Dart with the strict profile. `CryptoVaultEd25519HardwareKey` by alias: Android needs API 33, reported as `algorithmNotSupported` below; `Ed25519Signer` on iOS with `requireHardware: true`. Verify with a public key in Dart. The example shows the contract, a key registry and a single-use challenge | D1, D13 |
-| 4 | ECDSA P-256: software in Dart, `CryptoVaultEcdsaHardwareKey` by alias with the fixed forms of D4. iOS passes `requireHardware: true`. Android options take `hardwareLevel`. iOS options hold `twinPolicy` and `maximumMessageByteCount`. `trustedEnvironment` waits for Kotlin (D12) | D1, D4, D12 |
-| 5 | Done 2026-12-21, except an Android device run, a run on a device with a Secure Enclave and the Kotlin vector copy. ECDH: `CryptoVaultX25519` and `CryptoVaultP256` (software) in Dart with `Hkdf`, both passing the shared vectors of Swift `ad65326`. `CryptoVaultP256HardwareKey` on both platforms, with `hardwareLevel` required on Android (`trustedEnvironment` throws `algorithmNotSupported`, D12). `CryptoVaultX25519AndroidKeyStore` on Android only (D6). `salt` is required and `info` may be empty (D21). ECIES, `generateSharedSecret` and the old EC `deriveAesKey` are removed. The example flow shows the contract (challenge, signed transcript, labels, one key per direction) | D1, D6, D12, D20, D21 |
+| 4 | ECDSA P-256: software in Dart, `CryptoVaultEcdsaHardwareKey` by alias with the fixed forms of D4. iOS passes `requireHardware: true`. Android options take `hardwareLevel`. iOS options hold `twinPolicy` and `maximumMessageByteCount`. enforcing `trustedEnvironment` waits for Kotlin (D12) | D1, D4, D12 |
+| 5 | Done 2026-12-21, except an Android device run, a run on a device with a Secure Enclave and the Kotlin vector copy. ECDH: `CryptoVaultX25519` and `CryptoVaultP256` (software) in Dart with `Hkdf`, both passing the shared vectors of Swift `ad65326`. `CryptoVaultP256HardwareKey` on both platforms, with `hardwareLevel` required on Android (`trustedEnvironment` cannot be enforced yet, D12). `CryptoVaultX25519AndroidKeyStore` on Android only (D6). `salt` is required and `info` may be empty (D21). ECIES, `generateSharedSecret` and the old EC `deriveAesKey` are removed. The example flow shows the contract (challenge, signed transcript, labels, one key per direction) | D1, D6, D12, D20, D21 |
 | 6 | Done 2026-12-21, except an Android device run, an X-Wing run and the cross-platform check. HPKE: native on both platforms through `HpkeHostApi` (D5). X25519 on both (iOS 17), X-Wing on Android, `isSupported` per suite. `CryptoVaultHpkeKeyPair` is opaque, with `dispose()` (D22). `info` only, no `aad`. The hand-built Dart key schedule and the hand-written HKDF are deleted. The example shows the contract (challenge, bound `info`, payload header). The iOS simulator run passes | D5, D22, D23 |
 | 7 | Release gate from section 5: tags, remove `mavenLocal()`, publish dry run | all |
 
@@ -371,7 +365,6 @@ Code that breaks the stop rule (hand-built HPKE, HKDF and ECIES in Dart, raw `Se
 ## 9. Risks
 
 - Kotlin 4.0.0 and the Swift main branch are moving. A signature change in either breaks the adapter at compile time, which is the intended signal. Pin the exact commit in the PR description of each phase.
-- Swift ships no tag. `branch: "main"` can change under a consumer between two builds, so a CI cache or a lock file (`Package.resolved`) matters.
 - A lost wrapping key makes a wrapped iOS key unrecoverable. The same holds for a Keystore key after a biometric change. The plugin reports it and does not hide it.
 - Dart cannot erase `Uint8List` copies. Software keys in Dart are exportable by design. Use a hardware key class when the key must not leave the device.
 - Packages in Dart are third-party code in the crypto path. Pin the versions, read their changelogs on every upgrade, and keep the vectors in CI.

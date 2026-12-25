@@ -85,15 +85,12 @@ void main() {
     );
   });
 
-  test('the trustedEnvironment level fails before any native call', () async {
-    await expectLater(
-      hardwareKey.generateKey(
-        'id',
-        options: options(CryptoVaultAndroidHardwareLevel.trustedEnvironment),
-      ),
-      throwsCode(CryptoVaultErrorCode.algorithmNotSupported),
+  test('trustedEnvironment does not ask for StrongBox', () async {
+    await hardwareKey.generateKey(
+      'id',
+      options: options(CryptoVaultAndroidHardwareLevel.trustedEnvironment),
     );
-    expect(api.generated, 0);
+    expect(api.generated, 1);
   });
 
   test('maps a native error', () async {

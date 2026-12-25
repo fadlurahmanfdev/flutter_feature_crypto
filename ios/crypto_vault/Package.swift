@@ -10,8 +10,7 @@ let package = Package(
         .library(name: "crypto-vault", targets: ["crypto_vault"])
     ],
     dependencies: [
-        // Proof of test: follows the branch. Switch to `from: "<tag>"` once the tag exists.
-        .package(url: "https://github.com/fadlurahmanfdev/swift_feature_crypto", branch: "main")
+        .package(url: "https://github.com/fadlurahmanfdev/swift_feature_crypto", exact: "0.0.1")
     ],
     targets: [
         .target(

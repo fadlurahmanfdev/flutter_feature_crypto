@@ -1,42 +1,50 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:crypto_vault/crypto_vault.dart';
 import 'package:example/data/dto/model/example_log.dart';
 
-const _content = 'login as user-42';
-
 /// Signs and verifies with a key held by the app.
 Future<void> ecdsaSoftwareRunner(ExampleLog out) async {
   final ecdsa = CryptoVaultEcdsa();
-  final data = utf8.encode(_content);
   final keyPair = await ecdsa.generateKey();
-  out.text('Content', _content);
   out.bytes('Public key', keyPair.publicKeyBytes);
+
+  const content = 'login as user-42';
+  out.text('Content', content);
+  final data = utf8.encode(content);
 
   final signature =
       await ecdsa.sign(privateKey: keyPair.privateKeyBytes, data: data);
   out.bytes('Signature', signature);
-  out.text(
-    'Signature verified',
-    await ecdsa.verify(
-      publicKey: keyPair.publicKeyBytes,
-      data: data,
-      signature: signature,
-    ),
+
+  final verified = await ecdsa.verify(
+    publicKey: keyPair.publicKeyBytes,
+    data: data,
+    signature: signature,
   );
+  out.text('Signature verified', verified);
 }
 
 /// Signs with a key that stays in secure hardware. A key from an earlier run is
-/// reused. Needs an Android device with StrongBox, or an iPhone with a Secure
-/// Enclave.
+/// reused.
 Future<void> ecdsaHardwareKeyRunner(ExampleLog out) async {
-  final hardwareKey = CryptoVaultEcdsaHardwareKey();
+  final ecdsa = CryptoVaultEcdsaHardwareKey();
   const identifier = 'example.ecdsa.hardware';
-  final data = utf8.encode(_content);
+
+  final hardware = await CryptoVaultKeyManager().isHardwareKeySupported();
+  out.text('Hardware supported', hardware);
+  if (!hardware) {
+    throw const CryptoVaultException(
+      code: CryptoVaultErrorCode.algorithmNotSupported,
+      message: 'Hardware device not compatible',
+    );
+  }
+
+  // StrongBox first, then without it. iOS ignores this and uses the Secure Enclave.
   try {
-    await hardwareKey.generateKey(
+    await ecdsa.generateKey(
       identifier,
-      // The Android library has no default for the level, so the app chooses.
       options: const CryptoVaultEcdsaKeyOptions(
         android: CryptoVaultEcdsaAndroidKeyOptions(
           hardwareLevel: CryptoVaultAndroidHardwareLevel.strongBox,
@@ -45,20 +53,44 @@ Future<void> ecdsaHardwareKeyRunner(ExampleLog out) async {
     );
     out.text('Key', 'Generated now');
   } on CryptoVaultException catch (error) {
-    if (error.code != CryptoVaultErrorCode.keyAlreadyExists) rethrow;
-    out.text('Key', 'Already on this device');
+    if (error.code == CryptoVaultErrorCode.keyAlreadyExists) {
+      out.text('Key', 'Already on this device');
+    } else if (error.code == CryptoVaultErrorCode.strongBoxNotSupported ||
+        error.code == CryptoVaultErrorCode.algorithmNotSupported) {
+      await ecdsa.generateKey(
+        identifier,
+        options: const CryptoVaultEcdsaKeyOptions(
+          android: CryptoVaultEcdsaAndroidKeyOptions(
+            hardwareLevel: CryptoVaultAndroidHardwareLevel.trustedEnvironment,
+          ),
+        ),
+      );
+      out.text('Key', 'Generated without StrongBox');
+    } else {
+      rethrow;
+    }
   }
-  out.text('Content', _content);
-  out.bytes('Public key', await hardwareKey.getPublicKey(identifier));
+  // Android only. getKeyProtectionLevel throws on iOS.
+  if (Platform.isAndroid) {
+    final level =
+        await CryptoVaultKeyManager().getKeyProtectionLevel(identifier);
+    out.text('Key protection level', level.name);
+  }
 
-  final signature = await hardwareKey.sign(identifier: identifier, data: data);
+  final publicKey = await ecdsa.getPublicKey(identifier);
+  out.bytes('Public key', publicKey);
+
+  const content = 'login as user-42';
+  out.text('Content', content);
+  final data = utf8.encode(content);
+
+  final signature = await ecdsa.sign(identifier: identifier, data: data);
   out.bytes('Signature', signature);
-  out.text(
-    'Signature verified',
-    await hardwareKey.verify(
-      identifier: identifier,
-      data: data,
-      signature: signature,
-    ),
+
+  final verified = await ecdsa.verify(
+    identifier: identifier,
+    data: data,
+    signature: signature,
   );
+  out.text('Signature verified', verified);
 }

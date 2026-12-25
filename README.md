@@ -109,7 +109,7 @@ Every `encrypt` returns one payload, the same on Android, iOS and in pure Dart. 
 
 - The nonce is made for you. You never pass one in, and it is never reused.
 - `aad` is a required argument and may be empty. It is context your app chooses, such as `com.example.notes/v1/note/42`. It is not secret and not stored in the payload, but `decrypt` needs the same bytes. A payload made for one `aad` cannot be opened with another. The plugin passes it through and never adds to it.
-- A version, a key ID and a label are your app's choice. Put them in your own header around the payload, and bind the key ID into `aad`. The example app shows one layout.
+- A version, a key ID and a label are your app's choice. Put them in your own header around the payload, and bind the key ID into `aad`. 
 - On Android and in `CryptoVaultAes`, one message holds at most 16 MiB (`invalidArgument`). The iOS hardware key has no limit, so a payload over 16 MiB made on iOS is refused by the other two. Split bigger data into chunks and put the chunk index and a "last chunk" flag into the `aad` of each chunk.
 - A random 96-bit nonce is safe for about 2^32 messages per key. Count your messages and change the key before that.
 - Use one key for one purpose. Never use a password as a key; derive a key from it first.
@@ -172,7 +172,7 @@ final plainText = await keyStore.decrypt(
 );
 ```
 
-`options.android` is read on Android only, and iOS has no options. `strongBox` keeps the key in StrongBox, and a device without it throws `algorithmNotSupported` and makes no key. `trustedEnvironment` throws `algorithmNotSupported` until the Android library can enforce it. Fields you leave out use the defaults of the Android library.
+`options.android` is read on Android only, and iOS has no options. `strongBox` keeps the key in StrongBox, and a device without it throws `strongBoxNotSupported` and makes no key. `trustedEnvironment` does not ask for StrongBox. The Android library cannot refuse a software key yet, so check `isHardwareKeySupported` first. Fields you leave out use the defaults of the Android library.
 
 ### Upgrading to 2.0.0
 
@@ -391,7 +391,7 @@ The two platforms differ in these ways:
 - Neither platform stops a second `decrypt` with the same pair. Treat every pair as one-time.
 - A bad recipient public key is `invalidKey` on Android and `unknown` on iOS, because the Swift library reports one error for every sealing failure.
 
-The example app writes the flow out with a challenge, a bound `info` and a payload header: [hpke_contract.dart](example/lib/domain/contract/hpke_contract.dart), [hpke_flow.dart](example/lib/domain/flow/hpke_flow.dart) and [hpke_recipient.dart](example/lib/domain/recipient/hpke_recipient.dart).
+The example app shows the calls in [hpke_runner.dart](example/lib/domain/runner/hpke_runner.dart).
 
 ### Upgrading to 2.0.0 (HPKE)
 
@@ -404,7 +404,7 @@ The example app writes the flow out with a challenge, a bound `info` and a paylo
 
 Two parties agree on the same AES key. Each side passes its own private key and the other side's public key. The result is a 32-byte AES-256 key made with HKDF-SHA256. The raw shared secret never leaves the library.
 
-Agreement does not prove who a public key belongs to. Get the peer key from a source you trust, or check a signature on it. The plugin adds nothing to `salt` and `info`. Your app decides both, and both sides must pass the same bytes. A good `info` names the protocol and its version, the purpose of the key, both public keys in a fixed order and the identifiers of both parties. Use one purpose per key, so a key is never used for two jobs. `salt` is required and may be empty, which HKDF treats as 32 zero bytes. `info` may be empty. The example app uses fixed values in [ecdh_contract.dart](example/lib/domain/contract/ecdh_contract.dart) to stay short.
+Agreement does not prove who a public key belongs to. Get the peer key from a source you trust, or check a signature on it. The plugin adds nothing to `salt` and `info`. Your app decides both, and both sides must pass the same bytes. A good `info` names the protocol and its version, the purpose of the key, both public keys in a fixed order and the identifiers of both parties. Use one purpose per key, so a key is never used for two jobs. `salt` is required and may be empty, which HKDF treats as 32 zero bytes. `info` may be empty. The example app uses fixed values in [ecdh_runner.dart](example/lib/domain/runner/ecdh_runner.dart) to stay short.
 
 A derived key is plain bytes in Dart memory, and Dart cannot erase it. The same holds for software private keys.
 
@@ -470,7 +470,7 @@ The class accepts only the exact 91-byte form. A key with trailing bytes, anothe
 
 `CryptoVaultEcdhHardwareKey` keeps the private key in secure hardware. You refer to it by an alias. It has no software fallback.
 
-- Android: the app chooses `hardwareLevel` in `CryptoVaultEcdhAndroidKeyOptions`, and the field is required. `strongBox` asks for StrongBox, and a device without it throws `strongBoxNotSupported`. `trustedEnvironment` throws `algorithmNotSupported` until the Android library can enforce it. Key agreement in StrongBox is not tested on a device yet, so a StrongBox that cannot do it may report `unknown`.
+- Android: the app chooses `hardwareLevel` in `CryptoVaultEcdhAndroidKeyOptions`, and the field is required. `strongBox` asks for StrongBox, and a device without it throws `strongBoxNotSupported`. `trustedEnvironment` does not ask for StrongBox. The Android library cannot refuse a software key yet, so check `isHardwareKeySupported` first. Key agreement in StrongBox is not tested on a device yet, so a StrongBox that cannot do it may report `unknown`.
 - iOS: the key is in the Secure Enclave. A device without one throws `algorithmNotSupported`.
 
 ```dart

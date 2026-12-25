@@ -16,7 +16,7 @@ void main() {
   const identifier = 'crypto_vault.integration_test.aes';
   const options = CryptoVaultAesKeyOptions(
     android: CryptoVaultAesAndroidKeyOptions(
-      hardwareLevel: CryptoVaultAndroidHardwareLevel.strongBox,
+      hardwareLevel: CryptoVaultAndroidHardwareLevel.trustedEnvironment,
     ),
   );
   final plainText = Uint8List.fromList([1, 2, 3]);
