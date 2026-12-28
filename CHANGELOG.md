@@ -4,6 +4,7 @@
 - The minimum iOS version is 13.0 (was 16.0).
 - iOS uses `swift_feature_crypto` 0.1.0.
 - On iOS below 14, `generateKey` and `deriveAesKey` of the ECDH and X25519 hardware keys throw `algorithmNotSupported`.
+- Documentation fix: an HPKE key pair on iOS opens more than once, the same as on Android. 0.0.1 said it opens once. Your app rejects replays.
 
 ## 0.0.1
 
