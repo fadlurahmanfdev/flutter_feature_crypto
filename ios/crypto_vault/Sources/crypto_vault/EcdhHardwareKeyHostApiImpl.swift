@@ -10,6 +10,9 @@ final class EcdhHardwareKeyHostApiImpl: EcdhHardwareKeyHostApi {
   func generateKey(alias: String, options: EcdhKeyOptionsMessage) throws
     -> FlutterStandardTypedData
   {
+    guard #available(iOS 14.0, *) else {
+      throw pigeonFail("ALGORITHM_NOT_SUPPORTED", "P-256 key agreement on iOS needs iOS 14")
+    }
     try checkAlias(alias)
     do {
       return FlutterStandardTypedData(
@@ -39,6 +42,9 @@ final class EcdhHardwareKeyHostApiImpl: EcdhHardwareKeyHostApi {
     alias: String, peerPublicKey: FlutterStandardTypedData, peerPoint: FlutterStandardTypedData,
     info: FlutterStandardTypedData, salt: FlutterStandardTypedData
   ) throws -> FlutterStandardTypedData {
+    guard #available(iOS 14.0, *) else {
+      throw pigeonFail("ALGORITHM_NOT_SUPPORTED", "P-256 key agreement on iOS needs iOS 14")
+    }
     try checkAlias(alias)
     do {
       let secret = try CryptoVaultECDH().sharedSecret(tag: alias, peerPublicKey: peerPoint.data)

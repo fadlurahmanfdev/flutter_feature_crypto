@@ -9,9 +9,9 @@ Status: draft for review, 2026-12-21, revised the same day after the maintainer'
 | Platform | Native library | Repository | Pinned to (testing) | Pinned to (publish) |
 |---|---|---|---|---|
 | Android | `crypto_vault` (Kotlin, Tink, Android Keystore) | `fadlurahmanfdev/kotlin_feature_crypto` | `4.0.0`, through Maven Central | tag, through Maven Central |
-| iOS | `CryptoVault` (Swift, CryptoKit, Keychain, Secure Enclave) | `fadlurahmanfdev/swift_feature_crypto` | tag `v0.0.1`, `exact:` in `ios/crypto_vault/Package.swift` | tag, `from:` or `exact:` |
+| iOS | `CryptoVault` (Swift, CryptoKit, Keychain, Secure Enclave) | `fadlurahmanfdev/swift_feature_crypto` | tag `v0.1.0`, `exact:` in `ios/crypto_vault/Package.swift` | tag, `from:` or `exact:` |
 
-Toolchain: Flutter 3.41.6 (Dart 3.11.4, checked with `flutter --version`). Android minSdk 24. iOS 16.
+Toolchain: Flutter 3.41.6 (Dart 3.11.4, checked with `flutter --version`). Android minSdk 24. iOS 13 (16 until 2026-12-28, when `swift_feature_crypto` 0.1.0 lowered its own minimum). ECDH and X25519 hardware keys need iOS 14 for HKDF, and HPKE needs iOS 17.
 
 ## 2. Who owns what
 
@@ -286,13 +286,13 @@ The existing `crypto_vault_error_code.dart` is the starting point. Swift `keyUna
 
 Testing now:
 
-- iOS: `exact: "0.0.1"` (tag `v0.0.1`) in `ios/crypto_vault/Package.swift`.
+- iOS: `exact: "0.1.0"` (tag `v0.1.0`) in `ios/crypto_vault/Package.swift`.
 - Android: `crypto_vault:4.0.0` from Maven Central.
 
 At publish time (release gate, in this order):
 
 1. Kotlin `v4.0.0` is tagged and on Maven Central. Check `https://repo1.maven.org/maven2/com/fadlurahmanfdev/crypto_vault/4.0.0/` returns 200.
-2. Done on 2026-12-23: `Package.swift` uses `exact: "0.0.1"`.
+2. Done on 2026-12-28: `Package.swift` uses `exact: "0.1.0"`.
 3. Done on 2026-12-25: `mavenLocal()` is removed from the plugin and the example.
 4. `pubspec.yaml`, `android/build.gradle.kts`, `ios/crypto_vault.podspec` and the CHANGELOG carry the same plugin version.
 5. `flutter pub publish --dry-run` passes. The example app builds on Android and iOS with the tags.

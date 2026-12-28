@@ -21,6 +21,9 @@ final class X25519HardwareKeyHostApiImpl: X25519HardwareKeyHostApi {
   func generateKey(identifier: String, iosService: String?, options: X25519KeyOptionsMessage) throws
     -> FlutterStandardTypedData
   {
+    guard #available(iOS 14.0, *) else {
+      throw pigeonFail("ALGORITHM_NOT_SUPPORTED", "X25519 on iOS needs iOS 14")
+    }
     try checkAlias(identifier)
     do {
       let keychain = keychainManager(iosService)
@@ -50,6 +53,9 @@ final class X25519HardwareKeyHostApiImpl: X25519HardwareKeyHostApi {
     identifier: String, iosService: String?, peerPublicKey: FlutterStandardTypedData, info: FlutterStandardTypedData,
     salt: FlutterStandardTypedData
   ) throws -> FlutterStandardTypedData {
+    guard #available(iOS 14.0, *) else {
+      throw pigeonFail("ALGORITHM_NOT_SUPPORTED", "X25519 on iOS needs iOS 14")
+    }
     try checkAlias(identifier)
     do {
       guard let encrypted = try keychainManager(iosService).load(account: identifier) else {

@@ -4,13 +4,13 @@ import PackageDescription
 let package = Package(
     name: "crypto_vault",
     platforms: [
-        .iOS("16.0")
+        .iOS("13.0")
     ],
     products: [
         .library(name: "crypto-vault", targets: ["crypto_vault"])
     ],
     dependencies: [
-        .package(url: "https://github.com/fadlurahmanfdev/swift_feature_crypto", exact: "0.0.1")
+        .package(url: "https://github.com/fadlurahmanfdev/swift_feature_crypto", exact: "0.1.0")
     ],
     targets: [
         .target(

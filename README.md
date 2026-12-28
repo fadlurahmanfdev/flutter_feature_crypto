@@ -16,18 +16,18 @@ Flutter cryptography library for AES, RSA, EC P-256, Ed25519, X25519 and HPKE. K
 | Feature | Android | iOS | Other |
 |---|---|---|---|
 | AES, software key (`CryptoVaultAes`) | ✅ | ✅ | ✅ pure Dart |
-| AES, hardware key (`CryptoVaultAesHardwareKey`) | ✅ Android 7.0+ (API 24) | ✅ iOS 16+, on a device with a Secure Enclave | ❌ |
+| AES, hardware key (`CryptoVaultAesHardwareKey`) | ✅ Android 7.0+ (API 24) | ✅ iOS 13+, on a device with a Secure Enclave | ❌ |
 | RSA-OAEP and RSA-PSS, software key (`CryptoVaultRsaOaep`, `CryptoVaultRsaPss`) | ✅ | ✅ | ✅ pure Dart |
-| RSA-OAEP, hardware key (`CryptoVaultRsaOaepHardwareKey`) | ✅ Android 15+ (API 35) | ✅ iOS 16+, on a device with a Secure Enclave | ❌ |
-| RSA-PSS, hardware key (`CryptoVaultRsaPssHardwareKey`) | ✅ Android 7.0+ (API 24) | ✅ iOS 16+, on a device with a Secure Enclave | ❌ |
+| RSA-OAEP, hardware key (`CryptoVaultRsaOaepHardwareKey`) | ✅ Android 15+ (API 35) | ✅ iOS 13+, on a device with a Secure Enclave | ❌ |
+| RSA-PSS, hardware key (`CryptoVaultRsaPssHardwareKey`) | ✅ Android 7.0+ (API 24) | ✅ iOS 13+, on a device with a Secure Enclave | ❌ |
 | Ed25519, software key (`CryptoVaultEd25519`) | ✅ | ✅ | ✅ pure Dart |
-| Ed25519, hardware key (`CryptoVaultEd25519HardwareKey`) | ✅ Android 13+ (API 33) | ✅ iOS 16+, on a device with a Secure Enclave | ❌ |
+| Ed25519, hardware key (`CryptoVaultEd25519HardwareKey`) | ✅ Android 13+ (API 33) | ✅ iOS 13+, on a device with a Secure Enclave | ❌ |
 | ECDSA P-256, software key (`CryptoVaultEcdsa`) | ✅ | ✅ | ✅ pure Dart |
-| ECDSA P-256, hardware key (`CryptoVaultEcdsaHardwareKey`) | ✅ Android 7.0+ (API 24), secure hardware | ✅ iOS 16+, on a device with a Secure Enclave | ❌ |
+| ECDSA P-256, hardware key (`CryptoVaultEcdsaHardwareKey`) | ✅ Android 7.0+ (API 24), secure hardware | ✅ iOS 13+, on a device with a Secure Enclave | ❌ |
 | P-256 key agreement, software key (`CryptoVaultEcdh`) | ✅ | ✅ | ✅ pure Dart |
-| P-256 key agreement, hardware key (`CryptoVaultEcdhHardwareKey`) | ✅ Android 12+ (API 31), secure hardware | ✅ iOS 16+, on a device with a Secure Enclave | ❌ |
+| P-256 key agreement, hardware key (`CryptoVaultEcdhHardwareKey`) | ✅ Android 12+ (API 31), secure hardware | ✅ iOS 14+, on a device with a Secure Enclave | ❌ |
 | X25519, software key (`CryptoVaultX25519`) | ✅ | ✅ | ✅ pure Dart |
-| X25519, hardware key (`CryptoVaultX25519HardwareKey`) | ✅ Android 13+ (API 33) | ✅ iOS 16+, on a device with a Secure Enclave | ❌ |
+| X25519, hardware key (`CryptoVaultX25519HardwareKey`) | ✅ Android 13+ (API 33) | ✅ iOS 14+, on a device with a Secure Enclave | ❌ |
 | HPKE X25519 (`CryptoVaultHpke`) | ✅ | ✅ iOS 17+ | ❌ native |
 | HPKE X-Wing (`CryptoVaultHpke`) | ✅ Android 17, or 12+ with SDK extension 22 | ❌ not supported | ❌ |
 
@@ -50,19 +50,13 @@ import 'package:crypto_vault/crypto_vault.dart';
 
 ### iOS setup
 
-The app needs iOS 16.0 or later and Swift Package Manager, because CocoaPods cannot fetch the Swift library.
+The app needs iOS 13.0 or later and Swift Package Manager, because CocoaPods cannot fetch the Swift library.
 
 ```bash
 flutter config --enable-swift-package-manager
 ```
 
-Set the app's deployment target to 16.0. `flutter pub get` writes Flutter's default (13.0) into the generated Swift package, so before you build from Xcode run:
-
-```bash
-flutter build ios --config-only
-```
-
-`flutter run` and `flutter build` do this for you.
+On iOS below 14, `generateKey` and `deriveAesKey` of `CryptoVaultEcdhHardwareKey` and `CryptoVaultX25519HardwareKey` throw `algorithmNotSupported`. HPKE needs iOS 17.
 
 ## Architecture
 
