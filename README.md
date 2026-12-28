@@ -39,7 +39,7 @@ Add to `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  crypto_vault: ^0.0.1
+  crypto_vault: ^0.1.0
 ```
 
 Import:
