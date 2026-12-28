@@ -1,4 +1,4 @@
-## Unreleased
+## 0.1.0
 
 ### Changed
 - The minimum iOS version is 13.0 (was 16.0).
