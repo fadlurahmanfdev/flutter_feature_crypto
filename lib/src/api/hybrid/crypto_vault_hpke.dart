@@ -74,8 +74,8 @@ abstract class CryptoVaultHpke {
   /// Opens a payload from [encrypt] with the suite of [keyPair].
   ///
   /// Fails with `integrityCheckFailed` when the payload was changed or is too
-  /// short, or when the key or [info] differ. On iOS a pair opens once, and a
-  /// second call fails with `keyNotFound`.
+  /// short, or when the key or [info] differ. A pair opens any number of
+  /// payloads until it is disposed, so your app rejects replays.
   Future<Uint8List> decrypt({
     required CryptoVaultHpkeKeyPair keyPair,
     required Uint8List encrypted,

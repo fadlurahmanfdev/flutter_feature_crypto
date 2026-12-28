@@ -184,17 +184,20 @@ void main() {
       }
     });
 
-    testWidgets('a pair opens once on iOS', (_) async {
-      if (!Platform.isIOS ||
-          !await hpke.isSupported(CryptoVaultHpkeSuite.x25519)) {
-        return markTestSkipped('iOS 17 or later only');
+    testWidgets('a pair opens again until disposed', (_) async {
+      if (!await hpke.isSupported(CryptoVaultHpkeSuite.x25519)) {
+        return markTestSkipped('not supported');
       }
       final pair = await hpke.generateKey();
       final encrypted = await seal(pair, CryptoVaultHpkeSuite.x25519);
-      await hpke.decrypt(keyPair: pair, encrypted: encrypted, info: info);
-      await expectLater(
-        hpke.decrypt(keyPair: pair, encrypted: encrypted, info: info),
-        throwsCode(CryptoVaultErrorCode.keyNotFound),
+      final first = await hpke.decrypt(
+        keyPair: pair,
+        encrypted: encrypted,
+        info: info,
+      );
+      expect(
+        await hpke.decrypt(keyPair: pair, encrypted: encrypted, info: info),
+        first,
       );
     });
   });
