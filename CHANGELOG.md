@@ -1,3 +1,10 @@
+## Unreleased
+
+### Changed
+- The minimum iOS version is 13.0 (was 16.0).
+- iOS uses `swift_feature_crypto` 0.1.0.
+- On iOS below 14, `generateKey` and `deriveAesKey` of the ECDH and X25519 hardware keys throw `algorithmNotSupported`.
+
 ## 0.0.1
 
 First release. Android uses `com.fadlurahmanfdev:crypto_vault:4.0.0` and iOS uses `swift_feature_crypto` 0.0.1 through Swift Package Manager. iOS 16.0 or later, Android 7.0 (API 24) or later.

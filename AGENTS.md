@@ -16,13 +16,13 @@ Read `doc/grand_design.md` before you change anything. It holds the design, the 
 | iOS native library | product `CryptoVault` from `swift_feature_crypto`, through Swift Package Manager |
 | Channel | Pigeon (pinned 27.3.0), source in `pigeons/crypto_vault_api.dart` |
 | Android | minSdk 24, package `com.fadlurahmanfdev.crypto_vault_flutter` |
-| iOS | 16.0 or later |
+| iOS | 13.0 or later |
 
 ### Native library versions
 
 | Phase | Android | iOS |
 |---|---|---|
-| Testing (now) | `crypto_vault:4.0.0` from Maven Central | `exact: "0.0.1"` (tag `v0.0.1`) in `ios/crypto_vault/Package.swift` |
+| Testing (now) | `crypto_vault:4.0.0` from Maven Central | `exact: "0.1.0"` (tag `v0.1.0`) in `ios/crypto_vault/Package.swift` |
 | Publish to pub.dev | tag on Maven Central, no `mavenLocal()` | tag, `from:` or `exact:` |
 
 Never put a branch dependency in a release. Do not change either pin unless the user asks. The release steps are in section 5 of `doc/grand_design.md`.
