@@ -1,6 +1,6 @@
 name: crypto_vault
 description: "Cryptography for Android and iOS with software and hardware-backed keys: AES-GCM, RSA, ECDSA, Ed25519, ECDH, X25519 and HPKE."
-version: 0.1.0+2
+version: 0.1.0+1
 homepage: https://github.com/fadlurahmanfdev/crypto_vault
 
 environment:
